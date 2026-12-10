@@ -30,5 +30,3 @@ node_modules/
 # EAP runtime cache (created when EAP is installed and you work in this repo)
 .eap/
 
-# graphify knowledge graph (generated, regenerable)
-graphify-out/
