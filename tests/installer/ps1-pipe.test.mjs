@@ -50,7 +50,7 @@ for (const [name, args] of [
     s.stub('npx');
     const r = pwsh(s, ['-Command', `Get-Content -Raw '${script(`src/hooks/${name}`)}' | Invoke-Expression`]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(s.calls(), [`npx -y github:0p9b/TLDR#${PINNED_REF} ${args}`]);
+    assert.deepEqual(s.calls(), [`npx --allow-remote=root -y https://codeload.github.com/0p9b/TLDR/tar.gz/${PINNED_REF} ${args}`]);
   });
 }
 

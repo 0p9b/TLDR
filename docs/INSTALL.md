@@ -13,8 +13,10 @@ Requires **Node ≥18**. Detects agents, installs plugins/extensions/skills/hook
 **macOS / Linux / WSL / Git Bash**
 
 ```bash
-npx -y github:0p9b/TLDR
+npx --allow-git=root -y github:0p9b/TLDR
 ```
+
+`--allow-git=root` lets npm 12 and later fetch this one package from GitHub. Without it they stop with `EALLOWGIT`. Older versions ignore it.
 
 Equivalent from a clone: `node bin/install.js`
 
@@ -41,7 +43,7 @@ What it does:
 Want to preview before installing? Use `--dry-run`:
 
 ```bash
-npx -y github:0p9b/TLDR -- --dry-run
+npx --allow-git=root -y github:0p9b/TLDR -- --dry-run
 ```
 
 ## Per-agent install
@@ -52,17 +54,17 @@ If you want to install for one agent (or want to know exactly what command runs 
 |---|---|:-:|
 | **Claude Code** | `claude plugin marketplace add 0p9b/TLDR && claude plugin install tldr@tldr` | Yes |
 | **Gemini CLI** | `gemini extensions install https://github.com/0p9b/TLDR` | Yes |
-| **opencode** | `node bin/install.js --only opencode` *(or `npx -y github:0p9b/TLDR -- --only opencode`)* | Yes (plugin + AGENTS.md) |
-| **OpenClaw** | `npx -y github:0p9b/TLDR -- --only openclaw` | Yes (workspace skill + SOUL.md) |
-| **Hermes Agent** | `npx -y github:0p9b/TLDR -- --only hermes` *(or `node bin/install.js --only hermes` from a clone)* | Yes (SOUL.md merge + native skills under `~/.hermes/skills/productivity/`) |
-| **Codex CLI** | `node bin/install.js --only codex` *(or `npx -y github:0p9b/TLDR -- --only codex`)* | Yes (global `~/.codex/AGENTS.md` + skill) |
-| **Pi Coding Agent** | `node bin/install.js --only pi` *(or `npx -y github:0p9b/TLDR -- --only pi`)* | Yes (global `~/.pi/agent/AGENTS.md` + skill) |
-| **Grok Build CLI** | `node bin/install.js --only grok` *(or `npx -y github:0p9b/TLDR -- --only grok`)* | Yes (global `~/.grok/AGENTS.md` + skill) |
-| **oh-my-pi** | `node bin/install.js --only omp` *(or `npx -y github:0p9b/TLDR -- --only omp`)* | Yes (global `~/.omp/agent/AGENTS.md` + skill) |
+| **opencode** | `node bin/install.js --only opencode` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only opencode`)* | Yes (plugin + AGENTS.md) |
+| **OpenClaw** | `npx --allow-git=root -y github:0p9b/TLDR -- --only openclaw` | Yes (workspace skill + SOUL.md) |
+| **Hermes Agent** | `npx --allow-git=root -y github:0p9b/TLDR -- --only hermes` *(or `node bin/install.js --only hermes` from a clone)* | Yes (SOUL.md merge + native skills under `~/.hermes/skills/productivity/`) |
+| **Codex CLI** | `node bin/install.js --only codex` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only codex`)* | Yes (global `~/.codex/AGENTS.md` + skill) |
+| **Pi Coding Agent** | `node bin/install.js --only pi` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only pi`)* | Yes (global `~/.pi/agent/AGENTS.md` + skill) |
+| **Grok Build CLI** | `node bin/install.js --only grok` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only grok`)* | Yes (global `~/.grok/AGENTS.md` + skill) |
+| **oh-my-pi** | `node bin/install.js --only omp` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only omp`)* | Yes (global `~/.omp/agent/AGENTS.md` + skill) |
 | **Prime Agent** | `node bin/install.js --only prime` | Yes (global `~/.prime/agent/AGENTS.md` + skill) |
 | **dsh** | `node bin/install.js --only dsh` | Yes (global `~/.dsh/AGENTS.md` + skill) |
 | **ZCode** | `node bin/install.js --only zcode` | Yes (global `~/.zcode/AGENTS.md` + skill) |
-| **Cursor** | `node bin/install.js --only cursor` *(or `npx -y github:0p9b/TLDR -- --only cursor`)* | Skill (`/tldr`) at `~/.cursor/skills/`; cursor-agent has no global rules file, so always-on needs a manual rule file (see Always-on rules) |
+| **Cursor** | `node bin/install.js --only cursor` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only cursor`)* | Skill (`/tldr`) at `~/.cursor/skills/`; cursor-agent has no global rules file, so always-on needs a manual rule file (see Always-on rules) |
 | **Windsurf** | `npx skills add 0p9b/TLDR -a windsurf` | Per-session by default; copy the rule file by hand for always-on |
 | **Cline** | native (`~/.cline/CLINE.md` + `~/.cline/skills/`) | Always-on |
 | **GitHub Copilot** *(soft probe)* | `curl` the rule body into `.github/copilot-instructions.md` | Repo-wide instructions (see Always-on rules) |
@@ -90,7 +92,7 @@ If you want to install for one agent (or want to know exactly what command runs 
 | **Replit Agent** | `npx skills add 0p9b/TLDR -a replit` | No |
 | **JetBrains Junie** *(soft probe)* | `npx skills add 0p9b/TLDR -a junie` | No |
 | **Qoder** *(soft probe)* | `npx skills add 0p9b/TLDR -a qoder` | No |
-| **Google Antigravity** | `node bin/install.js --only antigravity` *(or `npx -y github:0p9b/TLDR -- --only antigravity`)* | Yes (global `~/.gemini/config/AGENTS.md` + skill) |
+| **Google Antigravity** | `node bin/install.js --only antigravity` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only antigravity`)* | Yes (global `~/.gemini/config/AGENTS.md` + skill) |
 
 "Soft probe" = installer won't auto-detect these without `--only <id>` because there's no reliable always-on signal (Copilot subscription state is auth-gated; the others have no CLI / config-dir-only). Pass the flag when you want them.
 
@@ -200,14 +202,14 @@ Which version an install command gives you:
 
 | Command | Version |
 |---|---|
-| `npx -y github:0p9b/TLDR` | the current `main`; add `#v0.21.0` for a release |
+| `npx --allow-git=root -y github:0p9b/TLDR` | the current `main`; add `#v0.21.0` for a release |
 | `install.sh`, `install-full.sh`, `install.ps1` piped from the web | the latest release tag, or `TLDR_REF` |
 | `src/hooks/*.sh` and `*.ps1` piped from the web | the fixed commit in `PINNED_REF` (`bin/lib/manifest.js`), or `TLDR_REF` |
 
 ## Uninstall
 
 ```bash
-npx -y github:0p9b/TLDR -- --uninstall
+npx --allow-git=root -y github:0p9b/TLDR -- --uninstall
 ```
 
 What it removes:
@@ -262,6 +264,10 @@ The installer reads comments and trailing commas, changes only its own entries, 
 **"I'm in a managed env where I can't install hooks."**
 
 Install without them (`node bin/install.js --no-hooks`), or add the rules to one repository by hand as in [Always-on rules](#always-on-rules). Nothing outside that repository changes.
+
+**"npm says `EALLOWGIT`."**
+
+npm 12 refuses packages from GitHub unless you allow them. Add the flag: `npx --allow-git=root -y github:0p9b/TLDR`. It applies to that one command.
 
 **"`npx skills add` errored on a profile slug."**
 

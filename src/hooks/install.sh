@@ -25,5 +25,6 @@ if [ -f "${BASH_SOURCE[0]:-}" ]; then
 fi
 
 # No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
-# bin/lib/manifest.js.
-exec npx -y "github:0p9b/TLDR#${TLDR_REF:-3d589e53d030f8d6e55a5cb70c1c7647eee60bf4}" --hooks-only "$@"
+# bin/lib/manifest.js. A tarball, because npm 10 cannot run a commit hash from git;
+# npm 12 needs the flag to fetch one.
+exec npx --allow-remote=root -y "https://codeload.github.com/0p9b/TLDR/tar.gz/${TLDR_REF:-3d589e53d030f8d6e55a5cb70c1c7647eee60bf4}" --hooks-only "$@"

@@ -30,7 +30,8 @@ Once installed, nothing in TLDR touches the network. Verified against the code (
 
 ### At install time: exactly these network requests, nothing else
 
-- `curl … install.sh | bash` (or `irm … install.ps1 | iex`) fetches the shim from raw.githubusercontent.com, which delegates to `npx -y github:0p9b/TLDR` — npm fetches this repo from GitHub.
+- `curl … install.sh | bash` downloads the prompt, the `/tldr` command and the skill from raw.githubusercontent.com. It runs no npm package.
+- `install-full.sh`, `install.ps1` and the `src/hooks` scripts, when piped, run `npx` on this repo's tarball from codeload.github.com at a pinned version. `npx --allow-git=root -y github:0p9b/TLDR` fetches the current `main` from GitHub. The flags (`--allow-git=root`, `--allow-remote=root`) allow that one package for that one command; they change no npm setting.
 - The installer shells out to per-agent CLIs which fetch from their own registries: `claude plugin marketplace add` / `claude plugin install` (Anthropic/GitHub), `gemini extensions install`, `npx -y skills add` (npm).
 - **Rare fallback:** if the installer runs detached from a repo checkout, it downloads the hook files from raw.githubusercontent.com **pinned to a fixed commit or release tag, never a branch,** and verifies each against a published SHA-256 manifest before wiring anything (a mismatch aborts). From a normal clone or npx run, files are copied locally — offline installs work.
 
@@ -38,7 +39,7 @@ Nothing is uploaded in any of these steps. Details and the full list of paths wr
 
 ### What stays on your machine
 
-Everything. Skill/rule files in your agents' config dirs, the mode flag file and merged `settings.json` under `~/.claude/` (or `$CLAUDE_CONFIG_DIR`), the lifetime-savings statusline file, Hermes `SOUL.md` + `~/.hermes/skills/productivity/` skill copies. Uninstall removes what the installer wrote: `npx -y github:0p9b/TLDR -- --uninstall`.
+Everything. Skill/rule files in your agents' config dirs, the level files and merged `settings.json` under `~/.claude/` (or `$CLAUDE_CONFIG_DIR`), the install record `~/.tldr/install.json`, Hermes `SOUL.md` + `~/.hermes/skills/productivity/` skill copies. Uninstall removes what the installer wrote: `npx --allow-git=root -y github:0p9b/TLDR -- --uninstall`.
 
 ### Enterprise / air-gapped use
 

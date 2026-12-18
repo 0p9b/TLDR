@@ -68,3 +68,14 @@ test('dry-run --uninstall does not delete files', () => {
   assert.equal(fs.existsSync(fake), true);
   assert.equal(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8'), before);
 });
+
+test('a reader that stops early does not crash the installer', async () => {
+  const { spawn } = await import('node:child_process');
+  const child = spawn(process.execPath, [INSTALLER, '--list'], { env: dryrunEnv(freshTmpDir()) });
+  child.stdout.destroy();
+  let stderr = '';
+  child.stderr.on('data', (d) => { stderr += d; });
+  const code = await new Promise((resolve) => child.on('close', resolve));
+  assert.equal(stderr, '');
+  assert.equal(code, 0);
+});

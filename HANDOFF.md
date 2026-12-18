@@ -16,7 +16,7 @@
 | Claim | Label |
 |---|---|
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | written |
-| `npx -y github:0p9b/TLDR` runs `main`, so it has these changes | written |
+| `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | written |
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone still install `v0.21.0` | shipped |
 
 ## Verified and not verified
@@ -44,7 +44,7 @@ To release `vX.Y.Z`, after approval:
 
 ## Gotchas
 
-- A push to `main` reaches `npx -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
+- A push to `main` reaches `npx --allow-git=root -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
 - `PINNED_REF` and the six hook scripts must name the same version, and it must have every file in `HOOK_FILES`. `v0.21.0` does not.
 - `bin/lib` must load without `src/`.
 - Changing the rules means editing `src/hooks/tldr-ruleset.js`, running `node scripts/build-rules.js`, and regenerating `src/hooks/checksums.sha256`.

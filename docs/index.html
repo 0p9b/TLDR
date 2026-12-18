@@ -370,8 +370,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
       <h1><span>Verdict first.</span><span>Filler never.</span></h1>
       <p class="lede">TLDR is an output-style instruction for AI coding agents: a <strong>1,132-byte prompt</strong> plus an installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter. Tools, code, paths and safety text stay exact.</p>
       <div class="install">
-        <code id="hero-cmd">npx -y github:0p9b/TLDR</code>
-        <button class="copy" type="button" data-copy="npx -y github:0p9b/TLDR" aria-label="Copy install command">Copy</button>
+        <code id="hero-cmd">npx --allow-git=root -y github:0p9b/TLDR</code>
+        <button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR" aria-label="Copy install command">Copy</button>
       </div>
       <p class="hero-links">No Node? Use the <a href="#install">prompt-only install</a>. Every claim here links to <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">the honest numbers</a>.</p>
     </div>
@@ -524,7 +524,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
         <button type="button" role="tab" id="t3" aria-selected="false" aria-controls="p3" tabindex="-1">Windows</button>
       </div>
       <div class="panel" role="tabpanel" id="p0" aria-labelledby="t0">
-        <div class="cmd"><code>npx -y github:0p9b/TLDR -- --all</code><button class="copy" type="button" data-copy="npx -y github:0p9b/TLDR -- --all" aria-label="Copy command">Copy</button></div>
+        <div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR -- --all</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR -- --all" aria-label="Copy command">Copy</button></div>
         <p class="note">Node 18 or newer. Auto-detects installed agents; <code>--all</code> adds hooks, per-repo init and optional extras. <code>node bin/install.js --list</code> prints the 41-agent matrix.</p>
       </div>
       <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1" hidden>

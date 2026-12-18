@@ -78,7 +78,7 @@ for (const [name, args] of [
     s.write('bin/install.js', 'require("fs").writeFileSync("planted", "")');
     const r = spawnSync('bash', [], { input: source(name), env: s.env, cwd: s.home, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(s.calls(), [`npx -y github:0p9b/TLDR#${PINNED_REF} ${args}`]);
+    assert.deepEqual(s.calls(), [`npx --allow-remote=root -y https://codeload.github.com/0p9b/TLDR/tar.gz/${PINNED_REF} ${args}`]);
     assert.ok(!s.exists('planted'));
   });
 }

@@ -3,7 +3,7 @@
 // providers.js says which agents there are, dispatch.js runs one adapter each.
 //
 //   Local clone: node bin/install.js [flags]
-//   curl|bash:   install-full.sh → npx -y github:0p9b/TLDR -- [flags]
+//   curl|bash:   install-full.sh → npx --allow-git=root -y github:0p9b/TLDR -- [flags]
 //   Windows:     install.ps1 → the same
 //
 // Only Node's standard library, no npm dependencies.
@@ -202,7 +202,7 @@ USAGE
   tldr uninstall [flags]
   tldr list
   tldr status
-  npx -y github:0p9b/TLDR -- [flags]
+  npx --allow-git=root -y github:0p9b/TLDR -- [flags]
   node bin/install.js [update|install|uninstall|list|status] [flags]
   bash install-full.sh [flags]         # shim → npx
   pwsh install.ps1 [flags]             # shim → npx
@@ -242,10 +242,10 @@ FLAGS
   -h, --help            Show this help.
 
 EXAMPLES
-  npx -y github:0p9b/TLDR                        # default install
-  npx -y github:0p9b/TLDR -- --all               # hooks
-  npx -y github:0p9b/TLDR -- --only claude
-  npx -y github:0p9b/TLDR -- --uninstall
+  npx --allow-git=root -y github:0p9b/TLDR                        # default install
+  npx --allow-git=root -y github:0p9b/TLDR -- --all               # hooks
+  npx --allow-git=root -y github:0p9b/TLDR -- --only claude
+  npx --allow-git=root -y github:0p9b/TLDR -- --uninstall
   tldr update                                          # from clone or ~/.tldr/src
   tldr update --check                                  # report only
   node bin/install.js update --ref v0.21.0
@@ -353,11 +353,16 @@ async function main() {
   }
   process.stdout.write('\n');
   ctx.note("  start any session and say 'tldr mode', or run /tldr in Claude Code");
-  ctx.note(`  uninstall: npx -y github:${REPO} -- --uninstall`);
+  ctx.note(`  uninstall: npx --allow-git=root -y github:${REPO} -- --uninstall`);
 
   // Exit code: nonzero only if every detected agent failed
   if (ctx.results.detected > 0 && !ctx.results.installed.length && !ctx.results.skipped.length) return 1;
   return 0;
+}
+
+// A closed pipe (`tldr --list | head`) must not stop an install half way.
+for (const out of [process.stdout, process.stderr]) {
+  out.on('error', (err) => { if (err.code !== 'EPIPE') throw err; });
 }
 
 main().then(code => process.exit(code || 0))

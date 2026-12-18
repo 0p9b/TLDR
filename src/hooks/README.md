@@ -2,7 +2,7 @@
 
 The Claude Code plugin includes these hooks and turns them on by itself. Without
 the plugin, `node bin/install.js --only claude --hooks-only` from a clone, or
-`npx -y github:0p9b/TLDR -- --only claude`, copies them to
+`npx --allow-git=root -y github:0p9b/TLDR -- --only claude`, copies them to
 `~/.claude/hooks/tldr/` and adds them to `settings.json`. Codex, Grok, Cursor,
 Antigravity and ZCode get the same scripts in their own folders.
 
@@ -87,7 +87,7 @@ Badge examples:
 Plugin: disable or remove the plugin in Claude Code.
 
 Hook install: `node bin/install.js --uninstall --hooks-only` removes the hooks
-only. `npx -y github:0p9b/TLDR -- --uninstall` removes TLDR from every agent.
+only. `npx --allow-git=root -y github:0p9b/TLDR -- --uninstall` removes TLDR from every agent.
 
 By hand: delete `~/.claude/hooks/tldr/`, remove the TLDR entries under
 `SessionStart`, `UserPromptSubmit` and `statusLine` in `settings.json`, then

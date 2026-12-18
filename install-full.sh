@@ -58,4 +58,4 @@ if ! command -v npx >/dev/null 2>&1; then
 fi
 
 # Pin to the same release tag as install.sh and install.ps1; TLDR_REF overrides.
-exec npx -y "github:$REPO#${TLDR_REF:-v0.21.0}" "$@"
+exec npx --allow-remote=root -y "https://codeload.github.com/$REPO/tar.gz/${TLDR_REF:-v0.21.0}" "$@"

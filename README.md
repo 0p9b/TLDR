@@ -102,7 +102,7 @@ Manual paths and copy/paste commands: [`data/agent-locations.md`](data/agent-loc
 Node ≥18. Auto-detects agents, installs the right plugin/extension/skills/hooks per agent.
 
 ```bash
-npx -y github:0p9b/TLDR
+npx --allow-git=root -y github:0p9b/TLDR
 ```
 
 From a clone:

@@ -49,7 +49,7 @@ TLDR/
 | Path | Purpose |
 |---|---|
 | `bash install.sh` | prompt-only local/global copier |
-| `npx -y github:0p9b/TLDR -- --all` | full multi-agent installer |
+| `npx --allow-git=root -y github:0p9b/TLDR -- --all` | full multi-agent installer |
 | `bash install-full.sh -- --all` | shell shim to full installer |
 | `pwsh install.ps1 -- --all` | PowerShell shim to full installer |
 | `node bin/install.js --list` | provider matrix |

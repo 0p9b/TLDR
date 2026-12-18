@@ -71,7 +71,7 @@ DEFAULT REF
   On a branch: fast-forward the tracking branch after fetch.
   Detached on a tag: move to the latest vX.Y.Z release tag.
   This command always updates from a git clone. To refresh an npx install
-  without one, run npx -y github:${REPO} again.
+  without one, run npx --allow-git=root -y github:${REPO} again.
 
 EXIT
   0  success or already up to date (also --check with/without updates)
