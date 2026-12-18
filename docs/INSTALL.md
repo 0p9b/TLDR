@@ -192,7 +192,7 @@ tldr update --ref v0.21.0   # pin a tag/branch
 tldr update --dry-run       # plan only
 ```
 
-Uses the local TLDR checkout when you are inside that repo; otherwise clones/updates `~/.tldr/src`. After the tree moves, re-runs the installer for what is recorded in `~/.tldr/install.json`, so hooks/skills/rules refresh, with the same options as the first install. A TLDR file you have edited is left as it is, and named; `--force` on an install overwrites it. `update --force` also hard-resets the **local** checkout when a fast-forward fails; it never force-pushes.
+Uses the local TLDR checkout when you are inside that repo; otherwise clones/updates `~/.tldr/src`. After the tree moves, or on the first clone, re-runs the installer for what is recorded in `~/.tldr/install.json`, so hooks/skills/rules refresh, with the same options as the first install. A TLDR file you have edited is left as it is, and named; `--force` on an install overwrites it. `update --force` also hard-resets the **local** checkout when a fast-forward fails; it never force-pushes.
 
 Installing or updating over v0.21.0 or older also removes the files of features TLDR has dropped (seven extra skills, with their opencode commands and agents). A file you edited stays and is named.
 

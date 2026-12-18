@@ -291,6 +291,48 @@ test('runUpdate retries a reinstall that failed, then leaves a current tree alon
   }
 });
 
+test('runUpdate reinstalls after making the first clone, and again until that works', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-upd-'));
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  Object.assign(process.env, { HOME: home, USERPROFILE: home });
+  try {
+    assert.equal(UPDATE.resolveSourceDir([], () => ({ status: 1 })).dir, path.join(home, '.tldr', 'src'));
+    const tip = 'b'.repeat(40);
+    const git = (_cwd, args) => {
+      if (args[0] === 'clone') {
+        const dir = args[2];
+        for (const d of ['bin', 'skills/tldr', '.git']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'bin', 'install.js'), '// stub\n');
+        fs.writeFileSync(path.join(dir, 'skills', 'tldr', 'SKILL.md'), '# stub\n');
+        fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'tldr-installer' }));
+        return { status: 0, stdout: '', stderr: '' };
+      }
+      const stdout = {
+        'rev-parse --is-inside-work-tree': 'true',
+        'remote -v': 'origin\thttps://github.com/0p9b/TLDR.git (fetch)',
+        'rev-parse HEAD': tip,
+        'rev-parse --abbrev-ref HEAD': 'main',
+        'fetch --tags --prune origin': '',
+        'rev-parse --abbrev-ref --symbolic-full-name @{u}': 'origin/main',
+        'rev-parse origin/main': tip,
+      }[args.join(' ')];
+      return stdout === undefined ? { status: 1, stdout: '', stderr: args.join(' ') } : { status: 0, stdout: stdout + '\n', stderr: '' };
+    };
+    let calls = 0;
+    const update = () => UPDATE.runUpdate(
+      { check: false, dryRun: false, force: false, ref: null, help: false, noColor: true },
+      { git, log: () => {}, err: () => {}, candidates: [],
+        runInstall: () => (++calls === 1 ? { ok: false, error: 'installer exited 1' } : { ok: true }) },
+    ).exitCode;
+    assert.deepEqual([update(), calls], [1, 1]);
+    assert.deepEqual([update(), calls], [0, 2]);
+    assert.deepEqual([update(), calls], [0, 2]);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('runUpdate --force hard-resets when ff-only fails', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-upd-'));
   try {

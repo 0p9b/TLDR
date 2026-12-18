@@ -2,6 +2,9 @@
 // test, so no CLI is spawned and nothing is written.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { adapter, tmpDir } from '../lib/adapter.mjs';
 
 const REPO = '0p9b/TLDR';
@@ -69,6 +72,22 @@ test('claude: installing the plugin takes out the separate hooks it replaces', a
   assert.equal(a.status().hooks, 'installed');
   await a.install();
   assert.equal(a.status().hooks, 'absent');
+});
+
+test('claude: status compares the plugin by its files, not by the commit Claude Code names it by', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const installPath = tmpDir();
+  for (const d of ['src/hooks', 'skills/tldr']) fs.cpSync(path.join(root, d), path.join(installPath, d), { recursive: true });
+  const state = () => claude({ capture: says(plugin({ version: 'e9bcdc7a9bad', installPath })) }).status()['plugin e9bcdc7a9bad'];
+  assert.equal(state(), 'installed');
+
+  const skill = path.join(installPath, 'skills', 'tldr', 'SKILL.md');
+  fs.writeFileSync(skill, fs.readFileSync(skill, 'utf8').replace(/\n/g, '\r\n'));
+  assert.equal(state(), 'installed', 'a Windows checkout is the same version');
+  fs.appendFileSync(skill, 'older text');
+  assert.equal(state(), 'stale');
+  fs.rmSync(skill);
+  assert.equal(state(), 'stale');
 });
 
 test('gemini: skips when the extension is there, otherwise installs from the repo URL', async () => {

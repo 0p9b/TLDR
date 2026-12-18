@@ -11,7 +11,7 @@ const { openRecord } = require('./record');
 
 const REPO = '0p9b/TLDR';
 const REPO_URL = `https://github.com/${REPO}.git`;
-const CACHE_DIR = path.join(os.homedir(), '.tldr', 'src');
+const cacheDir = () => path.join(os.homedir(), '.tldr', 'src');
 const RELEASE_TAG_RE = /^v\d+\.\d+\.\d+$/;
 
 function parseUpdateArgs(argv) {
@@ -139,7 +139,7 @@ function resolveSourceDir(candidates, git) {
       return { dir: abs, kind: 'local' };
     }
   }
-  return { dir: CACHE_DIR, kind: 'cache' };
+  return { dir: cacheDir(), kind: 'cache' };
 }
 
 function shortSha(sha) {
@@ -204,6 +204,8 @@ function ensureClone(dir, opts, git, log) {
       error: `git clone failed: ${(r.stderr || r.stdout || r.error || 'unknown').toString().trim()}`,
     };
   }
+  // What is installed came from some other copy, so put it all in again.
+  setPending(dir, true);
   return { ok: true, cloned: true };
 }
 
@@ -310,7 +312,8 @@ function applyUpdate(dir, git, target, opts, log) {
 }
 
 // Set while a reinstall is under way, so one that fails or is cut short is done
-// again by the next update even though the tree is current by then. In .git, so
+// again by the next update even though the tree is current by then. A new clone
+// starts out like that. In .git, so
 // it never shows up as a change to the clone.
 const pendingFile = (sourceDir) => path.join(sourceDir, '.git', 'tldr-reinstall-pending');
 function setPending(sourceDir, on) {
@@ -459,7 +462,7 @@ function runUpdate(opts, deps) {
   if (!applied.changed && !unfinished && before && after && before === after) {
     log('  already up to date — skipping reinstall');
   } else {
-    log(unfinished ? '  finishing the last reinstall…' : '  reinstalling agents (non-interactive)…');
+    log(unfinished && !cloned.cloned ? '  finishing the last reinstall…' : '  reinstalling agents (non-interactive)…');
     setPending(source.dir, true);
     const inst = runInstall(source.dir);
     if (!inst.ok) {

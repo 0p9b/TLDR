@@ -5,8 +5,10 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { REPO } = require('./manifest');
+const { HOOK_FILES, REPO, SKILL_DIRS } = require('./manifest');
 const { claudeHooksState, hasBadge, unwireClaudeHooks, wireClaudeHooks } = require('./claude-hooks');
+const { fromClone } = require('./hook-scripts');
+const { filesUnder } = require('./owned-files');
 
 const PLUGIN = 'tldr@tldr';
 
@@ -15,16 +17,30 @@ const PLUGIN = 'tldr@tldr';
 const spawnOpts = (dir) => (dir === path.join(os.homedir(), '.claude') && !process.env.CLAUDE_CONFIG_DIR
   ? undefined : { env: { ...process.env, CLAUDE_CONFIG_DIR: dir } });
 
-// { installed, enabled, version } for the user-wide plugin.
+// { installed, enabled, version, path } for the user-wide plugin.
 function pluginState(ctx, dir) {
   const r = ctx.capture('claude', ['plugin', 'list', '--json'], spawnOpts(dir));
   try {
     const p = JSON.parse(r.stdout).find(x => x.id === PLUGIN && !/^(project|local)$/.test(x.scope || ''));
-    return p ? { installed: true, enabled: p.enabled !== false, version: p.version } : { installed: false };
+    return p ? { installed: true, enabled: p.enabled !== false, version: p.version, path: p.installPath } : { installed: false };
   } catch (_) { /* a CLI too old for --json */ }
   const text = ctx.capture('claude', ['plugin', 'list'], spawnOpts(dir));
   const installed = text.status === 0 && /tldr/i.test(text.stdout || '');
   return { installed, enabled: installed };
+}
+
+// The plugin carries no version of its own, so Claude Code names it by commit.
+// Compare the files with this copy instead. Git can check them out with CRLF.
+function pluginIsCurrent(ctx, plugin) {
+  if (!plugin.path || !ctx.repoRoot) return true;
+  const ours = [
+    ...fromClone(ctx.repoRoot, HOOK_FILES, path.join(plugin.path, 'src', 'hooks')),
+    ...SKILL_DIRS.flatMap(n => filesUnder(path.join(ctx.repoRoot, 'skills', n), path.join(plugin.path, 'skills', n))),
+  ];
+  const text = (body) => body.toString('utf8').replace(/\r\n/g, '\n');
+  return ours.every(([p, body]) => {
+    try { return text(fs.readFileSync(p)) === text(body); } catch (_) { return false; }
+  });
 }
 
 const pluginIsOn = (ctx, dir) => {
@@ -112,8 +128,7 @@ const claude = {
     const plugin = ctx.hasCmd('claude') ? pluginState(ctx, dir) : { installed: false };
     const parts = [['hooks', hooks]];
     if (plugin.installed) {
-      const current = !plugin.version || plugin.version === ctx.version;
-      parts.push([`plugin ${plugin.version || ''}`.trim(), current ? 'installed' : 'stale']);
+      parts.push([`plugin ${plugin.version || ''}`.trim(), pluginIsCurrent(ctx, plugin) ? 'installed' : 'stale']);
       if (!plugin.enabled) parts.push(['plugin turned off', 'edited']);
       else if (hooks !== 'absent') parts.push(['plugin and separate hooks both active', 'stale']);
     }

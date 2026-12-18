@@ -35,7 +35,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - `--uninstall --only <agent>` removes only that agent.
 - `/tldr <level>` sends that level's rules at once, not a generic reminder.
 - `stop tldr` stays in force after a chat is compacted. Text that only mentions stopping TLDR no longer turns it off.
-- `tldr update` tries a failed reinstall again on the next run.
+- `tldr update` tries a failed reinstall again on the next run. Its first run no longer skips the reinstall.
 - The install commands work on npm 12, which refuses packages from GitHub by default. The `npx` command now has `--allow-git=root`; the piped scripts download a tarball.
 - `npx` installs for Hermes work. The package left out `TLDR.md`.
 - Piping the installer's output into a command that stops reading, such as `head`, no longer crashes it.
