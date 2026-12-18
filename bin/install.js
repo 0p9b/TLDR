@@ -30,6 +30,8 @@ const UPDATE = require('./lib/update');
 const SUBCOMMANDS = new Set(['update', 'install', 'uninstall', 'list', 'status']);
 
 function peelCommand(argv) {
+  // `npx … -- status`: some npx versions pass the `--` on.
+  if (argv && argv[0] === '--') argv = argv.slice(1);
   if (!argv || argv.length === 0) return { command: 'install', argv: [] };
   const first = argv[0];
   if (SUBCOMMANDS.has(first)) {

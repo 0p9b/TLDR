@@ -26,6 +26,7 @@
     "src/",
     "skills/",
     "commands/",
+    "TLDR.md",
     "README.md",
     "LICENSE",
     "docs/INSTALL.md",
