@@ -18,17 +18,24 @@
 
 | Claim | Label |
 |---|---|
-| The installer, hooks, plugins and evals described in `CLAUDE.md` | written |
-| `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | written |
+| The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
+| `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
+| The piped `src/hooks` scripts install the pinned version | externally verified |
+| `docs/` is published on GitHub Pages | externally verified |
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone still install `v0.21.0` | shipped |
 
 ## Verified and not verified
 
-Verified on macOS with Node 22, 24 and 26: `npm test`, and an upgrade from `v0.21.0` followed by an uninstall in a temporary `HOME`.
+Verified:
+
+- `npm test` on macOS with Node 22, 24 and 26, and in GitHub CI with the PowerShell tests.
+- From GitHub, in a temporary `HOME`, with npm 10, 11 and 12: the piped `install.sh`, `tldr-install.sh` and `uninstall.sh`, and `npx` install, `status` and uninstall for Codex.
+- The same with npm 12 for ten agents together, and an upgrade from `v0.21.0` with `update`.
 
 Not verified:
 
 - The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
+- The piped `.ps1` scripts from GitHub on Windows.
 - Real agents other than Claude Code. Their files and hooks are tested, not their behaviour.
 
 ## Open user gates
