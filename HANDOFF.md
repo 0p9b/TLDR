@@ -8,6 +8,9 @@
 
 `CHANGELOG.md`, section `Unreleased`, lists what changed.
 
+- `3d589e5`: all of it.
+- The commit after it pins the piped `src/hooks` scripts and `PINNED_REF` to `3d589e5`.
+
 ## Current state
 
 | Claim | Label |

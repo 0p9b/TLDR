@@ -24,6 +24,6 @@ if ($PSScriptRoot) {
 
 # No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
 # bin/lib/manifest.js.
-$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "v0.21.0" }
+$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "3d589e53d030f8d6e55a5cb70c1c7647eee60bf4" }
 & npx -y "github:0p9b/TLDR#$Ref" @Forward
 exit $LASTEXITCODE

@@ -26,4 +26,4 @@ fi
 
 # No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
 # bin/lib/manifest.js.
-exec npx -y "github:0p9b/TLDR#${TLDR_REF:-v0.21.0}" --hooks-only "$@"
+exec npx -y "github:0p9b/TLDR#${TLDR_REF:-3d589e53d030f8d6e55a5cb70c1c7647eee60bf4}" --hooks-only "$@"
