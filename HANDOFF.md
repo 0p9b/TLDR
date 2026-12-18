@@ -9,7 +9,8 @@
 `CHANGELOG.md`, section `Unreleased`, lists what changed.
 
 - `3d589e5`: all of it.
-- The commit after it pins the piped `src/hooks` scripts and `PINNED_REF` to `3d589e5`.
+- `a02e3e3`: install commands that work on npm 12.
+- The commit after it pins the piped `src/hooks` scripts and `PINNED_REF` to `a02e3e3`.
 
 ## Current state
 
@@ -48,6 +49,7 @@ To release `vX.Y.Z`, after approval:
 - `PINNED_REF` and the six hook scripts must name the same version, and it must have every file in `HOOK_FILES`. `v0.21.0` does not.
 - `bin/lib` must load without `src/`.
 - Changing the rules means editing `src/hooks/tldr-ruleset.js`, running `node scripts/build-rules.js`, and regenerating `src/hooks/checksums.sha256`.
+- npm 12 refuses packages from GitHub without `--allow-git=root`, and npm 10 cannot run a full commit hash from git. So the docs use the flag, and the piped scripts use a tarball URL.
 - The PowerShell tests need `pwsh` and skip without it. GitHub's runners have it.
 
 ## How to run and test

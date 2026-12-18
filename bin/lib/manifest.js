@@ -20,7 +20,7 @@ const OPENCODE_PLUGIN_REL = './plugins/tldr/plugin.js';
 // only to a commit whose checksums.sha256 is up to date. Override with TLDR_REF
 // to test another version.
 const REPO = '0p9b/TLDR';
-const PINNED_REF = process.env.TLDR_REF || '3d589e53d030f8d6e55a5cb70c1c7647eee60bf4';
+const PINNED_REF = process.env.TLDR_REF || 'a02e3e3d41fbdacbd3dd1810f64fdbb149f4b9bc';
 
 // Hook files to copy. Statusline ships in both .sh (macOS/Linux) and .ps1
 // (Windows) flavors — copy both regardless of host OS so a roaming
