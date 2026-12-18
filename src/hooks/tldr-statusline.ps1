@@ -1,5 +1,19 @@
 $ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME ".claude" }
 $Flag = Join-Path $ClaudeDir ".tldr-active"
+
+# Claude Code pipes in JSON that names the chat. Each chat has its own level in
+# .tldr-sessions/ ("off" included); .tldr-active is the last one used anywhere.
+# Keep the id pattern the same as in tldr-session.js.
+try {
+    if ([Console]::IsInputRedirected) {
+        $Read = [Console]::In.ReadToEndAsync()
+        if ($Read.Wait(1000) -and $Read.Result -match '"session_id"\s*:\s*"([A-Za-z0-9_-]{1,64})"') {
+            $Own = Join-Path (Join-Path $ClaudeDir ".tldr-sessions") $Matches[1]
+            if (Test-Path -LiteralPath $Own -PathType Leaf) { $Flag = $Own }
+        }
+    }
+} catch { }
+
 if (-not (Test-Path $Flag)) { exit 0 }
 
 # Refuse reparse points (symlinks / junctions) and oversized files. Without
@@ -23,15 +37,15 @@ try {
 }
 
 # Strip anything outside [a-z0-9-] — blocks terminal-escape and OSC hyperlink
-# injection via the flag contents. Then whitelist-validate.
+# injection via the flag contents. Then whitelist-validate; "off" shows nothing.
 $Mode = $Mode.ToLowerInvariant()
 $Mode = ($Mode -replace '[^a-z0-9-]', '')
 
-$Valid = @('off','lite','full','ultra','wenyan-lite','wenyan','wenyan-full','wenyan-ultra')
+$Valid = @('lite','full','ultra','wenyan-lite','wenyan','wenyan-full','wenyan-ultra')
 if (-not ($Valid -contains $Mode)) { exit 0 }
 
 $Esc = [char]27
-if ([string]::IsNullOrEmpty($Mode) -or $Mode -eq "full") {
+if ($Mode -eq "full") {
     [Console]::Write("${Esc}[38;5;172m[TLDR]${Esc}[0m")
 } else {
     $Suffix = $Mode.ToUpperInvariant()

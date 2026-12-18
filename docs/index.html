@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TLDR — Verdict first. Filler never.</title>
-<meta name="description" content="TLDR makes AI coding agents answer verdict-first: a 2,218-byte prompt plus a multi-agent installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter; tools, code, and safety stay exact.">
+<meta name="description" content="TLDR makes AI coding agents answer verdict-first: a 1,132-byte prompt plus a multi-agent installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter; tools, code, and safety stay exact.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0A0E14" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
@@ -368,7 +368,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
     <div class="rv">
       <a class="pill" href="https://github.com/0p9b/TLDR/releases" target="_blank" rel="noopener"><span class="pulse" aria-hidden="true"></span>v0.21.0 <b>MIT</b> · zero dependencies</a>
       <h1><span>Verdict first.</span><span>Filler never.</span></h1>
-      <p class="lede">TLDR is an output-style instruction for AI coding agents: a <strong>2,218-byte prompt</strong> plus an installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter. Tools, code, paths and safety text stay exact.</p>
+      <p class="lede">TLDR is an output-style instruction for AI coding agents: a <strong>1,132-byte prompt</strong> plus an installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter. Tools, code, paths and safety text stay exact.</p>
       <div class="install">
         <code id="hero-cmd">npx -y github:0p9b/TLDR</code>
         <button class="copy" type="button" data-copy="npx -y github:0p9b/TLDR" aria-label="Copy install command">Copy</button>
@@ -405,7 +405,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
 
 <div class="stats">
   <div class="wrap">
-    <div class="stat rv"><b data-count="2218" data-fmt="n">2,218</b><span>bytes in the whole prompt</span></div>
+    <div class="stat rv"><b data-count="1132" data-fmt="n">1,132</b><span>bytes in the whole prompt</span></div>
     <div class="stat rv" style="--s:1"><b data-count="41">41</b><span>agents supported</span></div>
     <div class="stat rv" style="--s:2"><b data-count="0">0</b><span>runtime dependencies</span></div>
     <div class="stat rv" style="--s:3"><b>MIT</b><span>licensed, free</span></div>
@@ -419,27 +419,27 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
   <div class="wrap">
     <div class="sec-h rv">
       <h2>One small prompt, strict shapes.</h2>
-      <p>The whole mechanism is <a href="https://github.com/0p9b/TLDR/blob/main/TLDR.md" target="_blank" rel="noopener"><code>TLDR.md</code></a>: 2,218 bytes of hard caps and answer shapes. Agents with skill, hook or slash-command systems can layer more on top.</p>
+      <p>The whole mechanism is <a href="https://github.com/0p9b/TLDR/blob/main/TLDR.md" target="_blank" rel="noopener"><code>TLDR.md</code></a>: 1,132 bytes of length limits and answer shapes. Agents with skill, hook or slash-command systems can layer more on top.</p>
     </div>
     <div class="grid g3">
       <div class="card wide rv">
-        <h3>Hard caps</h3>
-        <p>No preamble, no recap, no “Sure! I'd be happy to help.” A second sentence exists only when you ask or correctness demands it. Fragments are fine, articles are dropped, technical terms stay exact.</p>
-        <div class="cap"><div><b>1</b>sentence by default</div><div><b>3</b>word target</div><div><b>6</b>word hard max</div></div>
+        <h3>Short by default</h3>
+        <p>No preamble, no recap, no “Sure! I'd be happy to help.” Fragments are fine, technical terms stay exact. Ask for detail and you get all of it.</p>
+        <div class="cap"><div><b>1st</b>comes the answer</div><div><b>2</b>short sentences at most</div><div><b>0</b>warnings left out</div></div>
       </div>
       <div class="card rv" style="--s:1">
         <h3>Answer shapes</h3>
         <p>The prompt dispatches on the kind of question.</p>
         <ul class="shapes">
-          <li><span>confirm</span><b>Yes. / No.</b></li>
-          <li><span>greeting</span><b>one word</b></li>
+          <li><span>wrong premise</span><b>corrected first</b></li>
+          <li><span>comparison</span><b>what changes your choice</b></li>
           <li><span>error</span><b>cause + fix</b></li>
           <li><span>code, regex, SQL</span><b>artifact only</b></li>
         </ul>
       </div>
       <div class="card rv">
         <h3>It knows when to stop</h3>
-        <p>Security warnings, irreversible-action confirmations and ambiguous multi-step sequences drop compression and get full sentences. It resumes once the risky part is over.</p>
+        <p>A warning about a destructive, irreversible or security-sensitive action is never left out, and is always written as a full sentence.</p>
       </div>
       <div class="card rv" style="--s:1">
         <h3>Code is never compressed</h3>
@@ -451,9 +451,9 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
       </div>
     </div>
     <div class="modes">
-      <div class="mode rv"><code>/tldr lite</code><p>Softer caps for mixed audiences.</p></div>
-      <div class="mode def rv" style="--s:1"><code>/tldr full</code><small>default</small><p>One sentence, three-word target, six-word max.</p></div>
-      <div class="mode rv" style="--s:2"><code>/tldr ultra</code><p>Maximum compression. Verdict only.</p></div>
+      <div class="mode rv"><code>/tldr lite</code><p>Complete sentences, nothing you don't need.</p></div>
+      <div class="mode def rv" style="--s:1"><code>/tldr full</code><small>default</small><p>At most two short sentences or fragments.</p></div>
+      <div class="mode rv" style="--s:2"><code>/tldr ultra</code><p>Bare fragments. One word when one is enough.</p></div>
       <div class="mode rv" style="--s:3"><code>/tldr wenyan</code><p>Classical Chinese mode, in three tiers.</p></div>
     </div>
   </div>
@@ -463,30 +463,29 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
   <div class="wrap">
     <div class="sec-h rv">
       <h2>Measured, then labeled honestly.</h2>
-      <p>Prose-output reduction from the v0.13.1 benchmark run: 5 agent CLIs × 15 prompts, tokenized with <code>tiktoken o200k_base</code>, prose outside code fences only. The current, tighter prompt has not been rerun through the full suite, so every figure below is historical. <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">Method and caveats</a>.</p>
+      <p>Output tokens per reply against a plain “Answer concisely.”, on 32 single-turn questions in Claude Code, 18 December 2026. Correct answers did not drop on any model. <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">Method and caveats</a>.</p>
     </div>
-    <div class="warn rv">⚠ historical bench: earlier prompt generation, output tokens only</div>
-    <div class="bars rv" id="bars" role="table" aria-label="Prose-token reduction by agent CLI">
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">gemini</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.87;--d:0"></span></span><span class="bar-val" role="cell"><b>−87%</b>133 / 1008</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">pi</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.84;--d:1"></span></span><span class="bar-val" role="cell"><b>−84%</b>153 / 967</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">claude</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.80;--d:2"></span></span><span class="bar-val" role="cell"><b>−80%</b>119 / 599</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">cursor <small>(agent)</small></span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.78;--d:3"></span></span><span class="bar-val" role="cell"><b>−78%</b>140 / 640</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">droid</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.77;--d:4"></span></span><span class="bar-val" role="cell"><b>−77%</b>136 / 601</span></div>
-      <p class="bar-foot">15-prompt suite, v0.13.1 prompt generation. Only the output payload is compressed; input and reasoning tokens are unaffected. Accuracy under TLDR is not measured by this suite. Tokens shown as TLDR / baseline.</p>
+    <div class="warn rv">⚠ output tokens only, no tools; the Opus 5.5 run is partial</div>
+    <div class="bars rv" id="bars" role="table" aria-label="Output-token reduction by model">
+      <div class="bar-row" role="row"><span class="bar-label" role="cell">haiku 5.5</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.76;--d:0"></span></span><span class="bar-val" role="cell"><b>−76%</b>131 / 553</span></div>
+      <div class="bar-row" role="row"><span class="bar-label" role="cell">opus 5.5 <small>(partial)</small></span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.67;--d:1"></span></span><span class="bar-val" role="cell"><b>−67%</b>148 / 448</span></div>
+      <div class="bar-row" role="row"><span class="bar-label" role="cell">sonnet 5.5</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.62;--d:2"></span></span><span class="bar-val" role="cell"><b>−62%</b>138 / 363</span></div>
+      <div class="bar-row" role="row"><span class="bar-label" role="cell">haiku 4.5</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.25;--d:3"></span></span><span class="bar-val" role="cell"><b>−25%</b>304 / 403</span></div>
+      <p class="bar-foot">Mean tokens per reply, thinking included, shown as TLDR / “Answer concisely.”. One runaway control reply inflates the Haiku 5.5 bar; without that question it is −69%.</p>
     </div>
     <div class="grid g2 vs">
       <div class="card win rv">
         <h3><i aria-hidden="true">▲</i>Where TLDR wins</h3>
         <ul>
-          <li><b>Long, chatty outputs.</b> Explanations, reviews and debugging walkthroughs; the historical 60–87% cuts happened here.</li>
-          <li><b>Long sessions.</b> Per-reply savings compound while the fixed per-turn overhead stays flat.</li>
+          <li><b>Long, chatty outputs.</b> Explanations, comparisons and error help shrink the most.</li>
+          <li><b>Yes/no and how-to questions.</b> You get the answer, not an essay around it.</li>
           <li><b>Reading speed.</b> Shorter replies land sooner, whatever the billing model.</li>
         </ul>
       </div>
       <div class="card lose rv" style="--s:1">
         <h3><i aria-hidden="true">▼</i>Where TLDR loses</h3>
         <ul>
-          <li><b>Already-terse workloads.</b> The injected rules cost roughly 0.4–1.5k input tokens per turn; save less output than that and you pay for it.</li>
+          <li><b>Already-terse workloads.</b> The rules add about 450 input tokens to every request, including the ones that only call a tool.</li>
           <li><b>Per-request billing.</b> A shorter answer is the same request; only the reading-speed win survives.</li>
           <li><b>Session totals.</b> Input tokens dwarf output tokens in agentic coding. Never expect the headline % on your bill.</li>
         </ul>

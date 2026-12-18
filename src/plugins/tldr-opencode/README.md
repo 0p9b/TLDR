@@ -1,54 +1,45 @@
 # TLDR — opencode plugin
 
-Native opencode plugin. Mirrors the Claude Code hook architecture using
-opencode's `event` dispatcher, `chat.message`, and
-`experimental.chat.system.transform` hooks.
+Keeps the TLDR level of every chat and adds that level's rules to the system
+prompt. The level logic is shared with the other agents
+([`tldr-session.js`](../../hooks/tldr-session.js)); `plugin.js` only maps
+opencode's hooks onto it.
 
 ## What this ships
 
 | File | Role |
 |---|---|
-| `plugin.js` | ESM Bun module. Default-exports an opencode `Plugin` factory. |
-| `package.json` | Marks the directory as ESM so Bun loads `plugin.js` correctly. |
-| `commands/*.md` | The `/tldr` slash-command prompt template. |
+| `plugin.js` | ESM module. Default-exports an opencode `Plugin` factory. |
+| `package.json` | Marks the folder as ESM so Bun loads `plugin.js` correctly. |
+| `commands/*.md` | The `/tldr` slash-command template. |
 
-The installer (`bin/install.js --only opencode`) copies these alongside
-`src/hooks/tldr-config.js` (for the symlink-safe flag-write helpers, renamed
-to `tldr-config.cjs` because this directory is `"type": "module"`) into
-`~/.config/opencode/plugins/tldr/` and patches `opencode.json` with a
-`"plugin"` array entry.
+`bin/install.js --only opencode` copies these to
+`~/.config/opencode/plugins/tldr/`, together with `tldr-session`, `tldr-config`
+and `tldr-ruleset` from `src/hooks/`. Those three are CommonJS, so they are
+renamed to `.cjs` in this ESM folder. The installer also adds the plugin to
+`opencode.json` and the default rules to `~/.config/opencode/AGENTS.md`.
 
 ## What it does
 
-- `event` (`event.type === 'session.created'`) → writes the configured
-  default mode to `~/.config/opencode/.tldr-active` via the same
-  `safeWriteFlag` helper Claude Code uses (O_NOFOLLOW, atomic temp+rename,
-  0600 perms, symlink refusal, ownership check). Also asserted once at
-  plugin factory time so one-shot `opencode run` sessions are covered.
-- `chat.message` → flips the flag in response to `/tldr[ <level>]`
-  (typed literally or
-  expanded by the TUI into the command template), and natural language
-  ("turn on TLDR", "stop tldr", "normal mode").
-- `experimental.chat.system.transform` → when a non-independent mode is
-  active, appends a one-line reinforcement to the outgoing system prompt to
-  keep TLDR in the model's attention each turn.
+- `event` with type `session.created`: a new chat starts at your default level.
+- `chat.message`: changes the level on `/tldr <level>` (typed, or expanded from
+  the command template) and on phrases such as "stop tldr" or "normal mode".
+- `experimental.chat.system.transform`: adds the rules of the chat's level to
+  every request. Rules already in `AGENTS.md` are not added twice. When the chat
+  is off, it tells the model to ignore the ones in `AGENTS.md`.
 
-## What it does NOT do
+Each chat keeps its own level in `~/.config/opencode/.tldr-sessions/`. The last
+level used in any chat is in `~/.config/opencode/.tldr-active`.
 
-- **No statusline badge.** opencode's TUI does not expose a plugin-writable
-  statusline. The flag file is at `~/.config/opencode/.tldr-active` if
-  you want to surface mode in your shell prompt.
-- **No module-loader `require()`.** opencode runs plugins inside a compiled
-  Bun binary where `require()` of on-disk files is rejected ("require()
-  async module is unsupported") and `import()` of a CJS file yields an
-  empty namespace — `tldr-config.cjs` is therefore evaluated as CommonJS by
-  hand (readFileSync + Function wrapper with a createRequire shim for node
-  built-ins). The always-on TLDR ruleset still comes from
-  `~/.config/opencode/AGENTS.md` (also written by the installer) so the
-  rules load even when the plugin runtime is broken.
+## What it does not do
+
+- **No statusline badge.** opencode has no statusline a plugin can write to.
+- **No plain `require()` of the shared files.** opencode's compiled Bun rejects
+  it, and `import()` of a CommonJS file gives an empty module, so `plugin.js`
+  evaluates them by hand. If that ever fails, the rules in `AGENTS.md` still
+  apply.
 
 ## Why no separate npm package
 
-Plugin code reuses `tldr-config.js` from the main repo. Shipping as an
-in-repo plugin avoids a second release cadence and an npm package-name
-collision.
+The plugin reuses files from this repository. Shipping it from here avoids a
+second release cycle and an npm name clash.

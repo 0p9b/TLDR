@@ -9,15 +9,13 @@ asserted here. TLDR recognizes a deliberately narrow trigger set:
 
   activate  — "activate tldr", "turn on tldr mode", "talk like tldr",
               bare "tldr mode", and the /tldr[:tldr]-* slash commands.
-  deactivate — "stop/disable/deactivate/turn off ... tldr" (either word order
-              around the "tldr" token), and the vim-agnostic phrase
-              "normal mode"; plus "/tldr off".
+  deactivate — "stop/disable/deactivate/turn off tldr" at the start of a
+              sentence or clause, "turn tldr off", "tldr off", and the phrase
+              "normal mode" at the start; plus "/tldr off".
 
-Several natural-language niceties that downstream forks add do NOT exist in
-TLDR's tracker and are intentionally not asserted (see the repo notes for the
-full list): word-order-insensitive "turn tldr mode off", multiline "stop\\ntldr"
-(no dotAll flag), a question guard ("what is tldr mode?" DOES arm it), a
-"vim normal mode" guard, "be brief" brevity activation, and any one-shot
+tests/test_tldr_modes.js lists the phrases that must not count. Not supported,
+so not asserted: a question guard ("what is tldr mode?" DOES arm it), "be
+brief" brevity activation, and any one-shot
 mode-restore mechanism (there is no `.tldr-active.prev`).
 """
 

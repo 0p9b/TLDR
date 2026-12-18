@@ -1,30 +1,32 @@
 'use strict';
-// Generic `npx skills add` installer for providers without a native path.
-// `deps.REPO` is injected from install.js (the repo slug is not duplicated here).
+// Agents without a native install here: `npx skills` puts the skill in place.
 
-// `deps`: { REPO }
-function installViaSkills(ctx, prov, deps) {
-  const { REPO } = deps;
-  const { say, opts, results } = ctx;
-  results.detected++;
-  say(`→ ${prov.label} detected`);
-  // --yes --all: skip the upstream skill-selection TUI and confirmation prompts.
-  // Without these, `curl|bash` (no TTY on stdin) renders an empty checkbox list
-  // the user can't interact with, then exits 0 with zero skills installed —
-  // and our installer happily reports success. See issue #370.
-  // We've already decided which agent to install for via auto-detect / --only;
-  // making the user re-select 7 skills inside skills CLI would be redundant.
-  //
-  // NOTE: `--all` expands to `--skill '*' --agent '*'`, which OVERRIDES `-a
-  // <profile>` and fans the install out to every agent the skills CLI knows
-  // (~50), into the shared ~/.agents store — not what a scoped, per-agent
-  // install wants. Use `-s '*'` (all TLDR skills) + `-a <profile>` (this agent
-  // only) + `-g` (user-global, not the CWD project store) instead.
-  const args = ['-y', 'skills', 'add', REPO, '-a', prov.profile, '-s', '*', '-g', '--yes'];
-  const r = ctx.io.run('npx', args);
-  if (r.status === 0) results.installed.push(prov.id);
-  else results.failed.push([prov.id, `npx skills add (${prov.profile}) failed`]);
-  process.stdout.write('\n');
-}
+const os = require('os');
+const { REPO } = require('./manifest');
 
-module.exports = { installViaSkills };
+const skills = {
+  dirs: () => [os.homedir()],
+
+  // --yes: without it a `curl | bash` run (no terminal) shows a picker nobody
+  // can use and exits 0 having installed nothing (issue #370).
+  // `-s '*' -a <profile> -g`: every TLDR skill, this agent only, for the whole
+  // user account. `--all` would override -a and install to every known agent.
+  install(ctx, prov) {
+    const r = ctx.io.run('npx', ['-y', 'skills', 'add', REPO, '-a', prov.profile, '-s', '*', '-g', '--yes']);
+    if (r.status === 0) ctx.done(prov.id);
+    else ctx.fail(prov.id, `npx skills add (${prov.profile}) failed`);
+  },
+
+  // Nothing on disk says which agent such an install was for, so only act on
+  // one we recorded or the user named.
+  uninstall(ctx, prov) {
+    if (!ctx.recorded && !ctx.opts.only.includes(prov.id)) return;
+    const r = ctx.io.run('npx', ['-y', 'skills', 'remove', 'tldr', '-g', '-a', prov.profile, '-y']);
+    if (r.status !== 0) throw new Error(`npx skills remove (${prov.profile}) failed`);
+    if (!ctx.io.dryRun) ctx.ok(`  removed the TLDR skill from ${prov.label}`);
+  },
+
+  status: (ctx) => [['skill', ctx.recorded ? 'installed' : 'absent']],
+};
+
+module.exports = { skills };

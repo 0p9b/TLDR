@@ -18,23 +18,28 @@ Tagline: **Verdict first. Filler never.**
 
 ```text
 TLDR/
-├── TLDR.md                         # canonical prompt
-├── commands/                       # slash-command TOML/Markdown
-├── skills/                         # source skills
+├── src/hooks/tldr-ruleset.js       # the rules, for every level: the only place to edit the wording
+├── scripts/build-rules.js          # writes the rules into every file that carries them
+├── TLDR.md                         # canonical prompt (generated)
+├── commands/                       # slash-command TOML/Markdown (generated)
+├── skills/                         # the tldr skill (SKILL.md generated)
 ├── bin/install.js                  # full multi-agent installer
 ├── bin/lib/                        # installer modules (see below)
 ├── install.sh                      # lightweight prompt-only copier
 ├── install-full.sh / install.ps1   # full-installer shims
-├── src/hooks/                      # Claude hook/statusline stack
+├── src/hooks/                      # session hooks and statusline
 ├── src/plugins/tldr-opencode/      # opencode native plugin source
 ├── src/plugins/tldr-pi/            # Pi Coding Agent extension source
+├── evals/                          # eval.py: reply length and correctness against real models
 ├── docs/assets/                    # mascot/social/favicon assets
 └── tests/                          # installer + safety + smoke tests
 ```
 
 ## Edit rules
 
-- Edit source first: `skills/**`, `src/**`, `bin/**`, `commands/**`.
+- Edit source first: `src/**`, `bin/**`, `scripts/**`. Terms are defined in `GLOSSARY.md`.
+- To change the wording of the rules, edit `src/hooks/tldr-ruleset.js`, run `node scripts/build-rules.js`, and check it with the evals before shipping (`evals/README.md`). Never hand-edit the generated files.
+- After editing anything in `src/hooks/`, regenerate `src/hooks/checksums.sha256` for the files in `HOOK_FILES`.
 - Run `python3 tests/verify_repo.py` before any commit touching skills, agents, hooks, plugins, or installer code.
 - Do not add legacy package names, legacy hook markers, or legacy skill paths to shipped code/docs.
 - Historical lineage belongs in `docs/legal/ATTRIBUTION.md`, `docs/legal/THIRD_PARTY_NOTICES.md`, or `data/**`, not in install paths or public commands.
@@ -59,37 +64,40 @@ Native provider config is data-driven: a provider gets a `native: { dir, rules, 
 
 ## Hook/statusline stack
 
-Claude hook files live in `src/hooks/`:
+The files live in `src/hooks/`; `src/hooks/README.md` describes each one.
 
-- `tldr-activate.js` — loads TLDR rules at session start.
-- `tldr-mode-tracker.js` — tracks `/tldr`, `/tldr lite`, `/tldr ultra`, `/tldr wenyan`, and `stop tldr`.
-- `tldr-config.js` — config resolution + symlink-safe flag I/O.
-- `tldr-statusline.sh` / `.ps1` — `[TLDR]` status badge.
+- `tldr-ruleset.js` — `render({form, level})` gives the rules text for a form (hook rules, prompt, block, skill, command) and level.
+- `tldr-session.js` — the level of each chat and what to tell the model. The Claude-style hooks, the opencode plugin and the Pi extension all go through it, so a chat behaves the same everywhere.
+- `tldr-activate.js` / `tldr-mode-tracker.js` — the chat-start and prompt hooks. Thin: read the input, ask the session module, print.
+- `tldr-config.js` — default level, level parsing, symlink-safe flag I/O.
+- `tldr-statusline.sh` / `.ps1` — `[TLDR]` badge, opt-in with `--with-statusline`.
 
-The active-mode flag is `$CLAUDE_CONFIG_DIR/.tldr-active`.
+Each chat's level is in `<config dir>/.tldr-sessions/<chat id>`. `.tldr-active` is the last level used in any chat. New chats start at the default level; resumed and compacted ones keep theirs.
 
 ## Installer modules (`bin/lib/`)
 
-`bin/install.js` keeps argv parsing, provider detection and orchestration; the rest is split out:
+`bin/install.js` only parses arguments. `dispatch.js` runs install, uninstall and status over the agents; each kind of agent is one adapter with `dirs`, `install`, `uninstall` and `status`.
 
-- `manifest.js` — the shipped artifact lists (`SKILL_DIRS`, `HOOK_FILES`, `CLAUDE_HOOK_MARKERS`, opencode agent/command/plugin paths, `AGENT_HOOK_SCRIPTS`). Edit lists here only. The standalone `src/hooks/tldr-install.{sh,ps1}` / `uninstall.{sh,ps1}` can't import it, so `tests/installer/manifest.test.mjs` pins their lists to it.
-- `io.js` — `realIO` / `dryIO`. Installers write through `ctx.io` (`mkdirp`, `copyFile`, `writeFile`, `atomicWrite`, `rm`, `run`...), so dry-run prints `would <op> <path>` from the same code path as a real run. Don't add `if (opts.dryRun)` branches. Exceptions: `installHooks` (remote download; e2e dry-run test asserts its lines) and the `runInit` curl fallback.
-- `rules-file.js` — fenced always-on ruleset write/strip.
-- `install-claude.js` — `installClaude` / `installGemini`; `install-skills.js` — `installViaSkills` (`npx skills add` agents). `installHooks` is injected as a dep.
-- `install-native.js` — `installNative` (data-driven native providers), `installPiExtension`, `installAgentHooks`, `copyHookScripts`.
-- `install-opencode.js` / `install-hermes.js` — opencode (plugin, commands, skills, AGENTS.md, `opencode.json`) and Hermes (`SOUL.md` merge + skills) installs.
-- `agent-hooks.js` — hook-config builders keyed by `STYLES` (`claude`, `cursor`, `antigravity`).
+- `providers.js` — every agent: how to detect it and which adapter installs it. Adding an agent is one row.
+- `manifest.js` — the shipped artifact lists and the pinned version for detached installs. Edit lists here only.
+- `install-claude.js` (Claude, Gemini), `install-native.js` (data-driven native agents, Pi extension), `install-opencode.js`, `install-hermes.js`, `openclaw.js`, `install-skills.js` (`npx skills` agents) — the adapters.
+- `claude-hooks.js` / `agent-hooks.js` — hook entries for Claude's `settings.json`, and for the other agents by `STYLES` (`claude`, `cursor`, `antigravity`, `zcode`). `hook-scripts.js` copies the scripts.
+- `record.js` — `~/.tldr/install.json`: what was installed where, with file hashes. Update, status and uninstall read it.
+- `json-config.js` — every edit of a user's JSON or JSONC file. `rules-file.js` + `fenced.js` — the fenced block in a user's rules file. `owned-files.js` — our files a user may have edited.
+- `io.js` — `realIO` / `dryIO`. Installers write through `ctx.io`, so dry-run prints `would <op> <path>` from the same code path. Don't add `if (opts.dryRun)` branches.
+- `shipped-hashes.json` — hashes of released files, so an old unedited copy is recognized as ours.
 
-`src/hooks/tldr-config.js` owns flag-dir resolution (`resolveFlagDir`, `flagPath`, `clearFlag`) and `parseModeChange`; the Claude hook, opencode plugin and Pi extension all use them. `tldr-mode-tracker.js` exports `run(data, {flagPath})` and `tldr-activate.js` exports `run({argv, env})` for in-process tests.
+`bin/lib` must load without `src/` next to it (detached installs), so require anything from `src/` lazily.
+
+`tldr status` shows what is installed and whether it is current. `--hooks-only` installs or removes Claude's hooks without touching the plugin; the `src/hooks/{install,tldr-install,uninstall}.{sh,ps1}` scripts only forward to it.
 
 dsh exposes a cordis mod/plugin API (profile `package.json` + `cordis.patch.yml`), not a JSON hook config, and ZCode's hooks need `hooks.enabled: true` (set by the installer), so dsh gets the always-on rules file plus skills only.
 
 ## Native-agent hooks
 
 Codex, Cursor, Grok, Antigravity and ZCode ship their own hook systems. `bin/lib/agent-hooks.js`
-builds each schema; `installAgentHooks` in `bin/install.js` copies the hook scripts to
-`<dir>/hooks/tldr/` (two levels under `<dir>/skills/`, so `tldr-activate.js`'s
-`../../skills/tldr/SKILL.md` lookup resolves) and merges entries into the agent's config.
+builds each schema; `install-native.js` copies the hook scripts to `<dir>/hooks/tldr/` and
+merges entries into the agent's config. Claude's own scripts live in the same place.
 
 | Agent | File | Event | Envelope |
 |---|---|---|---|
@@ -106,12 +114,11 @@ manifest (`pi.extensions`). `src/plugins/tldr-pi/` installs to
 package list is never hand-edited. Injection is `before_agent_start` returning
 `{ systemPrompt }`, appended to Pi's own prompt.
 
-The ruleset text itself lives in `src/hooks/tldr-instructions.js` (SKILL.md read
-+ intensity filter + standalone fallback), shared by the SessionStart hook and
-the Pi extension so the filter exists once.
+Cursor, Antigravity and ZCode only have a chat-start hook, so switching levels mid-chat there
+relies on the `/tldr` skill.
 
 `tldr-activate.js` picks the envelope from `--format=`; both hook scripts take
-`--config-dir=` so each agent keeps its own `.tldr-active` flag. Merging is by
+`--config-dir=` so each agent keeps its own levels. Merging is by
 command marker, so re-running is idempotent and never drops another tool's hooks.
 Codex skips untrusted hooks until the user runs `/hooks`.
 
@@ -133,9 +140,9 @@ python3 tests/verify_repo.py                   # repo/install-surface gate
 python3 tests/check-doc-sync.py                # docs must match TLDR.md
 ```
 
-`check-doc-sync.py` asserts the byte size of `TLDR.md` appears in the docs. Editing `TLDR.md` without updating those figures fails the gate.
+`check-doc-sync.py` runs `build-rules.js --check`, checks that every form keeps the safety sentence, and compares the byte sizes of `TLDR.md` and `commands/tldr.md` with the docs.
 
-Prompt sources: `TLDR.md` is the canonical prompt copied by `install.sh`. `skills/tldr/SKILL.md` is the skill form, read by the hooks and Pi extension. `AGENTS.md` / `GEMINI.md` only `@`-import the skills, so don't duplicate content there. `tmp/` holds scratch test state; don't ship or edit it.
+`tests/lib/sandbox.mjs` gives installer tests a temporary `HOME`; never test against real agent folders. `tests/installer/round-trip.test.mjs` installs and uninstalls every file-based agent and fails on any leftover or lost byte. `AGENTS.md` / `GEMINI.md` only `@`-import the skill, so don't put content there. `tmp/` holds scratch test state; don't ship or edit it.
 
 Installer smoke:
 

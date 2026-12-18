@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'TLDR MODE ACTIVE. Rules: Drop articles/filler/pleasantries/hedging. Fragments OK. Short synonyms. Pattern: [thing] [action] [reason]. [next step]. Not: Sure! I would be happy to help you with that. Yes: Bug in auth middleware. Fix: Code/commits/security: write normal. User says stop tldr or normal mode to deactivate.'",
+            "command": "echo 'TLDR MODE ACTIVE (full). Answer first, in the fewest words that are still correct. No filler. Keep safety warnings. Code, commits and tool use stay normal. Say stop tldr or normal mode to turn it off.'",
             "timeout": 5,
             "statusMessage": "Loading tldr mode"
           }

@@ -1,6 +1,6 @@
 {
   "name": "tldr",
-  "description": "Ultra-compressed communication mode. Cuts ~75% of tokens while keeping full technical accuracy by speaking like a TLDR.",
+  "description": "Verdict first. Filler never. Short replies that stay technically exact.",
   "version": "1.0.1",
   "contextFileName": "GEMINI.md"
 }

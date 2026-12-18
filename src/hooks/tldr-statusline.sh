@@ -5,10 +5,20 @@
 # Usage in ~/.claude/settings.json:
 #   "statusLine": { "type": "command", "command": "bash /path/to/tldr-statusline.sh" }
 #
-# Plugin users: Claude will offer to set this up on first session.
-# Standalone users: install.sh wires this automatically.
+# `node bin/install.js --with-statusline` sets this up for you.
 
-FLAG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.tldr-active"
+DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+FLAG="$DIR/.tldr-active"
+
+# Claude Code pipes in JSON that names the chat. Each chat has its own level in
+# .tldr-sessions/ ("off" included); .tldr-active is the last one used anywhere.
+# Keep the id pattern the same as in tldr-session.js.
+INPUT=""
+[ -t 0 ] || IFS= read -r -d '' -t 1 INPUT
+ID='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]{1,64})"'
+if [[ $INPUT =~ $ID ]] && [ -f "$DIR/.tldr-sessions/${BASH_REMATCH[1]}" ]; then
+  FLAG="$DIR/.tldr-sessions/${BASH_REMATCH[1]}"
+fi
 
 # Refuse symlinks — a local attacker could point the flag at ~/.ssh/id_rsa and
 # have the statusline render its bytes (including ANSI escape sequences) to
@@ -21,13 +31,13 @@ FLAG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.tldr-active"
 MODE=$(head -c 64 "$FLAG" 2>/dev/null | tr -d '\n\r' | tr '[:upper:]' '[:lower:]')
 MODE=$(printf '%s' "$MODE" | tr -cd 'a-z0-9-')
 
-# Whitelist. Anything else → render nothing rather than echo attacker bytes.
+# Whitelist. Anything else, "off" included → render nothing rather than echo attacker bytes.
 case "$MODE" in
-  off|lite|full|ultra|wenyan-lite|wenyan|wenyan-full|wenyan-ultra) ;;
+  lite|full|ultra|wenyan-lite|wenyan|wenyan-full|wenyan-ultra) ;;
   *) exit 0 ;;
 esac
 
-if [ -z "$MODE" ] || [ "$MODE" = "full" ]; then
+if [ "$MODE" = "full" ]; then
   printf '\033[38;5;172m[TLDR]\033[0m'
 else
   SUFFIX=$(printf '%s' "$MODE" | tr '[:lower:]' '[:upper:]')

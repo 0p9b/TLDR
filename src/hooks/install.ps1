@@ -1,11 +1,31 @@
-# Compatibility wrapper for older docs/tests. tldr-config.js and tldr-statusline.ps1 are installed by tldr-install.ps1.
-# $PSScriptRoot is populated only when this runs as a real .ps1 file; under
-# `irm … | iex` it (and $MyInvocation.MyCommand.Path) are null, so guard before
-# using them and refuse the pipe form rather than crashing on a null path.
-if (-not $PSScriptRoot) {
-  Write-Error "install.ps1: run this from a TLDR checkout (.\src\hooks\install.ps1), not via a pipe."
+# Installs TLDR's Claude Code hooks, without the plugin.
+#
+#   pwsh src/hooks/install.ps1 [--force]
+#   irm https://raw.githubusercontent.com/0p9b/TLDR/main/src/hooks/install.ps1 | iex
+#
+# Kept so old links and commands still work; bin/install.js does the job.
+$ErrorActionPreference = "Stop"
+
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  Write-Error "tldr: Node.js 18 or newer is required: https://nodejs.org"
   exit 1
 }
-$Target = Join-Path $PSScriptRoot 'tldr-install.ps1'
-powershell -ExecutionPolicy Bypass -File $Target @args
+
+$Forward = @(@("--hooks-only") + $args | Where-Object { $_ })
+# The badge is opt-in, as before: TLDR_STATUSLINE=1.
+if ($env:TLDR_STATUSLINE -eq "1") { $Forward += "--with-statusline" }
+
+# $PSScriptRoot is null when the script is piped to iex.
+if ($PSScriptRoot) {
+  $Installer = Join-Path $PSScriptRoot "../../bin/install.js"
+  if (Test-Path $Installer) {
+    & node $Installer @Forward
+    exit $LASTEXITCODE
+  }
+}
+
+# No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
+# bin/lib/manifest.js.
+$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "v0.21.0" }
+& npx -y "github:0p9b/TLDR#$Ref" @Forward
 exit $LASTEXITCODE

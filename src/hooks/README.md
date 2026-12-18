@@ -1,39 +1,44 @@
-# TLDR Hooks
+# TLDR hooks
 
-These hooks are **bundled with the TLDR plugin** and activate automatically when the plugin is installed. No manual setup required.
+The Claude Code plugin includes these hooks and turns them on by itself. Without
+the plugin, `node bin/install.js --only claude --hooks-only` from a clone, or
+`npx -y github:0p9b/TLDR -- --only claude`, copies them to
+`~/.claude/hooks/tldr/` and adds them to `settings.json`. Codex, Grok, Cursor,
+Antigravity and ZCode get the same scripts in their own folders.
 
-If you installed TLDR standalone (without the plugin), the unified Node installer at `bin/install.js` wires them into your `settings.json` for you — run `node bin/install.js --only claude` from a clone, or `npx -y github:0p9b/TLDR -- --only claude` for the curl-pipe path.
+## Files
 
-## What's Included
+| File | Job |
+|---|---|
+| `tldr-activate.js` | Runs when a chat starts. Gives the model the rules of the chat's level. `--format=` picks the output shape the agent expects. |
+| `tldr-mode-tracker.js` | Runs on every prompt. Changes the level on `/tldr <level>`, "stop tldr" or "normal mode", and adds a one-line reminder while TLDR is on. |
+| `tldr-session.js` | Which level each chat is at and what to tell the model. Also used by the opencode plugin and the Pi extension. |
+| `tldr-ruleset.js` | The rules themselves, for every level. The only place to edit the wording. |
+| `tldr-config.js` | Default level, level names, safe reading and writing of the level files. |
+| `tldr-hook-input.js` | Reads the JSON the agent sends to a hook. |
+| `tldr-statusline.sh`, `.ps1` | The `[TLDR]` badge. |
+| `install.*`, `tldr-install.*`, `uninstall.*` | Kept for old links. They forward to `bin/install.js --hooks-only`. |
+| `checksums.sha256` | Checked when the files are downloaded. Regenerate it after editing a hook. |
 
-### `tldr-activate.js` — SessionStart hook
+## Levels
 
-- Runs once when Claude Code starts
-- Writes `full` to `$CLAUDE_CONFIG_DIR/.tldr-active` (default `~/.claude/.tldr-active`) via the symlink-safe `safeWriteFlag` helper
-- Emits TLDR rules as hidden SessionStart context
-- Detects missing statusline config and emits setup nudge (Claude will offer to help)
+- A new chat starts at your default level. A resumed or compacted chat keeps its own.
+- `/tldr ultra` in one chat does not change another.
+- Cursor, Antigravity and ZCode only run a hook when a chat starts. There, the
+  `/tldr` skill changes the level, for that chat.
 
-### `tldr-mode-tracker.js` — UserPromptSubmit hook
+Two things are stored in the agent's config folder (`$CLAUDE_CONFIG_DIR`,
+default `~/.claude`):
 
-- Fires on every user prompt, checks for `/tldr` commands and natural-language activation/deactivation phrases ("talk like TLDR", "stop tldr", "normal mode")
-- Writes the active mode to the flag file when a TLDR command is detected; deletes it on deactivation
-- Emits a small per-turn reinforcement reminder when the flag is set (`lite`/`full`/`ultra`/`wenyan*`)
-- Supports: `lite`, `full`, `ultra`, `wenyan`, `wenyan-lite`, `wenyan-full`, `wenyan-ultra`
+- `.tldr-sessions/<chat id>`: the level of one chat. Removed after 30 days without use.
+- `.tldr-active`: the last level used in any chat. Missing means off.
 
-### `tldr-statusline.sh` / `tldr-statusline.ps1` — Statusline badge script
+Both are written atomically and never through a symlink.
 
-- Reads `$CLAUDE_CONFIG_DIR/.tldr-active` (default `~/.claude/.tldr-active`) and outputs a colored badge
-- Shows `[TLDR]`, `[TLDR:ULTRA]`, `[TLDR:WENYAN]`, etc.
+## Statusline badge
 
-## Statusline Badge
-
-The statusline badge shows which tldr mode is active directly in your Claude Code status bar.
-
-**Plugin users:** If you do not already have a `statusLine` configured, Claude will detect that on your first session after install and offer to set it up for you. Accept and you're done.
-
-If you already have a custom statusline, TLDR does not overwrite it and Claude stays quiet. Add the badge snippet to your existing script instead.
-
-**Standalone users:** the unified installer (`bin/install.js`, invoked by the `install-full.sh` / `install.ps1` shims at the repo root) wires the statusline automatically if you do not already have a custom statusline. If you do, the installer leaves it alone and prints the merge note.
+The badge is opt-in: `node bin/install.js --only claude --with-statusline`. An
+existing statusline is never replaced.
 
 **Manual setup:** If you need to configure it yourself, add one of these to `~/.claude/settings.json`:
 
@@ -55,9 +60,9 @@ If you already have a custom statusline, TLDR does not overwrite it and Claude s
 }
 ```
 
-Replace the path with the actual script location (e.g. `~/.claude/hooks/` for standalone installs, or the plugin install directory for plugin installs).
+Use the real path: `~/.claude/hooks/tldr/` for a hook install, or the plugin's own folder.
 
-**Custom statusline:** If you already have a statusline script, add this snippet to it:
+**Custom statusline:** If you already have a statusline script, add this snippet to it. It shows the last level used in any chat; to show the level of the current chat, call `tldr-statusline.sh` and pass it the JSON your script receives on stdin.
 
 ```bash
 tldr_text=""
@@ -77,31 +82,13 @@ Badge examples:
 - `/tldr` → `[TLDR]`
 - `/tldr ultra` → `[TLDR:ULTRA]`
 
-## How It Works
-
-```
-SessionStart hook ──writes "full"──▶ $CLAUDE_CONFIG_DIR/.tldr-active ◀──writes mode── UserPromptSubmit hook
-                                              │
-                                           reads
-                                              ▼
-                                     Statusline script
-                                    [TLDR:ULTRA] │ ...
-```
-
-SessionStart stdout is injected as hidden system context — Claude sees it, users don't. The statusline runs as a separate process. The flag file is the bridge.
-
 ## Uninstall
 
-If installed via plugin: disable the plugin — hooks deactivate automatically.
+Plugin: disable or remove the plugin in Claude Code.
 
-If installed via the standalone Node installer:
-```bash
-npx -y github:0p9b/TLDR -- --uninstall
-# or, from a clone:
-node bin/install.js --uninstall
-```
+Hook install: `node bin/install.js --uninstall --hooks-only` removes the hooks
+only. `npx -y github:0p9b/TLDR -- --uninstall` removes TLDR from every agent.
 
-Or manually:
-1. Remove the TLDR hook files from `$CLAUDE_CONFIG_DIR/hooks/` (default `~/.claude/hooks/`): `tldr-activate.js`, `tldr-mode-tracker.js`, `tldr-config.js`, and `tldr-statusline.{sh,ps1}`.
-2. Remove the SessionStart, UserPromptSubmit, and statusLine entries from `$CLAUDE_CONFIG_DIR/settings.json`.
-3. Delete `$CLAUDE_CONFIG_DIR/.tldr-active`.
+By hand: delete `~/.claude/hooks/tldr/`, remove the TLDR entries under
+`SessionStart`, `UserPromptSubmit` and `statusLine` in `settings.json`, then
+delete `.tldr-active` and `.tldr-sessions/`.

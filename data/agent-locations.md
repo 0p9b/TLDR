@@ -29,6 +29,8 @@ curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s
 
 ## Manual install
 
+**These commands replace the files completely, with no backup.** Copy any rules of your own out first, or use `node bin/install.js`, which adds TLDR to an existing file and leaves the rest alone.
+
 ```bash
 TLDR_URL=https://raw.githubusercontent.com/0p9b/TLDR/main/TLDR.md
 
@@ -38,10 +40,9 @@ for d in ~/.claude/CLAUDE.md ~/.gemini/AGENTS.md ~/.codex/AGENTS.md \
   mkdir -p "$(dirname "$d")" && curl -fsSL "$TLDR_URL" -o "$d"
 done
 
-# Optional Hermes:
-mkdir -p ~/.hermes
-curl -fsSL "$TLDR_URL" -o ~/.hermes/SOUL.md
 ```
+
+For Hermes, use the install command above: it merges TLDR into `SOUL.md` instead of replacing your persona.
 
 ## Verification
 
@@ -89,4 +90,4 @@ cp commands/tldr.md ~/.factory/commands/tldr.md
 cp commands/tldr.md ~/.cursor/commands/tldr.md
 ```
 
-Verification for commands: files exist and contain "Re-apply TLDR rules" or "Default: 1 sentence."
+Verification for commands: files exist and contain "Give the answer first".

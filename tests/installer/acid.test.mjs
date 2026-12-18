@@ -197,7 +197,7 @@ test('FIX3: reinstall refreshes a stale fenced block; identical is a no-op', () 
     const refreshed = fs.readFileSync(agents, 'utf8');
     // Pre-fix: "already contains" ⇒ block never updated ⇒ stale line survives.
     assert.ok(!refreshed.includes('STALE OLD RULESET'), 'stale ruleset survived the upgrade');
-    assert.ok(refreshed.includes('Respond in TLDR style'), 'current ruleset not written');
+    assert.ok(refreshed.includes('TLDR MODE ACTIVE — level: full'), 'current ruleset not written');
     assert.ok(refreshed.includes('ABOVE USER') && refreshed.includes('BELOW USER'), 'surrounding user text lost');
     assert.equal(countOf(refreshed, BEGIN), 1, 'block was duplicated instead of replaced');
 
@@ -283,7 +283,7 @@ test('FIX5: a BOM-prefixed settings.json parses and gets hooks wired', () => {
     assert.doesNotMatch(out, /unparseable/, 'BOM-prefixed valid JSON treated as unparseable');
     assert.match(out, /hooks wired/, 'hooks were not wired');
 
-    const parsed = JSON.parse(fs.readFileSync(settings, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(settings, 'utf8').replace(/^\uFEFF/, ''));
     assert.equal(parsed.theme, 'dark', 'existing settings key was lost');
     assert.ok(parsed.hooks && parsed.hooks.SessionStart, 'SessionStart hook not added');
     const cmds = JSON.stringify(parsed.hooks);

@@ -2,32 +2,54 @@
 
 ## Status
 
-Finalize audit 2026-11-20: phases 0 to 6 run; `npm test` passes on the audited head.
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is implemented on `main`. Not released: the newest tag is `v0.21.0`.
 
 ## Done
 
-- Base commit at session start: `be6825c` (`feat(installer): make the statusline badge opt-in`).
+`CHANGELOG.md`, section `Unreleased`, lists what changed.
 
 ## Current state
 
-- Written: this `HANDOFF.md`, the `AGENTS.md` pointer, and the `@AGENTS.md` import in `CLAUDE.md`.
-- Shipped: `583a53d` (graph + handoff) and `4372fbb` (gitignore) reached `origin/main` on 2026-11-19. Later commits on `origin/main`: `b879253` (statusline test fix), `bcea6eb` (untrack `graphify-out/`), `dda119a` and `3dfa544` (HANDOFF edits).
-- Externally verified: no. Everything here ran locally.
+| Claim | Label |
+|---|---|
+| The installer, hooks, plugins and evals described in `CLAUDE.md` | written |
+| `npx -y github:0p9b/TLDR` runs `main`, so it has these changes | written |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone still install `v0.21.0` | shipped |
 
 ## Verified and not verified
 
-- Verified on `3dfa544`: `npm test` exits 0 and all test suites pass. The earlier failure in `tests/test_activate_run.js` was fixed by `b879253`.
+Verified on macOS with Node 22, 24 and 26: `npm test`, and an upgrade from `v0.21.0` followed by an uninstall in a temporary `HOME`.
+
+Not verified:
+
+- The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
+- Real agents other than Claude Code. Their files and hooks are tested, not their behaviour.
 
 ## Open user gates
 
+- Release and version bump.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
 
-None.
+To release `vX.Y.Z`, after approval:
+
+1. Set the version in `package.json`, `src/plugins/tldr-pi/package.json`, `.github/CITATION.cff` and the pill in `docs/index.html`.
+2. Move `Unreleased` in `CHANGELOG.md` under the new version.
+3. Set the default ref to `vX.Y.Z` in `install.sh`, `install-full.sh`, `install.ps1`, `bin/lib/manifest.js` (`PINNED_REF`) and the six `src/hooks/{install,tldr-install,uninstall}.{sh,ps1}`.
+4. `npm test`, then commit, tag and push.
+
+## Gotchas
+
+- A push to `main` reaches `npx -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
+- `PINNED_REF` and the six hook scripts must name the same version, and it must have every file in `HOOK_FILES`. `v0.21.0` does not.
+- `bin/lib` must load without `src/`.
+- Changing the rules means editing `src/hooks/tldr-ruleset.js`, running `node scripts/build-rules.js`, and regenerating `src/hooks/checksums.sha256`.
+- The PowerShell tests need `pwsh` and skip without it. GitHub's runners have it.
 
 ## How to run and test
 
 ```bash
-npm test                 # node tests/run-all.mjs; all suites pass on 3dfa544
+npm test
+python3 tests/verify_repo.py
 ```

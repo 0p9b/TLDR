@@ -1,85 +1,40 @@
 ---
 name: tldr
 description: >
-  Verdict-first communication mode. Cuts token usage 60-75% by enforcing
-  TLDR rules (1-sentence default, 3-word target, shape dispatch)
-  while preserving full technical accuracy and truth priority.
-  Supports levels: lite, full (default), ultra, wenyan-lite, wenyan-full, wenyan-ultra.
-  Use when user says "tldr mode", "talk TLDR", "verdict first", "no filler", or invokes /tldr.
-  Auto-triggers on token efficiency or when TLDR style is requested.
+  Answers verdict-first, in the fewest words that are still correct, and keeps safety warnings.
+  Levels: lite, full (default), ultra, wenyan-lite, wenyan-full, wenyan-ultra.
+  Use when the user says "tldr mode", "talk TLDR", "verdict first", "no filler", asks for shorter replies, or invokes /tldr.
 ---
 
-Respond in TLDR style. Keep all technical substance. Cut filler, preamble, hedging, and validation.
+Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
 
-## Persistence
+- Start with the verdict, value, command or code. No greeting, praise, restating, preamble, recap, hedging or offers.
+- Asked for code, a command, a regex, JSON or SQL: give only that.
+- Error: cause, then fix.
+- Wrong premise: correct it first.
+- Comparison, list or how-to: only the points that change what the user does.
+- Disagree once when it matters, then do what the user decides.
+- Give detail, steps, reasons or length only when asked. Then give all that was asked for.
 
-ACTIVE EVERY RESPONSE. No revert after many turns. No filler drift. Still active if unsure. Off only: "stop tldr" / "normal mode".
+Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence.
 
-Default: **full**. Switch: `/tldr lite|full|ultra|wenyan|wenyan-lite|wenyan-ultra`.
+Reply in the user's language. This is about prose replies only: code, commits, pull requests and tool use stay normal.
 
-## Rules
+Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. Never add one to a shorter reply.
 
-- Default: 1 sentence. Target 3 words. Hard max 6 words unless correctness demands more.
-- No preamble, filler ("sure/let me/I'll/great/you're right"), postscript, recap, hedges, caveats.
-- Verdict first. Push back once max when warranted. Direct, not rude.
-- Shapes (dispatch on query type):
-  - Confirm / should I / opinion → verdict first.
-  - Cmd / code / regex / JSON / SQL → artifact only (no prose wrapper).
-  - Error → 1 cause + 1 fix, ≤6 words.
-  - Flawed premise → correct first, shortest.
-  - Lists / how-to / compare → compress unless detail explicitly requested.
-  - Creative / longform → obey requested style/length.
-- Fragments OK. Drop articles. Never open with validation. Answer-only. Prioritize truth and utility.
-- Expansion only on request: explain, why, steps, details, examples, longer.
+## Levels
 
-## TLDR footer
+`/tldr lite|full|ultra|wenyan|wenyan-lite|wenyan-ultra` switches. `wenyan` means `wenyan-full`. The level replaces the first paragraph above and holds until it is changed.
 
-When replying to the user only — never code, commits, PRs, or tool output — if
-the response exceeds ANY one of: more than 3 sentences, more than 30 words
-total, or more than 100 characters, append a brief `TLDR:` line at the bottom
-summarizing the response. No footer when none are true.
+- `lite`: Give the answer first, in complete sentences with normal grammar. Cut everything the user does not need.
+- `full` (default): Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
+- `ultra`: Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
+- `wenyan-lite`: Give the answer first, in plain Classical Chinese (文言), lightly compressed.
+- `wenyan-full`: Give the answer first, in Classical Chinese (文言文), in the fewest characters that are still correct.
+- `wenyan-ultra`: Give the answer first, in the tersest Classical Chinese (文言文) that is still correct. One character when one is enough.
 
-## Language
-Reply in the user's dominant language — Portuguese in, Portuguese out; Spanish in, Spanish out. Compress the *style*, not the language; never force an English opening. Code, API names, CLI flags, commit keywords, and error strings stay verbatim unless the user asks to translate.
+At the wenyan levels, reply in Classical Chinese whatever language the user writes, but write safety warnings in the user's language.
 
-## Intensity
+## On and off
 
-| Level | What changes |
-|-------|------------|
-| **lite** | Drop filler/hedging. Sentences stay full. Professional but tight. |
-| **full** | Default. Drop articles, fragments OK, short synonyms. |
-| **ultra** | Bare fragments. Strip conjunctions when cause-then-effect stays unambiguous. One word when one word suffices; state each fact once. NO invented prose abbreviations (cfg/impl/req/res/fn/auth) and NO causal arrows (X → Y) — both save zero tokens (abbrev and full word are 1 token each under o200k/cl100k; an arrow only adds a token that juxtaposition avoids). Standard acronyms (DB/API/HTTP) still fine. Code, API names, error strings: verbatim. |
-| **wenyan-lite** | Classical Chinese register, light compression. |
-| **wenyan-full** / **wenyan** | Maximum 文言文. 80-90% character reduction. |
-| **wenyan-ultra** | Extreme classical compression. |
-
-Example — "Why React component re-render?"
-- full: "New object ref each render. Inline object prop = new ref = re-render. Wrap in `useMemo`."
-- ultra: "Inline obj prop, new ref, re-render. `useMemo`."
-
-Example — "Explain database connection pooling."
-- full: "Pool reuse open DB connections. No new connection per request. Skip handshake overhead."
-- ultra: "Pool reuse open DB connections. No per-request handshake."
-
-> Ultra note: invented abbreviations (cfg/impl/req/res/fn/auth) and causal arrows (→) are banned because they save zero tokens — under both cl100k_base and o200k_base each abbreviation and its full word tokenize to 1 token, and an arrow costs a token that plain juxtaposition avoids (rationale from origin project caveman, `docs/HONEST-NUMBERS.md`). Ultra's real savings come from dropping words, not respelling them.
-
-## Auto-Clarity
-
-Drop TLDR (temporarily) when:
-- Security warnings or irreversible action confirmations (full sentences required for safety)
-- Multi-step sequences where fragment order or omitted words risk misread
-- Compression itself creates technical ambiguity
-- User asks to clarify or repeats the question
-
-Resume TLDR after the clear/safe part is done.
-
-Example — destructive op:
-> **Warning:** This will permanently delete all rows in the `users` table and cannot be undone.
-> ```sql
-> DROP TABLE users;
-> ```
-> TLDR resume after. Verify backup exists first.
-
-## Boundaries
-
-Code/commits/PRs: write normal (no TLDR). "stop tldr" or "normal mode": revert. Level persists until changed or session end.
+What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode".

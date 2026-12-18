@@ -110,7 +110,7 @@ test('opencode fresh install drops plugin, commands, agents, skills, AGENTS.md, 
     }
     assert.ok(fs.existsSync(path.join(ocDir, 'AGENTS.md')), 'AGENTS.md missing');
     const agentsBody = fs.readFileSync(path.join(ocDir, 'AGENTS.md'), 'utf8');
-    assert.match(agentsBody, /Respond in TLDR style/);
+    assert.match(agentsBody, /TLDR MODE ACTIVE — level: full/);
     // Block must be wrapped in begin/end markers so uninstall can isolate it
     // from user-authored content above and below.
     assert.match(agentsBody, /<!-- tldr-begin -->/);
@@ -144,7 +144,7 @@ test('opencode idempotent install does not duplicate plugin entries', () => {
 
     // AGENTS.md should not have the ruleset duplicated either.
     const agentsMd = fs.readFileSync(path.join(xdg, 'opencode', 'AGENTS.md'), 'utf8');
-    const sentinelCount = (agentsMd.match(/Respond in TLDR style/g) || []).length;
+    const sentinelCount = (agentsMd.match(/TLDR MODE ACTIVE — level: full/g) || []).length;
     assert.equal(sentinelCount, 1, `expected 1 sentinel, got ${sentinelCount}`);
   } finally {
     fs.rmSync(xdg, { recursive: true, force: true });
@@ -206,7 +206,7 @@ test('opencode uninstall strips fenced AGENTS.md block, preserving user prefix a
     const after = fs.readFileSync(agentsMd, 'utf8');
     assert.doesNotMatch(after, /<!-- tldr-begin -->/, 'TLDR block should be stripped');
     assert.doesNotMatch(after, /<!-- tldr-end -->/, 'TLDR end marker should be stripped');
-    assert.doesNotMatch(after, /Respond in TLDR style/, 'TLDR body should be stripped');
+    assert.doesNotMatch(after, /TLDR MODE ACTIVE — level: full/, 'TLDR body should be stripped');
     assert.match(after, /# my project/, 'user prefix should survive');
     assert.match(after, /use 2-space indent/, 'user prefix body should survive');
     assert.match(after, /## extra/, 'user suffix should survive');
@@ -309,7 +309,7 @@ test('opencode plugin handles /tldr ultra and stop tldr via chat.message + syste
     const out1 = { system: [] };
     await handlers['experimental.chat.system.transform']({}, out1);
     assert.equal(out1.system.length, 1, 'expected reinforcement in system prompt');
-    assert.match(out1.system[0], /TLDR MODE ACTIVE \(ultra\)/);
+    assert.match(out1.system[0], /^TLDR MODE ACTIVE — level: ultra/);
 
     // Expanded command template: the TUI replaces "/tldr <level>" with the
     // command body before chat.message fires. The level must be recovered

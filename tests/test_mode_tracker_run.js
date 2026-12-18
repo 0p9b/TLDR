@@ -15,27 +15,30 @@ let failed = 0;
 
 function test(name, fn) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-run-'));
-  try { fn(path.join(tmp, '.tldr-active')); passed++; console.log(`  ✓ ${name}`); }
+  try { fn(tmp); passed++; console.log(`  ✓ ${name}`); }
   catch (e) { failed++; console.error(`  ✗ ${name}\n    ${e.message}`); }
   finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
-test('/tldr ultra writes the flag and emits the reinforcement', (flagPath) => {
-  const out = run({ prompt: '/tldr ultra' }, { flagPath });
-  assert.strictEqual(readFlag(flagPath), 'ultra');
-  assert.match(out.hookSpecificOutput.additionalContext, /TLDR MODE ACTIVE \(ultra\)/);
+const said = (out) => out.hookSpecificOutput.additionalContext;
+
+test('/tldr ultra records the level and sends its rules once, then a reminder', (dir) => {
+  assert.match(said(run({ prompt: '/tldr ultra' }, { dir })), /^TLDR MODE ACTIVE — level: ultra/);
+  assert.strictEqual(readFlag(path.join(dir, '.tldr-active')), 'ultra');
+  assert.match(said(run({ prompt: 'hi' }, { dir })), /^TLDR MODE ACTIVE \(ultra\)/);
 });
 
-test('stop tldr clears the flag and emits nothing', (flagPath) => {
-  run({ prompt: '/tldr lite' }, { flagPath });
-  assert.strictEqual(run({ prompt: 'stop tldr' }, { flagPath }), null);
-  assert.strictEqual(fs.existsSync(flagPath), false);
+test('stop tldr clears the flag, says so once, then stays silent', (dir) => {
+  run({ prompt: '/tldr lite' }, { dir });
+  assert.match(said(run({ prompt: 'stop tldr' }, { dir })), /^TLDR MODE OFF/);
+  assert.strictEqual(fs.existsSync(path.join(dir, '.tldr-active')), false);
+  assert.strictEqual(run({ prompt: 'hi' }, { dir }), null);
 });
 
-test('unknown /tldr arg leaves the flag alone', (flagPath) => {
-  run({ prompt: '/tldr ultra' }, { flagPath });
-  run({ prompt: '/tldr bogus' }, { flagPath });
-  assert.strictEqual(readFlag(flagPath), 'ultra');
+test('unknown /tldr arg leaves the flag alone', (dir) => {
+  run({ prompt: '/tldr ultra' }, { dir });
+  run({ prompt: '/tldr bogus' }, { dir });
+  assert.strictEqual(readFlag(path.join(dir, '.tldr-active')), 'ultra');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1,0 +1,41 @@
+# Changelog
+
+The installer, hooks, plugins and rules. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and versions follow [Semantic Versioning](https://semver.org/). Releases up to v0.21.0 are described on the [releases page](https://github.com/0p9b/TLDR/releases) and in the git tags. Older prompt versions and their benchmarks are in [`data/changelog.md`](data/changelog.md).
+
+## [Unreleased]
+
+### Added
+
+- `tldr status` shows where TLDR is installed, and whether each copy is current or edited.
+- The installer records what it installed, with file hashes, in `~/.tldr/install.json`. Status, update and uninstall read it.
+- `--hooks-only` installs or removes the Claude Code hooks without touching the plugin.
+- `evals/eval.py` measures reply length, thinking, cost and correctness against `Answer concisely.`
+- `scripts/build-rules.js` generates every file that carries the rules from `src/hooks/tldr-ruleset.js`. The tests fail when a copy is out of date.
+- `GLOSSARY.md` defines the project's terms.
+
+### Changed
+
+- The rules are shorter and rewritten. The default is at most two short sentences or fragments, and safety warnings are never cut.
+- Only a reply of more than about 150 words ends with a `TLDR:` line.
+- Each chat keeps its own level when it is resumed or compacted. New chats start at the default level. Claude Code, the agents with session hooks, opencode and Pi behave the same.
+- `tldr update` repeats the options of the first install, and leaves a TLDR file you edited as it is. Use `--force` on an install to overwrite it.
+- Claude Code hook scripts live in `hooks/tldr/`. Install moves the ones older versions put straight into `hooks/`.
+- The scripts in `src/hooks/` (`install`, `tldr-install`, `uninstall`) forward to `bin/install.js --hooks-only`. Without a clone they run a pinned version.
+- The statusline badge is opt-in with `--with-statusline`.
+
+### Removed
+
+- The TLDR crew agents, and the stats, commit, review, compress, init and shrink features. Install, update and uninstall delete the files they left, unless you edited them.
+- `evals/llm_run.py` and `evals/measure.py`, replaced by `evals/eval.py`.
+
+### Fixed
+
+- The Hermes installer no longer deletes your own text in `SOUL.md`.
+- The Claude Code installer no longer overwrites your own `hooks/package.json`.
+- `--uninstall --only <agent>` removes only that agent.
+- `/tldr <level>` sends that level's rules at once, not a generic reminder.
+- `stop tldr` stays in force after a chat is compacted. Text that only mentions stopping TLDR no longer turns it off.
+- `tldr update` tries a failed reinstall again on the next run.
+- Comments and formatting in JSON and JSONC config files are kept.
+
+[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.21.0...main

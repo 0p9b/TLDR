@@ -25,13 +25,13 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { atomicWrite } = require('./safe-fs');
-const { stripFencedBlocks } = require('./fenced');
+const { upsertFencedBlock } = require('./fenced');
+const { ownedState, putOwned, removeDir } = require('./owned-files');
+const { fencedState, stripFencedFile } = require('./rules-file');
 const {
   OPENCLAW_SKILL_NAME: SKILL_NAME,
   OPENCLAW_SOUL_MARK_BEGIN: MARK_BEGIN,
   OPENCLAW_SOUL_MARK_END: MARK_END,
-  OPENCLAW_BOOTSTRAP_REL,
 } = require('./manifest');
 
 const SKILL_VERSION = '1.0.0';
@@ -83,175 +83,66 @@ function mergeOpenclawFrontmatter(src) {
   return '---\n' + fmBody + '---\n' + body;
 }
 
-// ── Bootstrap snippet load ────────────────────────────────────────────────
-function loadBootstrapSnippet(repoRoot) {
-  if (repoRoot) {
-    const p = path.join(repoRoot, OPENCLAW_BOOTSTRAP_REL);
-    const body = readIfExists(p);
-    if (body) return body.endsWith('\n') ? body : body + '\n';
-  }
-  // Standalone fallback (curl|node case where there's no repo on disk).
-  // Keep this in sync with src/rules/tldr-openclaw-bootstrap.md.
-  return [
-    MARK_BEGIN,
-    '## TLDR mode (always on)',
-    '',
-    'Respond in TLDR style: verdict first, no filler. All technical substance stays.',
-    '',
-    "The full ruleset and intensity levels live in this workspace's TLDR skill:",
-    '',
-    '  skills/tldr/SKILL.md',
-    '',
-    'Default intensity: `full`. Switch with `/tldr lite|full|ultra|wenyan`.',
-    'Stop with: "stop tldr" / "normal mode" / "deactivate TLDR".',
-    '',
-    'Auto-Clarity: drop TLDR for security warnings, irreversible action',
-    'confirmations, multi-step sequences where fragments risk misread, or when',
-    'user is confused or repeating. Resume after.',
-    '',
-    'Boundaries: code, commit messages, and PR descriptions stay normal prose.\n\n' +
-    'TLDR footer: replying to the user only (never code/commits/tool output), if the response exceeds ANY of 3 sentences, 30 words total, or 100 characters, append a brief `TLDR:` summary line at the bottom. No footer when none are true.',
-    MARK_END,
-    '',
-  ].join('\n');
-}
-
+// ── Shipped text ──────────────────────────────────────────────────────────
 function loadSkillBody(repoRoot) {
   if (!repoRoot) return null;
   return readIfExists(path.join(repoRoot, 'skills', SKILL_NAME, 'SKILL.md'));
 }
 
-// ── SOUL.md marker-block append/strip ─────────────────────────────────────
-function appendBootstrapToSoul(soulPath, snippet) {
-  const existing = readIfExists(soulPath);
-  if (existing && existing.includes(MARK_BEGIN) && existing.includes(MARK_END)) {
-    return { changed: false, reason: 'already present' };
-  }
-  let next;
-  if (existing && existing.length) {
-    const sep = existing.endsWith('\n\n') ? '' : (existing.endsWith('\n') ? '\n' : '\n\n');
-    next = existing + sep + snippet;
-  } else {
-    next = snippet;
-  }
-  // atomicWrite (temp + rename) replaces a planted symlink with a real file
-  // instead of writing THROUGH it to an out-of-tree target.
-  atomicWrite(soulPath, next, 0o644);
-  return { changed: true };
-}
+// ── Adapter ───────────────────────────────────────────────────────────────
+// Loaded on use: a detached installer has no src/ folder, and never gets here.
+const snippet = () => require('../../src/hooks/tldr-ruleset').render({ form: 'bootstrap' });
 
-function stripBootstrapFromSoul(soulPath) {
-  const existing = readIfExists(soulPath);
-  if (!existing) return { changed: false, reason: 'no SOUL.md' };
-  // Nearest-preceding pairing (shared engine): an orphan MARK_BEGIN above the
-  // real block no longer causes the slice to eat the user's SOUL.md content.
-  const { text, removed } = stripFencedBlocks(existing, MARK_BEGIN, MARK_END);
-  if (!removed) return { changed: false, reason: 'no marker block' };
-  let next = text.trimEnd();
-  next = next ? next + '\n' : '';
-  if (next === '') {
-    // SOUL.md only contained our block — remove the file so OpenClaw doesn't
-    // bootstrap an empty section every turn.
-    try { fs.unlinkSync(soulPath); } catch (_) {}
-    return { changed: true, removed: true };
-  }
-  atomicWrite(soulPath, next, 0o644);
-  return { changed: true };
-}
+const skillFiles = (ctx, dir) =>
+  [[path.join(dir, 'skills', SKILL_NAME, 'SKILL.md'), mergeOpenclawFrontmatter(loadSkillBody(ctx.repoRoot))]];
 
-// ── Public API ────────────────────────────────────────────────────────────
-function installOpenclaw({ workspace, repoRoot, dryRun = false, force = false, log = noopLog() } = {}) {
-  const ws = workspace || resolveWorkspace();
-  const skillBody = loadSkillBody(repoRoot);
-  if (!skillBody) {
-    log.warn('  openclaw install requires the TLDR repo on disk (skills/tldr/SKILL.md missing).');
-    log.note('  Re-run from a clone or via `npx -y github:0p9b/TLDR -- --only openclaw`.');
-    return { ok: false, reason: 'repo not available' };
-  }
-  const snippet = loadBootstrapSnippet(repoRoot);
+const openclaw = {
+  needsClone: true,
+  dirs: () => [resolveWorkspace()],
 
-  if (!fs.existsSync(ws)) {
-    if (!force) {
-      log.warn(`  openclaw workspace not found at ${ws}.`);
-      log.note('  Either install OpenClaw (https://openclaw.ai) and re-run, or pass --force to mkdir.');
-      return { ok: false, reason: 'workspace missing' };
-    }
-    if (!dryRun) fs.mkdirSync(ws, { recursive: true });
-  }
-
-  const skillDir = path.join(ws, 'skills', SKILL_NAME);
-  const skillFile = path.join(skillDir, 'SKILL.md');
-  const soulFile = path.join(ws, SOUL_FILE);
-
-  if (dryRun) {
-    log.note(`  would write ${skillFile} (with version/always frontmatter)`);
-    log.note(`  would ${fs.existsSync(soulFile) ? 'append to' : 'create'} ${soulFile} (TLDR bootstrap block)`);
-    return { ok: true, dryRun: true };
-  }
-
-  fs.mkdirSync(skillDir, { recursive: true });
-  const merged = mergeOpenclawFrontmatter(skillBody);
-  atomicWrite(skillFile, merged, 0o644);
-  log.write(`  installed: ${skillFile}\n`);
-
-  const soul = appendBootstrapToSoul(soulFile, snippet);
-  if (soul.changed) log.write(`  wrote bootstrap block to ${soulFile}\n`);
-  else log.note(`  ${soulFile} already contains TLDR bootstrap`);
-
-  return { ok: true };
-}
-
-function uninstallOpenclaw({ workspace, dryRun = false, log = noopLog() } = {}) {
-  const ws = workspace || resolveWorkspace();
-  const skillDir = path.join(ws, 'skills', SKILL_NAME);
-  const soulFile = path.join(ws, SOUL_FILE);
-
-  let touched = false;
-
-  if (fs.existsSync(skillDir)) {
-    if (dryRun) {
-      log.note(`  would remove ${skillDir}/`);
-    } else {
-      try { fs.rmSync(skillDir, { recursive: true, force: true }); } catch (_) {}
-      log.note(`  removed ${skillDir}`);
-    }
-    touched = true;
-  }
-
-  if (fs.existsSync(soulFile)) {
-    if (dryRun) {
-      log.note(`  would strip TLDR block from ${soulFile}`);
-      touched = true;
-    } else {
-      const r = stripBootstrapFromSoul(soulFile);
-      if (r.changed) {
-        log.note(r.removed ? `  removed ${soulFile}` : `  stripped TLDR block from ${soulFile}`);
-        touched = true;
+  install(ctx, prov, dir) {
+    const { io, note, opts, warn } = ctx;
+    if (!fs.existsSync(dir)) {
+      if (!opts.force) {
+        warn(`  openclaw workspace not found at ${dir}.`);
+        note('  Either install OpenClaw (https://openclaw.ai) and re-run, or pass --force to mkdir.');
+        throw new Error('workspace missing');
       }
+      io.mkdirp(dir);
     }
-  }
+    putOwned(ctx, skillFiles(ctx, dir));
 
-  return { ok: true, touched };
-}
+    const soul = path.join(dir, SOUL_FILE);
+    const existing = readIfExists(soul);
+    const next = upsertFencedBlock(existing, MARK_BEGIN, MARK_END, snippet());
+    if (next === existing) {
+      note(`  ${soul} already contains TLDR bootstrap`);
+    } else {
+      // Temp file + rename: a planted symlink is replaced, never written through.
+      io.atomicWrite(soul, next, 0o644);
+      io.report(`  wrote bootstrap block to ${soul}`);
+    }
+    ctx.done(prov.id);
+  },
 
-function noopLog() {
-  return {
-    write: (_) => {},
-    note: (_) => {},
-    warn: (_) => {},
-  };
-}
+  uninstall(ctx, prov, dir) {
+    const skill = removeDir(ctx, path.join(dir, 'skills', SKILL_NAME));
+    const block = stripFencedFile(path.join(dir, SOUL_FILE), MARK_BEGIN, MARK_END, ctx);
+    if ((skill || block) && !ctx.io.dryRun) ctx.ok('  pruned TLDR entries from OpenClaw workspace');
+  },
+
+  status: (ctx, prov, dir) => [
+    ['rules', fencedState(path.join(dir, SOUL_FILE), MARK_BEGIN, MARK_END, snippet())],
+    ['skill', ownedState(ctx.entry, skillFiles(ctx, dir))],
+  ],
+};
 
 module.exports = {
-  installOpenclaw,
-  uninstallOpenclaw,
+  openclaw,
   resolveWorkspace,
   // exported for tests
   mergeOpenclawFrontmatter,
   splitFrontmatter,
-  appendBootstrapToSoul,
-  stripBootstrapFromSoul,
-  loadBootstrapSnippet,
   MARK_BEGIN,
   MARK_END,
   SKILL_NAME,

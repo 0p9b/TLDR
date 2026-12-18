@@ -1,169 +1,169 @@
 'use strict';
-// Generic native install for AGENTS.md-convention agents: codex, pi, grok,
-// antigravity, omp, cursor, prime, dsh, zcode … Driven by a provider's `native`
-// config: { dir, rules, skills, hooks?, piExtension? }.
-//
-// Writes the fenced ruleset into <dir>/<rules> (skipped when rules:null), copies
-// the TLDR skill suite into <dir>/<skills>/<name>/, and with --with-hooks wires
-// the agent's own hook system. All mutations go through ctx.io (see io.js), so
-// --dry-run is the same code path with a different adapter. Needs a local clone.
+// Agents with a global AGENTS.md-style rules file, a skills folder, or both:
+// Codex, Pi, Grok, Antigravity, oh-my-pi, Cursor, Prime, dsh, ZCode … All driven
+// by the provider's `native` entry: { dir, env?, rules, skills, hooks?, piExtension? }.
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { isDeepStrictEqual } = require('util');
-const SETTINGS = require('./settings');
-const AGENT_HOOKS = require('./agent-hooks');
+const { STYLES, holdsOurs } = require('./agent-hooks');
+const { fromClone, writeScripts } = require('./hook-scripts');
+const { clearState } = require('./install-claude');
+const { editConfig, pruneConfig, readConfig } = require('./json-config');
+const { filesUnder, ownedState, putOwned, removeDir, removeRetired } = require('./owned-files');
+const { expandHome } = require('./paths');
 const RULES = require('./rules-file');
-const { patchJsonc } = require('./jsonc-patch');
-const { SKILL_DIRS, AGENT_HOOK_SCRIPTS } = require('./manifest');
+const { AGENT_HOOK_SCRIPTS, RETIRED_SKILL_DIRS, SKILL_DIRS } = require('./manifest');
 
-const REPO = '0p9b/TLDR';
+// DSH_HOME and the like move an agent's folder.
+const nativeDir = (n) => expandHome((n.env && process.env[n.env]) || n.dir);
 
-function expandHome(p) { return p.replace(/^\$HOME/, os.homedir()).replace(/^~/, os.homedir()); }
-// An agent that honors a home-dir env var (e.g. DSH_HOME) sets native.env.
-function nativeDir(n) { return expandHome((n.env && process.env[n.env]) || n.dir); }
+// `rules: null`: the agent has no global rules file (cursor-agent reads only
+// per-project ones).
+const rulesFile = (n, dir) => (n.rules === null ? null : path.join(dir, n.rules || 'AGENTS.md'));
+const skillFiles = (ctx, n, dir) => SKILL_DIRS.flatMap(name =>
+  filesUnder(path.join(ctx.repoRoot, 'skills', name), path.join(dir, n.skills || 'skills', name)));
+const retiredSkills = (n, dir) => RETIRED_SKILL_DIRS.map(name => path.join(dir, n.skills || 'skills', name));
+// A folder of our own, so nothing here can collide with another tool's hooks.
+const scriptsDir = (dir) => path.join(dir, 'hooks', 'tldr');
+const extensionDir = (dir) => path.join(dir, 'extensions', 'tldr');
 
-// Hook scripts go to <dir>/hooks/tldr/ — two levels under the agent's skills
-// dir, so tldr-activate.js's `../../skills/tldr/SKILL.md` lookup resolves to the
-// skill suite we just installed.
-function copyHookScripts(io, repoRoot, dir) {
-  const hooksDir = path.join(dir, 'hooks', 'tldr');
-  io.mkdirp(hooksDir);
-  for (const f of AGENT_HOOK_SCRIPTS) {
-    const src = path.join(repoRoot, 'src', 'hooks', f);
-    if (fs.existsSync(src)) io.copyFile(src, path.join(hooksDir, f));
-  }
+// Pi has no hook file: extensions are JS modules it registers itself, so let
+// `pi install` write its settings. The shared modules live inside the extension
+// because Pi warns about a global hooks/ folder.
+function extensionFiles(ctx, dir) {
+  return [
+    ...filesUnder(path.join(ctx.repoRoot, 'src', 'plugins', 'tldr-pi'), extensionDir(dir)),
+    ...fromClone(ctx.repoRoot, AGENT_HOOK_SCRIPTS, path.join(extensionDir(dir), 'lib')),
+  ];
 }
 
-// Pi has no JSON hook file — extensions are JS modules registered through its
-// own package manifest. Copy the extension, then let `pi install <dir>` write
-// settings.json so we never hand-edit Pi's package list.
 function installPiExtension(ctx, dir) {
-  const { warn, repoRoot, io } = ctx;
-  const src = path.join(repoRoot, 'src', 'plugins', 'tldr-pi');
-  if (!fs.existsSync(src)) return;
-  const dest = path.join(dir, 'extensions', 'tldr');
-  try {
-    io.mkdirp(path.dirname(dest));
-    io.copyDir(src, dest);
-    // Shared modules live INSIDE the extension: Pi warns about a global hooks/.
-    const lib = path.join(dest, 'lib');
-    io.mkdirp(lib);
-    for (const f of AGENT_HOOK_SCRIPTS) {
-      const s = path.join(repoRoot, 'src', 'hooks', f);
-      if (fs.existsSync(s)) io.copyFile(s, path.join(lib, f));
-    }
-    io.report(`  installed: ${dest}/`);
-    const r = io.run('pi', ['install', dest]);
-    if (r.status !== 0) warn('  `pi install` failed — register manually: pi install ' + dest);
-  } catch (e) {
-    warn('  Pi extension install failed: ' + ((e && e.message) || e));
+  const { io, warn } = ctx;
+  const dest = extensionDir(dir);
+  writeScripts(io, extensionFiles(ctx, dir));
+  io.report(`  installed: ${dest}/`);
+  if (io.run('pi', ['install', dest]).status !== 0) {
+    warn(`  \`pi install\` failed — register manually: pi install ${dest}`);
+    ctx.fail('pi-extension', '`pi install` failed');
   }
 }
 
-// Top-level keys whose value differs between `before` and `after`.
-function changedKeys(before, after) {
-  const names = new Set([...Object.keys(before), ...Object.keys(after)]);
-  return [...names].filter(k => !isDeepStrictEqual(before[k], after[k]));
-}
-
-function installAgentHooks(ctx, prov, dir) {
-  const { note, warn, repoRoot, io } = ctx;
-  const h = prov.native && prov.native.hooks;
-  if (!h) return;
-
-  const style = AGENT_HOOKS.STYLES[h.style];
-  const hooksDir = path.join(dir, 'hooks', 'tldr');
+function installAgentHooks(ctx, h, dir) {
+  const { io, note, warn } = ctx;
+  const style = STYLES[h.style];
   const cfgPath = path.join(dir, h.file);
-  const q = (p) => JSON.stringify(p);
-  const activate = `${q(process.execPath)} ${q(path.join(hooksDir, 'tldr-activate.js'))} --config-dir=${q(dir)}` +
-                   (style.format ? ` --format=${style.format}` : '');
-  const tracker = `${q(process.execPath)} ${q(path.join(hooksDir, 'tldr-mode-tracker.js'))} --config-dir=${q(dir)}`;
+  const before = readConfig(cfgPath);
+  if (before.state === 'broken' || before.state === 'not-object') {
+    warn(`  ${cfgPath} is not valid JSON; leaving it alone (hooks not wired)`);
+    throw new Error(`${cfgPath} is not valid JSON`);
+  }
+  const q = JSON.stringify;
+  const command = (script, extra = '') =>
+    `${q(process.execPath)} ${q(path.join(scriptsDir(dir), script))} --config-dir=${q(dir)}${extra}`;
+  const commands = {
+    activate: command('tldr-activate.js', style.format ? ` --format=${style.format}` : ''),
+    tracker: command('tldr-mode-tracker.js'),
+  };
+  style.build(JSON.parse(JSON.stringify(before.data)), commands); // throws on a shape we can't merge into
 
-  try {
-    let existing = {};
-    let originalText = null;
-    if (fs.existsSync(cfgPath)) {
-      originalText = fs.readFileSync(cfgPath, 'utf8');
-      try { existing = JSON.parse(SETTINGS.stripJsonComments(originalText)) || {}; }
-      catch (e) {
-        warn(`  ${cfgPath} is not valid JSON; leaving it alone (hooks not wired)`);
-        return;
-      }
-    }
-    copyHookScripts(io, repoRoot, dir);
-    // Record the pre-install value once; a reinstall must not overwrite it.
-    const priorPath = style.priorFile && path.join(hooksDir, style.priorFile);
-    if (priorPath && !fs.existsSync(priorPath)) io.atomicWrite(priorPath, style.priorState(existing), 0o644);
-    // First-install backup only — repeat runs must not overwrite the only
-    // known-good copy with an already-merged file.
-    if (fs.existsSync(cfgPath) && !fs.existsSync(cfgPath + '.bak')) io.copyFileExcl(cfgPath, cfgPath + '.bak');
+  writeScripts(io, fromClone(ctx.repoRoot, AGENT_HOOK_SCRIPTS, scriptsDir(dir)));
+  // The value from before the first install; a later one must not replace it.
+  const prior = style.priorFile && path.join(scriptsDir(dir), style.priorFile);
+  if (prior && !fs.existsSync(prior)) io.atomicWrite(prior, style.priorState(before.data), 0o644);
+  editConfig(cfgPath, (cfg) => { style.build(cfg, commands); }, { io, note, mode: 0o644 });
+  io.report(`  hooks wired in ${cfgPath}`);
+  if (h.trust) note(`  ${h.trust}`);
+}
 
-    // build() mutates `existing`, so diff against a snapshot taken first.
-    const before = JSON.parse(JSON.stringify(existing));
-    const merged = style.build(existing, { activate, tracker });
-    // Commented files keep their comments: patch only the top-level keys that
-    // changed. patchJsonc returns null when it cannot prove the patch safe, and
-    // the plain JSON rewrite (which drops comments) is the fallback.
-    let text = null;
-    if (originalText !== null && /\/\/|\/\*/.test(originalText)) {
-      text = patchJsonc(originalText, merged, changedKeys(before, merged));
-    }
-    if (text === null) text = JSON.stringify(merged, null, 2) + '\n';
-    io.mkdirp(path.dirname(cfgPath));
-    io.atomicWrite(cfgPath, text, 0o644);
-    io.report(`  hooks wired in ${cfgPath}`);
-    if (h.trust) note(`  ${h.trust}`);
-  } catch (e) {
-    warn(`  hook wiring failed for ${prov.label}: ` + ((e && e.message) || e));
+function uninstallAgentHooks(ctx, h, dir) {
+  const { io, note, warn } = ctx;
+  const style = STYLES[h.style];
+  const cfgPath = path.join(dir, h.file);
+  const prior = style.priorFile && path.join(scriptsDir(dir), style.priorFile);
+  const result = pruneConfig(cfgPath, {
+    holds: holdsOurs,
+    tidy: style.tidy,
+    prune: (cfg) => {
+      style.prune(cfg);
+      if (prior && fs.existsSync(prior)) style.restorePrior(cfg, fs.readFileSync(prior, 'utf8').trim());
+    },
+  }, { io, note, mode: 0o644 });
+  if (result === 'broken') warn(`  ${cfgPath} could not be read; remove any TLDR hook entries in it yourself`);
+  const pruned = result === 'pruned' || result === 'removed';
+  if (pruned && !io.dryRun) note(`  pruned TLDR hooks from ${cfgPath}`);
+  return pruned;
+}
+
+// ctx.done for the parts that came through; a part that fails is reported by
+// name, so "installed" never covers for it.
+function attempt(ctx, id, label, fn) {
+  try { fn(); } catch (e) {
+    ctx.warn(`  ${label} failed: ${e.message}`);
+    ctx.fail(id, e.message);
   }
 }
 
-function installNative(ctx, prov) {
-  const { say, note, warn, opts, repoRoot, results, io } = ctx;
-  results.detected++;
-  say(`→ ${prov.label} detected`);
-  const n = prov.native;
-  const dir = nativeDir(n);
-  // `rules: null` means the agent has NO global always-on rules file (e.g.
-  // cursor-agent, which only honors per-project AGENTS.md/.cursor/rules); we
-  // still install the auto-discovered skills.
-  const rulesFile = n.rules === null ? null : path.join(dir, n.rules || 'AGENTS.md');
-  const skillsDir = path.join(dir, n.skills || 'skills');
-  const noRulesNote = n.hooks
-    ? '  no global rules file for this agent — always-on delivered via its sessionStart hook instead'
-    : '  no global always-on rules file for this agent — skills installed';
+const native = {
+  needsClone: true,
+  dirs: ({ native: n }) => [...new Set([nativeDir(n), expandHome(n.dir)])],
 
-  if (!repoRoot) {
-    warn(`  ${prov.label} native install requires a local clone of the TLDR repo.`);
-    note('  Re-run from a clone: git clone https://github.com/' + REPO + ' && cd TLDR && node bin/install.js --only ' + prov.id);
-    results.failed.push([prov.id, 'native install requires local repo clone']);
-    process.stdout.write('\n');
-    return;
-  }
-  try {
-    io.mkdirp(dir);
-    // TLDR skill(s) so native agents auto-discover them.
-    // Per-skill skip (unless --force) mirrors the opencode loop.
-    for (const name of SKILL_DIRS) {
-      const src = path.join(repoRoot, 'skills', name);
-      const dest = path.join(skillsDir, name);
-      if (!fs.existsSync(src)) continue;
-      if (fs.existsSync(dest) && !opts.force) { note(`  skipped ${dest}/ (exists; --force to overwrite)`); continue; }
-      io.copyDir(src, dest);
-      io.report(`  installed: ${dest}/`);
+  install(ctx, prov, dir) {
+    const { io, note, opts } = ctx;
+    const n = prov.native;
+    const rules = rulesFile(n, dir);
+    putOwned(ctx, skillFiles(ctx, n, dir));
+    removeRetired(ctx, retiredSkills(n, dir));
+    if (rules) {
+      RULES.writeFencedRuleset(rules, ctx.repoRoot, { io, force: opts.force, note });
+    } else {
+      note(n.hooks && opts.withHooks
+        ? '  no global rules file for this agent — always-on delivered via its sessionStart hook instead'
+        : '  no global always-on rules file for this agent — skills installed');
     }
-    if (rulesFile) RULES.writeFencedRuleset(rulesFile, repoRoot, { io, force: opts.force, note });
-    else note(noRulesNote);
-    if (opts.withHooks) installAgentHooks(ctx, prov, dir);
-    if (opts.withHooks && n.piExtension) installPiExtension(ctx, dir);
-    results.installed.push(prov.id);
-  } catch (e) {
-    warn(`  ${prov.label} install failed: ` + (e && e.message || e));
-    results.failed.push([prov.id, (e && e.message) || 'unknown error']);
-  }
-  process.stdout.write('\n');
-}
+    ctx.done(prov.id);
+    if (!opts.withHooks) return;
+    if (n.hooks) attempt(ctx, `${prov.id}-hooks`, `hook wiring for ${prov.label}`, () => installAgentHooks(ctx, n.hooks, dir));
+    if (n.piExtension) attempt(ctx, 'pi-extension', 'Pi extension install', () => installPiExtension(ctx, dir));
+  },
 
-module.exports = { installNative, expandHome, nativeDir };
+  // Looks at every part, so an install cut short is cleaned up too.
+  uninstall(ctx, prov, dir) {
+    const { io, note, ok } = ctx;
+    const n = prov.native;
+    const rules = rulesFile(n, dir);
+    const did = [];
+    if (rules) did.push(RULES.stripFencedRuleset(rules, { io, note }));
+    for (const name of SKILL_DIRS) did.push(removeDir(ctx, path.join(dir, n.skills || 'skills', name)));
+    did.push(removeRetired(ctx, retiredSkills(n, dir)));
+    if (n.hooks) did.push(uninstallAgentHooks(ctx, n.hooks, dir));
+    if (n.piExtension && fs.existsSync(extensionDir(dir))) {
+      // Deleting the folder alone would leave Pi pointing at a missing package.
+      io.run('pi', ['remove', extensionDir(dir)]);
+      did.push(removeDir(ctx, extensionDir(dir)));
+    }
+    if (n.hooks || n.piExtension) { // older Pi installs used hooks/tldr/ as well
+      did.push(removeDir(ctx, scriptsDir(dir)));
+      if (did[did.length - 1]) io.rmdirIfEmpty(path.dirname(scriptsDir(dir)));
+    }
+    clearState(io, dir);
+    if (did.some(Boolean) && !io.dryRun) ok(`  pruned TLDR entries for ${prov.label}`);
+  },
+
+  status(ctx, prov, dir) {
+    const n = prov.native;
+    const parts = [['skill', ownedState(ctx.entry, skillFiles(ctx, n, dir))]];
+    if (rulesFile(n, dir)) parts.push(['rules', RULES.rulesetState(rulesFile(n, dir), ctx.repoRoot)]);
+    if (n.hooks) {
+      const wired = holdsOurs(readConfig(path.join(dir, n.hooks.file)).data);
+      const scripts = ownedState(ctx.entry, fromClone(ctx.repoRoot, AGENT_HOOK_SCRIPTS, scriptsDir(dir)));
+      parts.push(['hooks', !wired ? 'absent' : scripts === 'installed' ? 'installed' : 'stale']);
+    }
+    if (n.piExtension) {
+      const state = ownedState(ctx.entry, extensionFiles(ctx, dir));
+      parts.push(['hooks', state === 'edited' ? 'stale' : state]);
+    }
+    return parts;
+  },
+};
+
+module.exports = { native, nativeDir };

@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const child_process = require('child_process');
+const { openRecord } = require('./record');
 
 const REPO = '0p9b/TLDR';
 const REPO_URL = `https://github.com/${REPO}.git`;
@@ -69,8 +70,8 @@ SOURCE
 DEFAULT REF
   On a branch: fast-forward the tracking branch after fetch.
   Detached on a tag: move to the latest vX.Y.Z release tag.
-  curl|npx installs stay pinned via PINNED_REF in install.js — this
-  command updates from a git clone only.
+  This command always updates from a git clone. To refresh an npx install
+  without one, run npx -y github:${REPO} again.
 
 EXIT
   0  success or already up to date (also --check with/without updates)
@@ -308,13 +309,33 @@ function applyUpdate(dir, git, target, opts, log) {
   return { ok: true, changed: true };
 }
 
+// Set while a reinstall is under way, so one that fails or is cut short is done
+// again by the next update even though the tree is current by then. In .git, so
+// it never shows up as a change to the clone.
+const pendingFile = (sourceDir) => path.join(sourceDir, '.git', 'tldr-reinstall-pending');
+function setPending(sourceDir, on) {
+  try {
+    if (on) fs.writeFileSync(pendingFile(sourceDir), '');
+    else fs.rmSync(pendingFile(sourceDir), { force: true });
+  } catch (_) { /* best effort: a worktree's .git is a file */ }
+}
+
+// Put back what is installed, with the options it was installed with. A tree
+// from before the install record only knows `--force` on named agents.
+function reinstallFlags(sourceDir) {
+  if (fs.existsSync(path.join(sourceDir, 'bin', 'lib', 'record.js'))) return ['--recorded'];
+  const ids = [...new Set(openRecord().installs.map(i => i.id))];
+  return ['--force', ...(ids.length ? ['--only', ids.join(',')] : [])];
+}
+
 function defaultRunInstall(sourceDir, spawnSync, log) {
   const installer = path.join(sourceDir, 'bin', 'install.js');
   if (!fs.existsSync(installer)) {
     return { ok: false, error: `installer missing: ${installer}` };
   }
-  log(`  $ node ${installer} --non-interactive --force`);
-  const r = spawnSync(process.execPath, [installer, '--non-interactive', '--force'], {
+  const args = ['--non-interactive', ...reinstallFlags(sourceDir)];
+  log(`  $ node ${installer} ${args.join(' ')}`);
+  const r = spawnSync(process.execPath, [installer, ...args], {
     cwd: sourceDir,
     encoding: 'utf8',
     env: process.env,
@@ -412,7 +433,7 @@ function runUpdate(opts, deps) {
       log('  dry-run: already up to date (would skip reinstall)');
     } else {
       log(`  dry-run: would update ${shortSha(before)} → ${shortSha(tipSha)}`);
-      log('  dry-run: would re-run installer --non-interactive --force');
+      log('  dry-run: would reinstall the agents TLDR is installed for');
     }
     return {
       exitCode: 0,
@@ -434,15 +455,18 @@ function runUpdate(opts, deps) {
   log(`  after:  ${shortSha(after)} (${afterLabel})`);
 
   let reinstalled = [];
-  if (!applied.changed && before && after && before === after) {
+  const unfinished = fs.existsSync(pendingFile(source.dir));
+  if (!applied.changed && !unfinished && before && after && before === after) {
     log('  already up to date — skipping reinstall');
   } else {
-    log('  reinstalling agents (non-interactive)…');
+    log(unfinished ? '  finishing the last reinstall…' : '  reinstalling agents (non-interactive)…');
+    setPending(source.dir, true);
     const inst = runInstall(source.dir);
     if (!inst.ok) {
       err(`error: ${inst.error}`);
       return { exitCode: 1, before, after, changed: true };
     }
+    setPending(source.dir, false);
     reinstalled = inst.installed || [];
   }
 
@@ -452,7 +476,7 @@ function runUpdate(opts, deps) {
   log(`  after:  ${shortSha(after)}`);
   if (reinstalled.length) {
     log(`  reinstalled: ${reinstalled.join(', ')}`);
-  } else if (applied.changed) {
+  } else if (applied.changed || unfinished) {
     log('  reinstalled: (see installer summary above)');
   } else {
     log('  reinstalled: (skipped — already up to date)');

@@ -6,21 +6,9 @@
 // see — missing hook files, malformed settings entries, broken statusline
 // wiring, idempotency bugs, JSONC-tolerance regressions (#249-class).
 //
-// Limitations:
-//   - The Claude Code provider only triggers when `claude` is on PATH. Tests
-//     that depend on it skip cleanly when missing (most CI runners and dev
-//     boxes won't have it). Tests that don't need `claude` (idempotence,
-//     JSONC tolerance) always run.
-//   - The installer's uninstall path also calls `claude plugin uninstall` and
-//     `gemini extensions uninstall` against whatever binary is on PATH. We
-//     strip those out of PATH in the uninstall test so the user's real
-//     plugin/extension state is never touched.
-//   - The plugin install step makes a network call (clones the marketplace).
-//     We tolerate failure there — only the hook/settings assertions matter
-//     because the hooks-installer runs regardless of plugin-install status.
-//   - Each fresh-install case spawns a real `claude plugin install` (~300MB
-//     of git clone). Run the test runner with `--test-concurrency=1` to
-//     avoid OOM on memory-constrained CI runners.
+// Every spawn runs without the real `claude` and `gemini` on PATH, so nothing
+// touches the network or a real plugin. Without the CLI the installer wires
+// Claude's standalone hooks, which is the path these tests check.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +41,7 @@ const SANDBOX_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-freshinstall-sa
 function sandboxEnv(overrides = {}) {
   return {
     ...process.env,
+    PATH: pathWithout(['claude', 'gemini']),
     HOME: SANDBOX_HOME,
     XDG_CONFIG_HOME: path.join(SANDBOX_HOME, '.config'),
     HERMES_HOME: path.join(SANDBOX_HOME, '.hermes'),
@@ -98,15 +87,6 @@ function runInstaller(args, configDir, extraEnv = {}) {
   });
 }
 
-function hasClaudeCli() {
-  // We can't import bin/install.js's hasCmd directly (CJS, not exported), but
-  // a plain `command -v` / `where` shell-out is equivalent for this purpose.
-  if (process.platform === 'win32') {
-    return spawnSync('where', ['claude'], { stdio: 'ignore' }).status === 0;
-  }
-  return spawnSync('sh', ['-c', 'command -v claude'], { stdio: 'ignore' }).status === 0;
-}
-
 const STATUSLINE_FILE = process.platform === 'win32'
   ? 'tldr-statusline.ps1'
   : 'tldr-statusline.sh';
@@ -125,7 +105,7 @@ function tldrHookCommands(settings, event, marker) {
 }
 
 // ── Test: fresh install populates expected files ───────────────────────────
-test('fresh install populates hooks dir and settings.json (skipped without `claude` CLI)', { skip: !hasClaudeCli() && 'claude CLI not on PATH; the claude provider is the only path that wires hooks' }, () => {
+test('fresh install populates hooks dir and settings.json', () => {
   const dir = freshTmpDir();
   try {
     const r = runInstaller(['--only', 'claude'], dir);
@@ -133,7 +113,7 @@ test('fresh install populates hooks dir and settings.json (skipped without `clau
     // runs regardless. We only require the hooks-side state.
     assert.notEqual(r.status, 2, `installer aborted on argv parse: ${r.stderr}`);
 
-    const hooks = path.join(dir, 'hooks');
+    const hooks = path.join(dir, 'hooks', 'tldr');
     assert.ok(fs.existsSync(path.join(hooks, 'tldr-activate.js')),     'tldr-activate.js missing');
     assert.ok(fs.existsSync(path.join(hooks, 'tldr-mode-tracker.js')), 'tldr-mode-tracker.js missing');
     assert.ok(fs.existsSync(path.join(hooks, 'tldr-config.js')),       'tldr-config.js missing');
@@ -156,7 +136,7 @@ test('fresh install populates hooks dir and settings.json (skipped without `clau
 });
 
 // ── Test: idempotent install (run twice, no duplication) ───────────────────
-test('idempotent install does not duplicate hook entries (skipped without `claude` CLI)', { skip: !hasClaudeCli() && 'claude CLI not on PATH' }, () => {
+test('idempotent install does not duplicate hook entries', () => {
   const dir = freshTmpDir();
   try {
     const r1 = runInstaller(['--only', 'claude'], dir);
@@ -177,7 +157,7 @@ test('idempotent install does not duplicate hook entries (skipped without `claud
 });
 
 // ── Test: uninstall removes hooks, preserves unrelated entries ─────────────
-test('uninstall strips TLDR hooks but preserves user-authored ones (skipped without `claude` CLI)', { skip: !hasClaudeCli() && 'claude CLI not on PATH; uninstall test depends on a prior real install' }, () => {
+test('uninstall strips TLDR hooks but preserves user-authored ones', () => {
   const dir = freshTmpDir();
   try {
     // Seed user's existing settings so we can verify they survive.
@@ -198,7 +178,7 @@ test('uninstall strips TLDR hooks but preserves user-authored ones (skipped with
     assert.notEqual(r2.status, 2, `uninstall argv error: ${r2.stderr}`);
 
     // Hook scripts deleted.
-    const hooks = path.join(dir, 'hooks');
+    const hooks = path.join(dir, 'hooks', 'tldr');
     if (fs.existsSync(hooks)) {
       for (const f of ['tldr-activate.js', 'tldr-mode-tracker.js', 'tldr-config.js', STATUSLINE_FILE]) {
         assert.equal(fs.existsSync(path.join(hooks, f)), false, `${f} should be removed`);
@@ -231,7 +211,7 @@ test('uninstall strips TLDR hooks but preserves user-authored ones (skipped with
 // ── Test: settings.json with JSONC comments doesn't crash (#249) ───────────
 // Regression guard: the installer used to crash here because JSON.parse can't
 // eat // or /* */. bin/lib/settings.js now strips them before merging.
-test('install tolerates JSONC settings.json (comments + trailing commas)', { skip: !hasClaudeCli() && 'claude CLI not on PATH' }, () => {
+test('install tolerates JSONC settings.json (comments + trailing commas)', () => {
   const dir = freshTmpDir();
   try {
     fs.writeFileSync(path.join(dir, 'settings.json'),
@@ -304,7 +284,7 @@ test('openclaw install writes skill folder + SOUL.md bootstrap', () => {
     const soulRaw = fs.readFileSync(soul, 'utf8');
     assert.match(soulRaw, /<!-- tldr-begin -->/, 'SOUL.md missing begin marker');
     assert.match(soulRaw, /<!-- tldr-end -->/, 'SOUL.md missing end marker');
-    assert.match(soulRaw, /Respond in TLDR style/, 'SOUL.md missing sentinel');
+    assert.match(soulRaw, /## TLDR mode \(always on\)/, 'SOUL.md missing the rules');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -379,32 +359,6 @@ test('openclaw uninstall removes skill folder + strips SOUL.md block, preserving
     assert.doesNotMatch(soulAfter, /<!-- tldr-end -->/, 'TLDR end marker survived uninstall');
     assert.match(soulAfter, /# my workspace/, 'user heading wiped during uninstall');
     assert.match(soulAfter, /foo bar baz/, 'user content wiped during uninstall');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-// ── Test: idempotent re-add at the lib level (always runs, no claude needed)
-// This guards the addCommandHook idempotency promise without spawning a real
-// install — even on machines with no `claude` CLI we want this assertion.
-test('lib settings.addCommandHook is idempotent across two synthetic install passes', () => {
-  const dir = freshTmpDir();
-  const settingsPath = path.join(dir, 'settings.json');
-  try {
-    const settings = SETTINGS.readSettings(settingsPath);
-    SETTINGS.addCommandHook(settings, 'SessionStart', {
-      command: '"/usr/bin/node" "/abs/hooks/tldr-activate.js"',
-      marker: 'tldr-activate',
-    });
-    SETTINGS.addCommandHook(settings, 'SessionStart', {
-      command: '"/usr/bin/node" "/different/hooks/tldr-activate.js"',
-      marker: 'tldr-activate',
-    });
-    SETTINGS.validateHookFields(settings);
-    SETTINGS.writeSettings(settingsPath, settings);
-
-    const round = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-    assert.equal(round.hooks.SessionStart.length, 1, 'addCommandHook duplicated entry');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

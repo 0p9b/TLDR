@@ -87,7 +87,7 @@ for (const prov of NATIVE) {
         const text = fs.readFileSync(rules, 'utf8');
         assert.ok(text.includes(BEGIN) && text.includes(END), `${prov.id}: markers missing`);
         assert.ok(text.indexOf(BEGIN) < text.indexOf(END), `${prov.id}: markers out of order`);
-        assert.match(text, /Respond in TLDR style/, `${prov.id}: ruleset body missing`);
+        assert.match(text, /TLDR MODE ACTIVE — level: full/, `${prov.id}: ruleset body missing`);
       } else {
         assert.equal(fs.existsSync(rulesFor(home, prov)), false, `${prov.id}: skill-only agent must not create AGENTS.md`);
       }
@@ -119,7 +119,7 @@ for (const prov of NATIVE) {
       if (prov.rules) {
         const above = '# My own global rules\n\nkeep this above.\n';
         const below = '## My footer\n\nkeep this below.\n';
-        const block = `${BEGIN}\nRespond in TLDR style: verdict first.\n${END}\n`;
+        const block = `${BEGIN}\nTLDR MODE ACTIVE — level: full: verdict first.\n${END}\n`;
         fs.writeFileSync(rulesFor(home, prov), `${above}\n${block}\n${below}`);
       }
       fs.mkdirSync(path.dirname(skillFor(home, prov)), { recursive: true });

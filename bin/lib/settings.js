@@ -1,26 +1,9 @@
-// TLDR — JSONC-tolerant settings.json read/write + defensive hook validation.
-//
-// Lifted in spirit from gsd-build/get-shit-done's stripJsonComments + readSettings.
-// Reused by bin/install.js and (optionally) by hooks/tldr-activate.js so a
-// commented settings.json no longer crashes the installer or the runtime hooks.
-//
-// Public API:
-//   readSettings(path)             → object, {}, or null on hard parse failure
-//   writeSettings(path, obj)       → atomic write with newline
-//   stripJsonComments(src)         → string with // and /* */ stripped (string-aware)
-//   validateHookFields(settings)   → mutates: drops malformed hook entries
-//   hasTldrHook(settings, ev)    → idempotency probe
-//   addCommandHook(settings, ev, opts) → no-op if substring marker already present
-//   removeTldrHooks(settings)    → uninstall helper
-//
-// Pure stdlib, CommonJS, Node ≥14.
+// Comment-tolerant JSON parsing, and the hook entries of a Claude-shaped
+// settings object. Files are read and written by json-config.js.
 
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { atomicWrite } = require('./safe-fs');
 
 // A plain, non-array object. Guards every mutation helper below so a
 // settings.json whose root (or `hooks`) is a bare string/number/array never
@@ -101,30 +84,6 @@ function stripTrailingCommas(s) {
   return out;
 }
 
-// ── readSettings ───────────────────────────────────────────────────────────
-// Try strict JSON first (fast path). On failure, strip comments and retry.
-// On total failure return `null` and warn — never silently overwrite a
-// malformed-but-recoverable file with `{}`.
-function readSettings(p) {
-  if (!fs.existsSync(p)) return {};
-  let raw;
-  try { raw = fs.readFileSync(p, 'utf8'); }
-  catch (e) {
-    process.stderr.write(`tldr: cannot read ${p}: ${e.message}\n`);
-    return null;
-  }
-  if (!raw.trim()) return {};
-  // Strip a leading UTF-8 BOM before parsing — a BOM-prefixed but otherwise
-  // valid settings.json must parse, not be treated as unrecoverable garbage.
-  if (raw.charCodeAt(0) === 0xFEFF) raw = raw.slice(1);
-  try { return JSON.parse(raw); } catch (_) { /* fall through to JSONC */ }
-  try { return JSON.parse(stripJsonComments(raw)); }
-  catch (e) {
-    process.stderr.write(`tldr: warning — ${p} is not valid JSON or JSONC: ${e.message}\n`);
-    return null;
-  }
-}
-
 // True when the file is valid JSONC but not strict JSON, i.e. it carries
 // comments that a JSON.stringify rewrite would silently drop.
 function hasJsoncComments(p) {
@@ -135,13 +94,6 @@ function hasJsoncComments(p) {
     JSON.parse(stripJsonComments(raw));
     return true;
   } catch (_) { return false; }
-}
-
-// ── writeSettings ──────────────────────────────────────────────────────────
-// Atomic write via secure temp dir + rename. 0600 because settings may contain tokens.
-function writeSettings(p, obj) {
-  const content = JSON.stringify(obj, null, 2) + '\n';
-  atomicWrite(p, content, 0o600);
 }
 
 // ── validateHookFields ────────────────────────────────────────────────────
@@ -226,7 +178,8 @@ function addCommandHook(settings, event, opts) {
 }
 
 // ── removeTldrHooks ─────────────────────────────────────────────────────
-// Strip every entry whose any hook command mentions `marker`. Empties events.
+// Remove every hook handler whose command mentions `marker`, then whatever that
+// leaves empty. Returns the number of handlers removed.
 // Tolerates malformed pre-existing settings (non-array hook lists, foreign
 // shapes) — those get dropped by validateHookFields first so we never call
 // .length / .filter on a non-array.
@@ -237,59 +190,25 @@ function removeTldrHooks(settings, marker = 'tldr') {
   let removed = 0;
   for (const ev of Object.keys(settings.hooks)) {
     if (!Array.isArray(settings.hooks[ev])) { delete settings.hooks[ev]; continue; }
-    const before = settings.hooks[ev].length;
     settings.hooks[ev] = settings.hooks[ev].filter(entry => {
       if (!entry || !Array.isArray(entry.hooks)) return true;
-      return !entry.hooks.some(h => h && typeof h.command === 'string' && h.command.includes(marker));
+      const kept = entry.hooks.filter(h => !(h && typeof h.command === 'string' && h.command.includes(marker)));
+      removed += entry.hooks.length - kept.length;
+      if (kept.length === entry.hooks.length) return true;
+      entry.hooks = kept; // a handler of the user's in the same group stays
+      return kept.length > 0;
     });
-    removed += before - settings.hooks[ev].length;
     if (settings.hooks[ev].length === 0) delete settings.hooks[ev];
   }
   if (Object.keys(settings.hooks).length === 0) delete settings.hooks;
   return removed;
 }
 
-// ── rewriteLegacyManagedHookCommands ──────────────────────────────────────
-// Walk every hook command. If it's a bare `node /path/to/<managed>.js` (no
-// absolute node path) and the basename is one of ours, rewrite to use
-// `absoluteNode` so GUI launchers with minimal PATH still find Node. Only
-// touches commands matching the exact bare-node shape — won't false-positive
-// on user-authored hooks that just happen to mention TLDR.
-const MANAGED_HOOK_BASENAMES = new Set([
-  ...require('./manifest').CLAUDE_HOOK_MARKERS.map(m => `${m}.js`),
-  'tldr-statusline.sh',
-]);
-function rewriteLegacyManagedHookCommands(settings, absoluteNode) {
-  if (!isPlainObject(settings) || !isPlainObject(settings.hooks) || !absoluteNode) return 0;
-  let rewritten = 0;
-  const reBare = /^node\s+("([^"]+)"|'([^']+)'|(\S+))\s*$/;
-  for (const ev of Object.keys(settings.hooks)) {
-    if (!Array.isArray(settings.hooks[ev])) continue;
-    for (const entry of settings.hooks[ev]) {
-      if (!entry || !Array.isArray(entry.hooks)) continue;
-      for (const h of entry.hooks) {
-        if (!h || typeof h.command !== 'string') continue;
-        const m = reBare.exec(h.command);
-        if (!m) continue;
-        const scriptPath = m[2] || m[3] || m[4];
-        const basename = path.basename(scriptPath);
-        if (!MANAGED_HOOK_BASENAMES.has(basename)) continue;
-        h.command = `"${absoluteNode}" "${scriptPath}"`;
-        rewritten++;
-      }
-    }
-  }
-  return rewritten;
-}
-
 module.exports = {
   stripJsonComments,
   hasJsoncComments,
-  readSettings,
-  writeSettings,
   validateHookFields,
   hasTldrHook,
   addCommandHook,
   removeTldrHooks,
-  rewriteLegacyManagedHookCommands,
 };

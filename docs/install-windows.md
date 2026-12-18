@@ -47,13 +47,5 @@ npx skills add 0p9b/TLDR --copy
 
 ## Want it always on (any agent)?
 
-Paste this into the agent's system prompt or rules file:
-
-```
-Respond in TLDR style: verdict first, no filler. All technical substance stays.
-Drop: articles, filler (just/really/basically), pleasantries, hedging.
-Fragments OK. Short synonyms. Code unchanged.
-Pattern: [thing] [action] [reason]. [next step].
-ACTIVE EVERY RESPONSE. No revert after many turns. No filler drift.
-Code/commits/PRs: normal. Off: "stop tldr" / "normal mode".
-```
+Paste the contents of [`TLDR.md`](../TLDR.md) into the agent's system prompt or
+rules file.

@@ -1,6 +1,6 @@
 interface:
   display_name: "TLDR"
-  short_description: "Verdict first. Filler never. Full technical accuracy."
+  short_description: "Verdict first. Filler never. Short replies that stay technically exact."
   icon_small: "./assets/tldr-small.svg"
   icon_large: "./assets/tldr.svg"
   default_prompt: "Use $tldr to answer verdict-first, cut filler, and preserve exact technical substance."

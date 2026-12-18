@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,78 +36,32 @@ command = COMMAND.read_text(encoding="utf-8")
 citation = CITATION.read_text(encoding="utf-8")
 idea_template = IDEA_TEMPLATE.read_text(encoding="utf-8")
 
-# Prompt invariants reflected in shipped prompt file.
-for needle in [
-    "## Hard caps",
-    "Default: 1 sentence.",
-    "Default target: 3 words.",
-    "Default maximum: 6 words.",
-    "Greeting → 1 word.",
-    "Prose only. Tools, code, logic, reasoning, safety unchanged.",
-]:
-    expect_contains(prompt, needle, "TLDR.md")
+# Every shipped copy of the rules is generated from src/hooks/tldr-ruleset.js.
+drift = subprocess.run(
+    ["node", str(ROOT / "scripts" / "build-rules.js"), "--check"], capture_output=True, text=True
+)
+if drift.returncode != 0:
+    fail(f"generated rules are out of date\n{drift.stdout}{drift.stderr}")
 
-# Safety carve-out MUST ship in every prompt variant. install.sh copies TLDR.md
-# into up to 8 global rules files; a variant without an Auto-Clarity/safety
-# carve-out silently compresses security warnings and irreversible-action
-# confirmations. Each variant is checked with a marker it actually uses.
-SAFETY_VARIANTS = [
-    (TLDR, ["## Auto-Clarity", "Security warnings", "irreversible"]),
-    (ROOT / "src" / "rules" / "tldr-activate.md", ["Auto-Clarity", "security warnings", "irreversible"]),
-    (ROOT / "src" / "rules" / "tldr-openclaw-bootstrap.md", ["Auto-Clarity", "security warnings", "irreversible"]),
-    (ROOT / "skills" / "tldr" / "SKILL.md", ["## Auto-Clarity", "Security warnings", "irreversible action"]),
-]
-for path, needles in SAFETY_VARIANTS:
-    if not path.exists():
-        fail(f"safety-carve-out variant missing from repo: {path}")
-    text = path.read_text(encoding="utf-8")
-    for needle in needles:
-        expect_contains(text, needle, f"{path.name} safety carve-out")
+# The safety rule must ship in every form and level: without it, "fewest words"
+# silently cuts warnings about data loss and security.
+forms = json.loads(subprocess.run(
+    ["node", "-e", """
+const { render, reminder, LEVELS } = require('./src/hooks/tldr-ruleset');
+const forms = ['rules', 'block', 'prompt', 'skill', 'bootstrap', 'command', 'command-toml'];
+const out = {};
+for (const form of forms) for (const level of LEVELS) out[form + ' ' + level] = render({ form, level });
+for (const level of LEVELS) out['reminder ' + level] = reminder(level);
+console.log(JSON.stringify(out));
+"""], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+for name, text in forms.items():
+    if name.startswith("reminder "):
+        expect_contains(text, "Keep safety warnings.", name)
+    else:
+        expect_contains(text, "Never leave out a warning about a destructive, irreversible or security-sensitive action.", name)
 
-# Standalone fallback rulesets MUST carry the core numeric caps AND a safety
-# carve-out. tldr-activate.js's fallback ships whenever SKILL.md is missing
-# (standalone hook install); openclaw.js embeds its own copy
-# for npx/curl runs with no repo on disk. A copy that quietly loses the
-# 1-sentence / 3-word / 6-word defaults or the Auto-Clarity safety line silently
-# weakens every standalone install, so pin each with the wording it actually uses.
-FALLBACK_RULESETS = [
-    (
-        ROOT / "src" / "hooks" / "tldr-instructions.js",
-        [
-            "Default: 1 sentence.",
-            "Default target: 3 words.",
-            "Default maximum: 6 words.",
-            "Auto-Clarity",
-            "security warnings",
-            "irreversible action",
-        ],
-    ),
-    (
-        ROOT / "bin" / "lib" / "openclaw.js",
-        [
-            "verdict first, no filler",
-            "Default intensity: `full`",
-            "Auto-Clarity",
-            "security warnings",
-            "irreversible action",
-        ],
-    ),
-]
-for path, needles in FALLBACK_RULESETS:
-    if not path.exists():
-        fail(f"fallback ruleset file missing from repo: {path}")
-    text = path.read_text(encoding="utf-8")
-    for needle in needles:
-        expect_contains(text, needle, f"{path.name} fallback ruleset")
-
-# Command file must carry core defaults for nudge independence.
-for needle in [
-    "Default: 1 sentence.",
-    "Default target: 3 words.",
-    "Default maximum: 6 words.",
-    "Greeting → 1 word.",
-]:
-    expect_contains(command, needle, "commands/tldr.md")
+# install.sh and the docs find an installed copy by this heading.
+expect_contains(prompt, "## Prime directive", "TLDR.md")
 
 expected_row = f"| [`TLDR.md`](TLDR.md) | {TLDR.stat().st_size:,} |"
 expect_contains(readme, expected_row, "README byte table")
@@ -117,14 +73,7 @@ expect_contains(readme, "install.sh | bash -s --", "README one-line install")
 expect_contains(readme, "--with-hermes", "README one-line install")
 expected_size_text = f"[`TLDR.md`](TLDR.md) is the active prompt ({TLDR.stat().st_size:,} bytes)."
 expect_contains(readme, expected_size_text, "README active prompt size")
-for needle in [
-    "- default: 1 sentence",
-    "- target: 3 words",
-    "- default max: 6 words",
-    "- one-word greeting for plain greetings",
-    "- `/tldr` (supported agents) re-applies rules live in long sessions",
-]:
-    expect_contains(readme, needle, "README current defaults")
+expect_contains(readme, "- `/tldr` (supported agents) re-applies rules live in long sessions", "README current defaults")
 
 # One-line install docs in agent-locations.
 expect_contains(agent_locations, "install.sh | bash -s --", "agent-locations one-line install")
@@ -151,10 +100,10 @@ expect_contains(
 if not INSTALL.exists():
     fail("install.sh missing from repo root")
 
-# Agent count must match the PROVIDERS registry in bin/install.js wherever
+# Agent count must match the PROVIDERS registry in bin/lib/providers.js wherever
 # docs state it (install.sh usage text, CLAUDE.md provider list).
-install_js = (ROOT / "bin" / "install.js").read_text(encoding="utf-8")
-provider_count = len(re.findall(r"\{ id: '", install_js))
+providers_js = (ROOT / "bin" / "lib" / "providers.js").read_text(encoding="utf-8")
+provider_count = len(re.findall(r"\{ id: '", providers_js))
 install_sh = INSTALL.read_text(encoding="utf-8")
 claude_md = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 expect_contains(install_sh, f"all {provider_count} supported agents", "install.sh agent count")

@@ -79,7 +79,7 @@ merging.
 2. Create `skills/<name>/README.md` — human-facing summary, install hint, example.
 3. Add `skills/<name>/scripts/` if the skill ships helpers (Python or Node).
 5. If it's user-invocable as a slash command, add a row to the slash-command table in `README.md` and `INSTALL.md`.
-6. Add an eval prompt to `evals/prompts/en.txt` if you want the eval harness to score it.
+6. Add a prompt with its required facts to `evals/prompts.json` if you want the eval harness to score it.
 
 ---
 
@@ -110,18 +110,18 @@ Benchmarks hit the real Claude API and record raw token counts:
 ```bash
 ```
 
-Evals are a three-arm offline harness (`__baseline__`, `__terse__`, each skill):
+Evals compare the shipped rules with "Answer concisely." on reply length and
+correctness:
 
 ```bash
-python evals/llm_run.py             # regenerates evals/snapshots/results.json
-python evals/measure.py             # reads snapshot, prints token deltas
+python3 evals/eval.py run --max-usd 2   # calls Claude, spends money, stops at the limit
+python3 evals/eval.py report            # reads finished runs, no model calls
 ```
 
-No eval snapshot is committed to git — generate your own with
-`evals/llm_run.py` before quoting numbers (see `evals/README.md` and
-`evals/snapshots/README.md` for why). Numbers in `README.md` and any docs
-come from real runs against this repo's skills — never invent, round, or
-relabel another project's data.
+Run them before changing the wording in `src/hooks/tldr-ruleset.js`; the ship
+rules are in `evals/README.md`. Numbers in `README.md` and the docs come from
+real runs against this repo's text. Never invent, round up or relabel another
+project's data.
 
 ---
 
@@ -153,7 +153,7 @@ A handful of invariants that have bitten us before. Keep them.
 ## Ideas
 
 See [issues labeled `good first issue`](https://github.com/0p9b/TLDR/issues?q=label%3A%22good+first+issue%22)
-for starter tasks. Or grep `TODO` / `FIXME` in `src/hooks/`, `bin/`, `src/tools/` —
+for starter tasks. Or grep `TODO` / `FIXME` in `src/hooks/`, `bin/`, `src/plugins/` —
 each one is a real lead.
 
 Contributions welcome. Open a PR — small, focused changes merge fastest.

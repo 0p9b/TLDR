@@ -1,35 +1,23 @@
 // TLDR — opencode plugin
 //
-// Provides dynamic TLDR mode tracking for opencode:
-// - Writes the mode flag on each session start (via the `event` dispatcher)
-// - Parses user messages for /tldr commands and natural-language toggles
-// - Injects per-turn reinforcement into the system prompt
+// Tracks the TLDR level of every chat and adds that level's rules to the system
+// prompt. The level logic is shared with the other agents (tldr-session.js);
+// this file only maps opencode's hooks onto it:
+//   - event (event.type === 'session.created'): a new chat starts
+//   - chat.message: look for "/tldr <level>" and "stop tldr"
+//   - experimental.chat.system.transform: add the rules, before every request
 //
-// Bun ESM module; loads the existing security-hardened helpers from
-// tldr-config.js via a manual CommonJS evaluation so the symlink-safe
-// flag-write code lives in one place.
+// opencode has no 'session.created' or 'tui.prompt.append' hook keys; those are
+// event types, delivered through the single `event` handler.
 //
-// Layout once installed:
+// Installed layout:
 //   ~/.config/opencode/plugins/tldr/
 //   ├── package.json
 //   ├── plugin.js              ← this file
-//   └── tldr-config.cjs        ← copied sibling of src/hooks/tldr-config.js
+//   └── tldr-*.cjs             ← copies of src/hooks/tldr-{session,config,ruleset}.js
 //
-// The always-on TLDR ruleset is provided separately via
-// ~/.config/opencode/AGENTS.md (Tier-3 base). This plugin handles dynamic
-// state only: flag writes, slash-command parsing, natural-language
-// activation, and per-turn reinforcement.
-//
-// Hook mapping (opencode >= 1.x):
-//   - event (event.type === 'session.created'): session-init flag write,
-//     re-fires per session rather than once per plugin-process load
-//   - chat.message: intercept user prompts for mode changes
-//   - experimental.chat.system.transform: inject reinforcement per-turn
-//
-// Note: opencode does NOT support 'session.created' or 'tui.prompt.append'
-// as named plugin-hook keys. 'session.created' is an event *type* dispatched
-// through the single `event` handler; the old direct-key handlers were
-// silently ignored.
+// The default level's rules are also in ~/.config/opencode/AGENTS.md, so they
+// hold even if this plugin doesn't load. They are not added a second time.
 
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -38,104 +26,72 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// When installed: tldr-config.cjs sits next to plugin.js (copied by
-// bin/install.js, renamed to .cjs because this directory's package.json
-// declares "type": "module" — bare .js would be loaded as ESM). When loaded
-// from the source tree (tests, dev): fall back to the canonical
-// src/hooks/tldr-config.js, which lives in a directory whose own
-// package.json pins "type": "commonjs". One source of truth either way.
+// The shared modules are CommonJS. Installed, they sit next to this file as
+// .cjs, because this directory's package.json says "type": "module". In the
+// source tree they are in src/hooks/.
 //
-// Loaded by evaluating the file as CommonJS by hand, NOT via the module
-// loader: opencode runs plugins inside a compiled Bun binary where
-// require() of on-disk files is rejected ("require() async module is
-// unsupported") and await import() of a CJS file yields an empty namespace —
-// both silently break the plugin. createRequire() still resolves node
-// BUILT-INS fine in the compiled binary, which is all tldr-config needs
-// (fs/path/os/crypto).
-function loadConfig() {
-  const installed = join(here, 'tldr-config.cjs');
-  const dev = join(here, '..', '..', 'hooks', 'tldr-config.js');
-  const target = existsSync(installed) ? installed : dev;
-  const code = readFileSync(target, 'utf8').replace(/^#![^\n]*\n/, '');
+// They are evaluated by hand, NOT by the module loader: opencode runs plugins
+// inside a compiled Bun binary where require() of files on disk is rejected
+// ("require() async module is unsupported") and import() of a CJS file yields
+// an empty namespace. createRequire() still finds node's built-ins there.
+const builtin = createRequire(import.meta.url);
+const loaded = new Map();
+function load(name) {
+  if (loaded.has(name)) return loaded.get(name).exports;
+  const installed = join(here, `${name}.cjs`);
+  const file = existsSync(installed) ? installed : join(here, '..', '..', 'hooks', `${name}.js`);
   const mod = { exports: {} };
-  new Function('module', 'exports', 'require', '__dirname', '__filename', code)(
-    mod, mod.exports, createRequire(import.meta.url), dirname(target), target
-  );
+  loaded.set(name, mod);
+  const requireFrom = (id) => (id.startsWith('./') ? load(id.slice(2)) : builtin(id));
+  new Function('module', 'exports', 'require', '__dirname', '__filename',
+    readFileSync(file, 'utf8').replace(/^#![^\n]*\n/, ''))(mod, mod.exports, requireFrom, dirname(file), file);
   return mod.exports;
 }
-const config = loadConfig();
 
-const { getDefaultMode, safeWriteFlag, readFlag, clearFlag } = config;
-
-const flagPath = join(config.getConfigDir('opencode'), '.tldr-active');
-
-// opencode quirks (quote-wrapped `run` input, expanded command template) are
-// opt-in flags on the shared parser in tldr-config.js.
-const parseModeChange = (prompt) =>
-  config.parseModeChange(prompt, { unwrapQuotes: true, commandTemplate: true });
-
-function applyModeChange(change) {
-  if (!change) return;
-  if (change.action === 'clear') clearFlag(flagPath);
-  else safeWriteFlag(flagPath, change.mode);
-}
-
-// Session-start logic — extracted so the `event` dispatcher drives one shared
-// implementation. Re-fires on every `session.created` event, so a new session
-// in a long-lived plugin process re-asserts the flag.
-function handleSessionCreated() {
-  const mode = getDefaultMode();
-  if (mode === 'off') {
-    clearFlag(flagPath);
-    return;
-  }
-  safeWriteFlag(flagPath, mode);
-}
+const { getConfigDir, parseModeChange } = load('tldr-config');
+const { createSession } = load('tldr-session');
 
 export const TldrPlugin = async (_ctx) => {
-  // Assert the flag at plugin load as well: in one-shot `opencode run` the
-  // first session.created publishes before plugin event dispatch is wired,
-  // so the event handler alone misses it. The factory-time write covers that
-  // race; the event handler re-asserts on every later session in long-lived
-  // TUI processes.
-  handleSessionCreated();
+  const session = createSession({
+    dir: getConfigDir('opencode'),
+    // `opencode run` wraps the message in quotes, and a typed "/tldr ultra"
+    // arrives as the expanded command file.
+    parse: (text) => parseModeChange(text, { unwrapQuotes: true, commandTemplate: true }),
+  });
+  // `opencode run` creates its chat before plugins receive events, so the
+  // default level has to be in place already.
+  session.start();
+
+  // Older opencode versions don't say which chat a request belongs to; the one
+  // that last got a message is the best guess.
+  let lastChat;
 
   return {
-  // opencode dispatches session/lifecycle events through a single `event`
-  // handler keyed on event.type; a direct top-level 'session.created' key
-  // is silently ignored. Routing session-init through here means the flag is
-  // rewritten on every new session, not just once when the plugin module
-  // loads. See https://opencode.ai/docs/plugins#events.
-  event: async ({ event } = {}) => {
-    if (event && event.type === 'session.created') handleSessionCreated();
-  },
+    event: async ({ event } = {}) => {
+      if (event?.type !== 'session.created') return;
+      const info = event.properties?.info || {};
+      // A subagent works for the chat that started it and takes its level.
+      if (info.parentID) session.adopt({ sessionId: info.id, from: info.parentID });
+      else session.start({ sessionId: info.id, source: 'startup' });
+    },
 
-  // Intercept user messages to detect /tldr commands and natural-language
-  // mode toggles. opencode fires chat.message with (input, output) where
-  // output.parts is the array of message parts; text parts carry .text.
-  // Return value is ignored — state changes happen via the flag file.
-  'chat.message': async (_input, output) => {
-    if (!output || !output.parts) return;
-    for (const part of output.parts) {
-      if (part && part.type === 'text' && part.text) {
-        const change = parseModeChange(part.text);
-        if (change) applyModeChange(change);
+    // The return value is ignored; what matters is the recorded level.
+    'chat.message': async (input, output) => {
+      lastChat = input?.sessionID || lastChat;
+      for (const part of output?.parts || []) {
+        if (part?.type === 'text' && part.text) session.prompt({ sessionId: lastChat, text: part.text });
       }
-    }
-  },
+    },
 
-  // Inject the reinforcement line into the system prompt when TLDR is
-  // active. opencode calls this before every LLM request and expects the hook
-  // to mutate output.system (a string[]); the return value is discarded.
-  'experimental.chat.system.transform': async (_input, output) => {
-    if (!output || !Array.isArray(output.system)) return;
-    const active = readFlag(flagPath);
-    if (active) {
-      output.system.push('TLDR MODE ACTIVE (' + active + '). ' +
-        'Drop articles/filler/pleasantries/hedging. Fragments OK. ' +
-        'Code/commits/security: write normal.');
-    }
-  },
+    // opencode expects output.system (a string[]) to be changed in place.
+    'experimental.chat.system.transform': async (input, output) => {
+      if (!Array.isArray(output?.system)) return;
+      const text = session.system({
+        sessionId: input?.sessionID || lastChat,
+        systemPrompt: output.system.join('\n'),
+      });
+      if (text) output.system.push(text);
+    },
   };
 };
 

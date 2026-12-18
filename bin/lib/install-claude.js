@@ -1,65 +1,162 @@
 'use strict';
-// Claude Code and Gemini CLI native installs. Both shell out to their CLI
-// (`claude plugin …`, `gemini extensions …`) through `ctx.io.run`. Process
-// helpers and constants from install.js come in through `deps`, not imports,
-// so this module owns no process state.
+// Claude Code and Gemini CLI. Both are installed through their own CLI
+// (`claude plugin …`, `gemini extensions …`).
 
-// `deps`: { REPO, captureSpawn, installHooks }
-async function installClaude(ctx, deps) {
-  const { REPO, captureSpawn, installHooks } = deps;
-  const { say, note, warn, ok, opts, results } = ctx;
-  results.detected++;
-  say('→ Claude Code detected');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { REPO } = require('./manifest');
+const { claudeHooksState, hasBadge, unwireClaudeHooks, wireClaudeHooks } = require('./claude-hooks');
 
-  // Plugin install (idempotent unless --force)
-  let alreadyInstalled = false;
-  if (!opts.force) {
-    const r = captureSpawn('claude', ['plugin', 'list']);
-    if (r.status === 0 && /tldr/i.test(r.stdout || '')) alreadyInstalled = true;
-  }
-  if (alreadyInstalled) {
-    note('  TLDR plugin already installed (use --force to reinstall)');
-    results.skipped.push(['claude', 'plugin already installed']);
-  } else {
-    const r1 = ctx.io.run('claude', ['plugin', 'marketplace', 'add', REPO]);
-    const r2 = ctx.io.run('claude', ['plugin', 'install', 'tldr@tldr']);
-    // Strict === 0: a spawn that never launched (ENOENT) yields status null, which
-    // `(status || 0) === 0` wrongly coerced to success and reported "installed".
-    if (r1.status === 0 && r2.status === 0) results.installed.push('claude');
-    else results.failed.push(['claude', 'claude plugin install failed (CLI missing or errored)']);
-  }
+const PLUGIN = 'tldr@tldr';
 
-  if (opts.withHooks) {
-    say('  → installing hooks (--with-hooks)');
-    const r = await installHooks(ctx);
-    if (r === 'ok') results.installed.push('claude-hooks');
-    else if (r === 'skip') results.skipped.push(['claude-hooks', 'already wired']);
-    else results.failed.push(['claude-hooks', r]);
-  }
+// The CLI reads CLAUDE_CONFIG_DIR, so a folder other than its default has to be
+// passed on for the plugin to land where the hooks do.
+const spawnOpts = (dir) => (dir === path.join(os.homedir(), '.claude') && !process.env.CLAUDE_CONFIG_DIR
+  ? undefined : { env: { ...process.env, CLAUDE_CONFIG_DIR: dir } });
 
-  process.stdout.write('\n');
+// { installed, enabled, version } for the user-wide plugin.
+function pluginState(ctx, dir) {
+  const r = ctx.capture('claude', ['plugin', 'list', '--json'], spawnOpts(dir));
+  try {
+    const p = JSON.parse(r.stdout).find(x => x.id === PLUGIN && !/^(project|local)$/.test(x.scope || ''));
+    return p ? { installed: true, enabled: p.enabled !== false, version: p.version } : { installed: false };
+  } catch (_) { /* a CLI too old for --json */ }
+  const text = ctx.capture('claude', ['plugin', 'list'], spawnOpts(dir));
+  const installed = text.status === 0 && /tldr/i.test(text.stdout || '');
+  return { installed, enabled: installed };
 }
 
-// `deps`: { REPO, captureSpawn }
-function installGemini(ctx, deps) {
-  const { REPO, captureSpawn } = deps;
-  const { say, note, opts, results } = ctx;
-  results.detected++;
-  say('→ Gemini CLI detected');
+const pluginIsOn = (ctx, dir) => {
+  const plugin = ctx.hasCmd('claude') ? pluginState(ctx, dir) : {};
+  return !!(plugin.installed && plugin.enabled);
+};
 
-  if (!opts.force) {
-    const r = captureSpawn('gemini', ['extensions', 'list']);
-    if (r.status === 0 && /tldr/i.test(r.stdout || '')) {
-      note('  TLDR extension already installed (use --force to reinstall)');
-      results.skipped.push(['gemini', 'extension already installed']);
-      process.stdout.write('\n');
+// True when the plugin is there and on afterwards. Records the outcome.
+function installPlugin(ctx, dir) {
+  const run = (...args) => ctx.io.run('claude', ['plugin', ...args], spawnOpts(dir)).status === 0;
+  if (!ctx.hasCmd('claude')) {
+    if (ctx.io.dryRun) ctx.skip('claude', 'claude CLI not found, so the plugin would not be installed');
+    else ctx.fail('claude', 'claude CLI not found, so the plugin was not installed');
+    return false;
+  }
+  const before = pluginState(ctx, dir);
+  if (!before.installed) {
+    const ok = run('marketplace', 'add', REPO) && run('install', PLUGIN);
+    if (ok) ctx.done('claude');
+    else ctx.fail('claude', 'claude plugin install failed');
+    return ok;
+  }
+  if (ctx.opts.force || ctx.opts.recorded) {
+    if (run('marketplace', 'update', 'tldr') && run('update', PLUGIN)) ctx.done('claude');
+    else ctx.fail('claude', 'claude plugin update failed');
+  } else {
+    ctx.note('  TLDR plugin already installed (use --force to update it)');
+    ctx.skip('claude', 'plugin already installed');
+  }
+  if (!before.enabled) ctx.note(`  the plugin is turned off; to turn it on: claude plugin enable ${PLUGIN}`);
+  return before.enabled;
+}
+
+const claude = {
+  dirs: (prov, ctx) => [ctx.configDir],
+
+  async install(ctx, prov, dir) {
+    const { opts, note, say } = ctx;
+    const pluginHooks = opts.hooksOnly ? pluginIsOn(ctx, dir) : installPlugin(ctx, dir);
+    if (!opts.withHooks) return;
+    if (pluginHooks && !opts.withStatusline && !hasBadge(dir)) {
+      // The plugin brings its own hooks; a second set would send TLDR twice.
+      if (claudeHooksState(ctx, dir) !== 'absent') {
+        note('  the plugin has its own hooks; removing the separate ones');
+        unwireClaudeHooks(ctx, dir);
+      }
+      if (opts.hooksOnly) {
+        note('  the TLDR plugin is installed and has its own hooks; nothing to add');
+        ctx.skip('claude-hooks', 'the plugin has its own hooks');
+      }
       return;
     }
+    say(pluginHooks ? '  → installing the statusline badge' : '  → installing hooks (--with-hooks)');
+    try {
+      await wireClaudeHooks(ctx, dir, { hooks: !pluginHooks });
+      ctx.done(pluginHooks ? 'claude-statusline' : 'claude-hooks');
+    } catch (e) {
+      ctx.warn(`  hook install failed: ${e.message}`);
+      ctx.fail('claude-hooks', e.message);
+    }
+  },
+
+  uninstall(ctx, prov, dir) {
+    const { io, note, ok } = ctx;
+    unwireClaudeHooks(ctx, dir);
+    if (ctx.opts.hooksOnly && pluginIsOn(ctx, dir)) {
+      note('  the TLDR plugin stays; to remove it: claude plugin uninstall ' + PLUGIN);
+      return;
+    }
+    clearState(io, dir);
+    if (ctx.opts.hooksOnly || !ctx.hasCmd('claude')) return;
+    const run = (...args) => io.run('claude', ['plugin', ...args], spawnOpts(dir)).status === 0 && !io.dryRun;
+    if (!pluginState(ctx, dir).installed) note('  claude plugin not installed — skipping');
+    else if (run('uninstall', PLUGIN)) ok('  removed claude plugin');
+    const markets = ctx.capture('claude', ['plugin', 'marketplace', 'list'], spawnOpts(dir));
+    if (!io.dryRun && !(markets.status === 0 && /\btldr\b/i.test(markets.stdout || ''))) {
+      note('  claude plugin marketplace not present — skipping');
+    } else if (run('marketplace', 'remove', 'tldr')) {
+      ok('  removed claude plugin marketplace');
+    }
+  },
+
+  status(ctx, prov, dir) {
+    const hooks = claudeHooksState(ctx, dir);
+    const plugin = ctx.hasCmd('claude') ? pluginState(ctx, dir) : { installed: false };
+    const parts = [['hooks', hooks]];
+    if (plugin.installed) {
+      const current = !plugin.version || plugin.version === ctx.version;
+      parts.push([`plugin ${plugin.version || ''}`.trim(), current ? 'installed' : 'stale']);
+      if (!plugin.enabled) parts.push(['plugin turned off', 'edited']);
+      else if (hooks !== 'absent') parts.push(['plugin and separate hooks both active', 'stale']);
+    }
+    return parts;
+  },
+};
+
+// The remembered levels: the last one used, and one file per chat. They live
+// beside the agent's config.
+function clearState(io, dir) {
+  for (const name of ['.tldr-active', '.tldr-sessions', '.tldr-statusline-suffix']) {
+    const p = path.join(dir, name);
+    if (fs.existsSync(p)) io.rm(p);
   }
-  const r = ctx.io.run('gemini', ['extensions', 'install', `https://github.com/${REPO}`]);
-  if (r.status === 0) results.installed.push('gemini');
-  else results.failed.push(['gemini', 'gemini extensions install failed']);
-  process.stdout.write('\n');
 }
 
-module.exports = { installClaude, installGemini };
+const extensionInstalled = (ctx) => {
+  const r = ctx.capture('gemini', ['extensions', 'list']);
+  return r.status === 0 && /tldr/i.test(r.stdout || '');
+};
+
+const gemini = {
+  dirs: () => [os.homedir()],
+
+  install(ctx) {
+    const there = extensionInstalled(ctx);
+    if (there && !ctx.opts.force && !ctx.opts.recorded) {
+      ctx.note('  TLDR extension already installed (use --force to update it)');
+      ctx.skip('gemini', 'extension already installed');
+      return;
+    }
+    const args = there ? ['update', 'tldr'] : ['install', `https://github.com/${REPO}`];
+    if (ctx.io.run('gemini', ['extensions', ...args]).status === 0) ctx.done('gemini');
+    else ctx.fail('gemini', `gemini extensions ${args[0]} failed`);
+  },
+
+  uninstall(ctx) {
+    if (!ctx.hasCmd('gemini')) return;
+    if (extensionInstalled(ctx)) ctx.io.run('gemini', ['extensions', 'uninstall', 'tldr']);
+    else ctx.note('  gemini extension not installed — skipping');
+  },
+
+  status: (ctx) => [['extension', ctx.hasCmd('gemini') && extensionInstalled(ctx) ? 'installed' : 'absent']],
+};
+
+module.exports = { claude, gemini, clearState };

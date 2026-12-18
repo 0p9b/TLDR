@@ -1,6 +1,5 @@
-// The standalone hook installers (src/hooks/*.sh, *.ps1) keep their own copy of
-// the hook file list. Pin each to bin/lib/manifest.js so they cannot drift —
-// a missing tldr-instructions.js crashes tldr-activate.js at require time.
+// bin/lib/manifest.js is the one list of what gets installed: everything on it
+// exists, and nothing else keeps its own copy.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,21 +16,6 @@ const {
 const hooksDir = path.resolve(import.meta.dirname, '../../src/hooks');
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 const binLibDir = path.join(repoRoot, 'bin', 'lib');
-
-const quoted = (line) => [...line.matchAll(/"([^"]+)"/g)].map(m => m[1]);
-
-for (const [file, re] of [
-  ['tldr-install.sh', /^HOOK_FILES=\((.*)\)$/m],
-  ['uninstall.sh', /^HOOK_FILES=\((.*)\)$/m],
-  ['tldr-install.ps1', /^\$HookFiles = @\((.*)\)$/m],
-  ['uninstall.ps1', /^\$HookFiles = @\((.*)\)$/m],
-]) {
-  test(`${file} hook list matches the manifest`, () => {
-    const m = re.exec(fs.readFileSync(path.join(hooksDir, file), 'utf8'));
-    assert.ok(m, `${file}: hook list not found`);
-    assert.deepEqual([...quoted(m[1])].sort(), [...HOOK_FILES].sort());
-  });
-}
 
 test('every manifest hook file exists in src/hooks', () => {
   for (const f of HOOK_FILES) assert.ok(fs.existsSync(path.join(hooksDir, f)), f);

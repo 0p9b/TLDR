@@ -3,7 +3,8 @@
 // editing this script or ci.yml. `--js-only` skips the Python gates (used by
 // the CI Node matrix; Python gates run once in their own job).
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,9 +18,14 @@ const runs = [
   ...(jsOnly ? [] : ls(tests, (f) => f.endsWith('.py')).map((f) => ['python3', [f]])),
 ];
 
+// Every suite's temporary folders go in one that is removed at the end.
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'tldr-tests-'));
+process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
+const env = { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch };
+
 for (const [cmd, args] of runs) {
   console.log(`\n== ${cmd} ${args[args.length - 1]}`);
-  const { status } = spawnSync(cmd, args, { stdio: 'inherit', cwd: path.dirname(tests) });
+  const { status } = spawnSync(cmd, args, { stdio: 'inherit', cwd: path.dirname(tests), env });
   if (status !== 0) process.exit(status ?? 1);
 }
 console.log('\nAll test suites passed.');

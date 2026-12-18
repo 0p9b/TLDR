@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "tldr",
-  "description": "Verdict-first communication mode for Claude Code. No filler, full technical accuracy.",
+  "description": "Verdict first. Filler never. Short replies that stay technically exact.",
   "owner": {
     "name": "ZeroPointNineBar",
     "url": "https://github.com/0p9b"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "tldr",
-      "description": "Verdict first. No filler. Keep all technical accuracy.",
+      "description": "Verdict first. Filler never. Short replies that stay technically exact.",
       "source": "./",
       "category": "productivity"
     }

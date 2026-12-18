@@ -253,6 +253,44 @@ test('runUpdate applies ff-only merge then reinstalls', () => {
   }
 });
 
+test('runUpdate retries a reinstall that failed, then leaves a current tree alone', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-upd-'));
+  try {
+    for (const d of ['bin', 'skills/tldr', '.git']) fs.mkdirSync(path.join(tmp, d), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'bin', 'install.js'), '// stub\n');
+    fs.writeFileSync(path.join(tmp, 'skills', 'tldr', 'SKILL.md'), '# stub\n');
+    fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ name: 'tldr-installer' }));
+    const tip = 'b'.repeat(40);
+    let head = 'a'.repeat(40);
+    const git = (_cwd, args) => {
+      const key = args.join(' ');
+      if (key === 'merge --ff-only origin/main') head = tip;
+      const stdout = {
+        'rev-parse --is-inside-work-tree': 'true',
+        'remote -v': 'origin\thttps://github.com/0p9b/TLDR.git (fetch)',
+        'rev-parse HEAD': head,
+        'rev-parse --abbrev-ref HEAD': 'main',
+        'fetch --tags --prune origin': '',
+        'rev-parse --abbrev-ref --symbolic-full-name @{u}': 'origin/main',
+        'rev-parse origin/main': tip,
+        'merge --ff-only origin/main': '',
+      }[key];
+      return stdout === undefined ? { status: 1, stdout: '', stderr: key } : { status: 0, stdout: stdout + '\n', stderr: '' };
+    };
+    let calls = 0;
+    const update = () => UPDATE.runUpdate(
+      { check: false, dryRun: false, force: false, ref: null, help: false, noColor: true },
+      { git, log: () => {}, err: () => {}, candidates: [tmp],
+        runInstall: () => (++calls === 1 ? { ok: false, error: 'installer exited 1' } : { ok: true }) },
+    ).exitCode;
+    assert.deepEqual([update(), calls], [1, 1]);
+    assert.deepEqual([update(), calls], [0, 2], 'the tree is current, the install is not');
+    assert.deepEqual([update(), calls], [0, 2]);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('runUpdate --force hard-resets when ff-only fails', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-upd-'));
   try {

@@ -79,3 +79,19 @@ test('fetch/tempDir: realIO delegates to the injected downloader and makes a pri
   assert.ok(fs.statSync(d).isDirectory());
   fs.rmSync(d, { recursive: true });
 });
+
+test('realIO.rm/unlink report a real failure, and ignore a missing path', { skip: process.getuid?.() === 0 }, () => {
+  const dir = tmp();
+  const warned = [];
+  const io = realIO({ run: () => ({ status: 0 }), out: () => {}, warn: (s) => warned.push(s) });
+  assert.equal(io.unlink(path.join(dir, 'missing')), true);
+  fs.mkdirSync(path.join(dir, 'locked'));
+  fs.writeFileSync(path.join(dir, 'locked', 'f'), 'x');
+  fs.chmodSync(path.join(dir, 'locked'), 0o555);
+  assert.equal(io.unlink(path.join(dir, 'locked', 'f')), false);
+  assert.equal(io.rm(path.join(dir, 'locked')), false);
+  assert.equal(io.failures.length, 2);
+  assert.equal(warned.length, 2);
+  fs.chmodSync(path.join(dir, 'locked'), 0o755);
+  fs.rmSync(dir, { recursive: true });
+});

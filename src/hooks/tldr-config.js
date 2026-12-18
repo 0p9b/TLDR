@@ -14,10 +14,9 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const VALID_MODES = [
-  'off', 'lite', 'full', 'ultra',
-  'wenyan-lite', 'wenyan', 'wenyan-full', 'wenyan-ultra'
-];
+const { LEVELS } = require('./tldr-ruleset');
+
+const VALID_MODES = ['off', ...LEVELS];
 
 // app is the config-dir basename: 'tldr' for the hook stack, 'opencode' for
 // the opencode plugin (which resolves the same XDG/APPDATA shape).
@@ -59,9 +58,22 @@ function argToChange(arg) {
 //   unwrapQuotes    opencode's non-interactive `run` wraps the message in
 //                   literal quotes ("/tldr ultra")
 //   commandTemplate opencode replaces a typed "/tldr <level>" with the command
-//                   file's body ("Activate tldr mode: <level> ...") before the
+//                   file's body (`The user ran /tldr with: "<level>"`) before the
 //                   plugin sees it; that body also contains "stop tldr" and
 //                   "normal mode", so the template is recognised first
+//
+// TLDR must be what the user wants stopped, at the start of a sentence or
+// clause: "stop tldr" and "ok, turn tldr off", but not "stop after one reply,
+// the tldr install is slow" or "how do I disable tldr in Claude settings?".
+const CLAUSE = String.raw`(?:^|[.!?;:,\n]\s{0,8}|\b(?:please|just|now|and|then|ok|okay|hey|(?:can|could|would) you|i want (?:you )?to)\s+)`;
+const PHRASE_END = String.raw`(?=\s*(?:$|[.!?;:,\n)]|(?:please|now|and|then|for|thanks|from)\b))`;
+const TLDR_OFF = [
+  String.raw`${CLAUSE}(?:stop|disable|deactivate|turn off)\s+(?:using\s+|talking like\s+)?(?:the\s+)?tldr(?:\s+mode)?${PHRASE_END}`,
+  String.raw`${CLAUSE}(?:turn|switch)\s+(?:the\s+)?tldr(?:\s+mode)?\s+off${PHRASE_END}`,
+  String.raw`^tldr(?:\s+mode)?[,:]?\s+(?:please\s+)?(?:off|stop)\s*[.!]*$`,
+  String.raw`^(?:(?:back|switch|go|return) to )?normal mode${PHRASE_END}`,
+].map(s => new RegExp(s));
+
 function parseModeChange(promptRaw, { unwrapQuotes = false, commandTemplate = false } = {}) {
   let prompt = String(promptRaw || '').trim();
   if (unwrapQuotes) {
@@ -72,11 +84,8 @@ function parseModeChange(promptRaw, { unwrapQuotes = false, commandTemplate = fa
   if (!prompt) return null;
 
   if (commandTemplate) {
-    const tpl = /^activate tldr mode:[ \t]*(\S*)/.exec(prompt);
-    if (tpl) {
-      if (tpl[1] === 'tldr') return SET('full');
-      return argToChange(tpl[1]) || argToChange('');
-    }
+    const tpl = /^the user ran \/tldr with: "\s*([^\s"]*)/.exec(prompt);
+    if (tpl) return argToChange(tpl[1]);
   }
 
   let change = null;
@@ -99,11 +108,7 @@ function parseModeChange(promptRaw, { unwrapQuotes = false, commandTemplate = fa
     if (cmd === '/tldr') change = argToChange(parts[1] || '') || change;
   }
 
-  if (/\b(stop|disable|deactivate|turn off)\b.*\btldr\b/.test(prompt) ||
-      /\btldr\b.*\b(stop|disable|deactivate|turn off)\b/.test(prompt) ||
-      /^(?:back to |switch to |go to |return to )?normal mode\b/.test(prompt)) {
-    change = CLEAR;
-  }
+  if (TLDR_OFF.some(re => re.test(prompt))) change = CLEAR;
   return change;
 }
 

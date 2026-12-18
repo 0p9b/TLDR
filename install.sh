@@ -60,22 +60,26 @@ while [ "$#" -gt 0 ]; do
 
 # Pin remote fetches to an immutable release tag, never the moving `main` — a
 # push to main must never silently change what a `curl|bash` install downloads.
-# Keep the default in lockstep with PINNED_REF in bin/install.js. Override with
-# TLDR_REF for branch testing.
+# install-full.sh and install.ps1 use the same tag. Override with TLDR_REF for
+# branch testing.
 RAW_BASE="https://raw.githubusercontent.com/0p9b/TLDR/${TLDR_REF:-v0.21.0}"
 if [ -f "${BASH_SOURCE[0]:-}" ]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd || true)"
   LOCAL_PROMPT="${SCRIPT_DIR}/${PROMPT_NAME}"
   LOCAL_COMMAND="${SCRIPT_DIR}/commands/tldr.md"
+  LOCAL_SKILL="${SCRIPT_DIR}/skills/tldr/SKILL.md"
 else
   SCRIPT_DIR=""
   LOCAL_PROMPT=""
   LOCAL_COMMAND=""
+  LOCAL_SKILL=""
 fi
 TMP_PROMPT=""
 TMP_COMMAND=""
+TMP_SKILL=""
 PROMPT_PATH=""
 COMMAND_PATH=""
+SKILL_PATH=""
 
 cleanup() {
   if [ -n "$TMP_PROMPT" ] && [ -f "$TMP_PROMPT" ]; then
@@ -83,6 +87,9 @@ cleanup() {
   fi
   if [ -n "$TMP_COMMAND" ] && [ -f "$TMP_COMMAND" ]; then
     rm -f "$TMP_COMMAND"
+  fi
+  if [ -n "$TMP_SKILL" ] && [ -f "$TMP_SKILL" ]; then
+    rm -f "$TMP_SKILL"
   fi
 }
 trap cleanup EXIT
@@ -130,6 +137,18 @@ resolve_command() {
     rm -f "$TMP_COMMAND"
     COMMAND_PATH=""
     return
+  fi
+}
+
+resolve_skill() {
+  if [ -n "$LOCAL_SKILL" ] && [ -f "$LOCAL_SKILL" ]; then
+    SKILL_PATH="$LOCAL_SKILL"
+    return
+  fi
+
+  TMP_SKILL="$(mktemp)"
+  if (download_file "${RAW_BASE}/skills/tldr/SKILL.md" "$TMP_SKILL") >/dev/null 2>&1; then
+    SKILL_PATH="$TMP_SKILL"
   fi
 }
 
@@ -215,14 +234,12 @@ shutil.copy2(soul, backup)
 
 managed = f"{start}\n{prompt_body}\n{end}"
 
-if start in text and end in text and text.index(start) < text.index(end):
-    before, rest = text.split(start, 1)
-    _, after = rest.split(end, 1)
-    new_text = before.rstrip() + "\n\n" + managed
-    if after.strip():
-        new_text += "\n\n" + after.lstrip("\n")
-    else:
-        new_text += "\n"
+# Same rule as bin/lib/fenced.js: an end marker pairs with the begin marker
+# nearest before it. An unpaired marker is the user's text and is never cut.
+end_at = text.rfind(end)
+start_at = text.rfind(start, 0, end_at) if end_at != -1 else -1
+if start_at != -1 and text.find(end, start_at) == end_at:
+    new_text = text[:start_at] + managed + text[end_at + len(end):]
     soul.write_text(new_text, encoding="utf-8")
     print(f"UPDATED {soul} (backup: {backup})")
 else:
@@ -259,39 +276,48 @@ install_commands() {
   # claude legacy commands (body only)
   write_command "$HOME/.claude/commands/tldr.md" "claude"
 
-  # claude skills (with frontmatter)
-  write_command "$HOME/.claude/skills/tldr/SKILL.md" "skill"
-
-  # opencode global commands (with frontmatter)
+  # opencode global commands
   write_command "$HOME/.config/opencode/commands/tldr.md" "opencode"
 
-  # factory/droid commands (with frontmatter)
+  # factory/droid commands
   write_command "$HOME/.factory/commands/tldr.md" "factory"
 
   # cursor commands (body, for IDE + partial CLI)
   write_command "$HOME/.cursor/commands/tldr.md" "cursor"
 }
 
+# The Claude skill is the real skill, not the /tldr command text.
+install_skill() {
+  if [ ! -f "$SKILL_PATH" ]; then
+    printf 'SKIP skill (no skills/tldr/SKILL.md)\n'
+    return
+  fi
+  write_command "$HOME/.claude/skills/tldr/SKILL.md" "skill" "$SKILL_PATH"
+}
+
 write_command() {
   local target="$1"
   local kind="$2"
-  local body
-  body="$(cat "$COMMAND_PATH")"
+  local src="${3:-$COMMAND_PATH}"
 
   if [ "$DRY_RUN" -eq 1 ]; then
-    printf 'DRY RUN  would write %s -> %s\n' "$COMMAND_SRC" "$target"
+    if [ "$kind" = "skill" ]; then
+      printf 'DRY RUN  would write skills/tldr/SKILL.md -> %s\n' "$target"
+    else
+      printf 'DRY RUN  would write %s -> %s\n' "$COMMAND_SRC" "$target"
+    fi
     return
   fi
 
   mkdir -p "$(dirname "$target")"
 
-  local content="$body"
-  if [ "$kind" = "skill" ] || [ "$kind" = "opencode" ] || [ "$kind" = "factory" ]; then
-    content="---
-description: Live TLDR reminder. Re-applies 1-sentence/3-word-target/6-word-max rules in long sessions.
-argument-hint: [query]
----
-$body"
+  # Sources already carry their own frontmatter. Cursor commands are plain
+  # Markdown, so drop it there.
+  local content
+  if [ "$kind" = "cursor" ]; then
+    content="$(awk 'NR==1 && $0=="---" {fm=1; next} fm && $0=="---" {fm=0; next} !fm' "$src" | sed '/./,$!d')"
+  else
+    content="$(cat "$src")"
   fi
 
   if [ -f "$target" ]; then
@@ -308,8 +334,10 @@ $body"
 
 resolve_prompt
 resolve_command
+resolve_skill
 install_standard_locations
 install_commands
+install_skill
 
 if [ "$WITH_HERMES" -eq 1 ]; then
   install_hermes
@@ -330,7 +358,7 @@ verify_path "$HOME/.factory/AGENTS.md"
 verify_path "$HOME/.pi/agent/AGENTS.md"
 
 # command files (light check)
-for c in "$HOME/.claude/commands/tldr.md" "$HOME/.claude/skills/tldr/SKILL.md" \
+for c in "$HOME/.claude/commands/tldr.md" \
          "$HOME/.config/opencode/commands/tldr.md" "$HOME/.factory/commands/tldr.md" \
          "$HOME/.cursor/commands/tldr.md"; do
   if [ -f "$c" ] && grep -q 'Re-apply TLDR rules' "$c" 2>/dev/null; then
@@ -339,6 +367,14 @@ for c in "$HOME/.claude/commands/tldr.md" "$HOME/.claude/skills/tldr/SKILL.md" \
     printf '✗ %s\n' "$c"
   fi
 done
+
+if [ -f "$SKILL_PATH" ]; then
+  if cmp -s "$SKILL_PATH" "$HOME/.claude/skills/tldr/SKILL.md"; then
+    printf '✓ %s\n' "$HOME/.claude/skills/tldr/SKILL.md"
+  else
+    printf '✗ %s\n' "$HOME/.claude/skills/tldr/SKILL.md"
+  fi
+fi
 
 if [ "$WITH_HERMES" -eq 1 ]; then
   verify_hermes

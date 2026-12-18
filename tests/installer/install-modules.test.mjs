@@ -1,26 +1,13 @@
-// In-process tests for the extracted installOpencode / installHermes modules,
-// driven through the io seam. XDG_CONFIG_HOME / HERMES_HOME sandbox every path.
+// The Hermes and opencode adapters, run in-process in a temporary folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { adapter, tmpDir } from '../lib/adapter.mjs';
 
 const require = createRequire(import.meta.url);
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const { realIO, dryIO } = require('../../bin/lib/io.js');
-const { installOpencode } = require('../../bin/lib/install-opencode.js');
-const { installHermes, mergeHermesSoul, HERMES_MARK_BEGIN, HERMES_MARK_END } = require('../../bin/lib/install-hermes.js');
-
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-mod-'));
-const ctxFor = (io, opts = {}) => ({
-  say() {}, note() {}, warn() {}, repoRoot, io,
-  opts: { force: false, ...opts }, results: { detected: 0, installed: [], failed: [] },
-});
-const quiet = (fn) => { const w = process.stdout.write; process.stdout.write = () => true; try { return fn(); } finally { process.stdout.write = w; } };
-const realio = () => realIO({ run: () => ({ status: 0 }), out: () => {} });
+const { mergeHermesSoul, HERMES_MARK_BEGIN, HERMES_MARK_END } = require('../../bin/lib/install-hermes.js');
 
 test('mergeHermesSoul: fresh, unchanged, updated-in-place, merged', () => {
   const fresh = mergeHermesSoul(null, 'RULES\n');
@@ -35,55 +22,38 @@ test('mergeHermesSoul: fresh, unchanged, updated-in-place, merged', () => {
   assert.ok(merged.text.startsWith('user text\n\n'));
 });
 
-test('installHermes writes SOUL.md + skills under HERMES_HOME and is idempotent', () => {
-  const home = tmp();
-  const prev = process.env.HERMES_HOME; process.env.HERMES_HOME = home;
-  try {
-    const c = ctxFor(realio());
-    quiet(() => installHermes(c));
-    assert.deepEqual(c.results.installed, ['hermes']);
-    const soul = fs.readFileSync(path.join(home, 'SOUL.md'), 'utf8');
-    assert.ok(soul.includes(HERMES_MARK_BEGIN));
-    assert.ok(fs.existsSync(path.join(home, 'skills', 'productivity', 'tldr', 'SKILL.md')));
-    quiet(() => installHermes(ctxFor(realio())));
-    assert.equal(fs.readFileSync(path.join(home, 'SOUL.md'), 'utf8'), soul);
-  } finally { if (prev === undefined) delete process.env.HERMES_HOME; else process.env.HERMES_HOME = prev; }
+test('hermes: writes SOUL.md and the skill, and a second run changes nothing', async () => {
+  const dir = tmpDir();
+  const a = adapter('hermes', { dir });
+  await a.install();
+  assert.deepEqual(a.results.installed, ['hermes']);
+  const soul = fs.readFileSync(path.join(dir, 'SOUL.md'), 'utf8');
+  assert.ok(soul.includes(HERMES_MARK_BEGIN));
+  assert.ok(fs.existsSync(path.join(dir, 'skills', 'productivity', 'tldr', 'SKILL.md')));
+  await adapter('hermes', { dir }).install();
+  assert.equal(fs.readFileSync(path.join(dir, 'SOUL.md'), 'utf8'), soul);
 });
 
-test('installHermes without a repo clone fails cleanly', () => {
-  const c = ctxFor(realio()); c.repoRoot = null;
-  quiet(() => installHermes(c));
-  assert.equal(c.results.failed[0][0], 'hermes');
+test('opencode: installs the plugin, commands, skill, rules and one config entry', async () => {
+  const dir = tmpDir();
+  const a = adapter('opencode', { dir });
+  await a.install();
+  assert.deepEqual(a.results.installed, ['opencode']);
+  for (const f of ['plugins/tldr/plugin.js', 'plugins/tldr/tldr-config.cjs', 'AGENTS.md']) {
+    assert.ok(fs.existsSync(path.join(dir, f)), f);
+  }
+  const entries = () => JSON.parse(fs.readFileSync(path.join(dir, 'opencode.json'), 'utf8')).plugin;
+  assert.equal(entries().length, 1);
+  await adapter('opencode', { dir }).install();
+  assert.equal(entries().length, 1, 'plugin entry not duplicated');
 });
 
-test('installOpencode (real io) installs plugin, commands, agents, skills, rules and config entry', () => {
-  const xdg = tmp();
-  const prev = process.env.XDG_CONFIG_HOME; process.env.XDG_CONFIG_HOME = xdg;
-  try {
-    const c = ctxFor(realio());
-    quiet(() => installOpencode(c));
-    assert.deepEqual(c.results.installed, ['opencode']);
-    const d = path.join(xdg, 'opencode');
-    assert.ok(fs.existsSync(path.join(d, 'plugins', 'tldr', 'plugin.js')));
-    assert.ok(fs.existsSync(path.join(d, 'plugins', 'tldr', 'tldr-config.cjs')));
-    assert.ok(fs.existsSync(path.join(d, 'AGENTS.md')));
-    const cfg = JSON.parse(fs.readFileSync(path.join(d, 'opencode.json'), 'utf8'));
-    assert.ok(cfg.plugin.length >= 1);
-    quiet(() => installOpencode(ctxFor(realio())));
-    assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'opencode.json'), 'utf8')).plugin.length, cfg.plugin.length, 'plugin entry not duplicated');
-  } finally { if (prev === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = prev; }
-});
-
-test('installOpencode (dry io) plans writes and creates nothing', () => {
-  const xdg = path.join(tmp(), 'cfg');
-  const prev = process.env.XDG_CONFIG_HOME; process.env.XDG_CONFIG_HOME = xdg;
-  try {
-    const io = dryIO({ note: () => {}, run: () => ({ status: 0 }) });
-    const c = ctxFor(io);
-    quiet(() => installOpencode(c));
-    assert.equal(fs.existsSync(xdg), false);
-    assert.ok(io.plan.some(p => p.op === 'write'));
-  } finally { if (prev === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = prev; }
+test('opencode: a dry run plans writes and creates nothing', async () => {
+  const dir = path.join(tmpDir(), 'cfg');
+  const a = adapter('opencode', { dir, dry: true });
+  await a.install();
+  assert.equal(fs.existsSync(dir), false);
+  assert.ok(a.io.plan.some(p => p.op === 'write'));
 });
 
 test('hasJsoncComments: true only for commented JSONC; install keeps the commented original', async () => {

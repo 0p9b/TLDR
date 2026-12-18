@@ -16,8 +16,11 @@ const SENTINEL = 'Respond terse like smart TLDR';
 const BEGIN = '<!-- tldr-begin -->';
 const END = '<!-- tldr-end -->';
 
+const rulesetBody = (repoRoot) =>
+  fs.readFileSync(path.join(repoRoot, 'src', 'rules', 'tldr-activate.md'), 'utf8').trimEnd() + '\n';
+
 function writeFencedRuleset(agentsMd, repoRoot, { io, force, note }) {
-  const ruleBody = fs.readFileSync(path.join(repoRoot, 'src', 'rules', 'tldr-activate.md'), 'utf8').trimEnd() + '\n';
+  const ruleBody = rulesetBody(repoRoot);
   // blockCore has NO trailing newline: the newline after the END marker belongs
   // to the surrounding file so an in-place replace can be byte-idempotent.
   const fencedBlock = `${BEGIN}\n${ruleBody}${END}\n`;
@@ -73,30 +76,33 @@ function stripFencedFile(filePath, beginMark, endMark, { io, note }) {
   if (!fs.existsSync(filePath)) return false;
   const { text, removed } = stripFencedBlocks(fs.readFileSync(filePath, 'utf8'), beginMark, endMark);
   if (!removed) return false;
-  let next = text.trimEnd();
-  next = next ? next + '\n' : '';
-  if (next === '') io.unlink(filePath);
-  else io.atomicWrite(filePath, next, 0o644);
-  note(next === '' ? `  removed ${filePath}` : `  stripped TLDR block from ${filePath}`);
+  if (!text.trim()) {
+    if (!io.unlink(filePath)) return false;
+    note(`  removed ${filePath}`);
+    return true;
+  }
+  io.atomicWrite(filePath, text, 0o644);
+  note(`  stripped TLDR block from ${filePath}`);
   return true;
 }
 
-// Remove the fenced TLDR block(s) from an AGENTS.md-style file, preserving user
-// content above and below. Deletes the file if nothing else survives. Falls
-// back to legacy unfenced-sentinel handling. Returns true if it touched a file.
+// The same for the ruleset fence. A legacy block has no end marker, so it can't
+// be cut out safely: say so and leave the file.
 function stripFencedRuleset(agentsMd, ctx) {
   if (stripFencedFile(agentsMd, BEGIN, END, ctx)) return true;
-  // No well-formed fenced block — check the legacy unfenced sentinel.
-  if (!fs.existsSync(agentsMd)) return false;
-  const body = fs.readFileSync(agentsMd, 'utf8');
-  if (!body.includes(SENTINEL)) return false;
-  if (body.trim() === '') {
-    ctx.io.unlink(agentsMd);
-    ctx.note(`  removed ${agentsMd}`);
-  } else {
-    ctx.note(`  left ${agentsMd} in place (legacy mixed content — strip TLDR block manually)`);
-  }
+  if (!fs.existsSync(agentsMd) || !fs.readFileSync(agentsMd, 'utf8').includes(SENTINEL)) return false;
+  ctx.note(`  left ${agentsMd} in place (legacy mixed content — strip TLDR block manually)`);
   return true;
 }
 
-module.exports = { writeFencedRuleset, stripFencedFile, stripFencedRuleset, BEGIN, END, SENTINEL };
+// 'installed' | 'stale' | 'absent' for the block `body` should be in `file`.
+function fencedState(file, begin, end, body) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return 'absent'; }
+  if (!findFencedBlocks(text, begin, end).length) return 'absent';
+  return upsertFencedBlock(text, begin, end, body) === text ? 'installed' : 'stale';
+}
+
+const rulesetState = (agentsMd, repoRoot) => fencedState(agentsMd, BEGIN, END, rulesetBody(repoRoot));
+
+module.exports = { writeFencedRuleset, stripFencedFile, stripFencedRuleset, fencedState, rulesetState, BEGIN, END, SENTINEL };

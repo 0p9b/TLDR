@@ -34,7 +34,8 @@ test('commands/tldr.md has YAML frontmatter with a non-empty description', () =>
 test('commands/tldr.toml declares a description and prompt for Gemini', () => {
   const body = fs.readFileSync(path.join(COMMANDS_DIR, 'tldr.toml'), 'utf8');
   assert.match(body, /^\s*description\s*=\s*"[^"\n]+"/m);
-  assert.match(body, /^\s*prompt\s*=\s*"[^"\n]+"/m);
+  assert.match(body, /^prompt = '''\n[^']*\{\{args\}\}/m);
+  assert.equal(body.split("'''").length, 3, 'the prompt must not contain the closing quotes');
 });
 
 test('command .md body uses $ARGUMENTS, never the TOML {{args}} placeholder', () => {

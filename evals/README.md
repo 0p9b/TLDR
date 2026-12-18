@@ -1,102 +1,113 @@
 # Evals
 
-A three-arm harness that measures the token compression of this repo's
-skills by running the same prompts through Claude Code and comparing the
-generated output token counts.
+`eval.py` measures what a ruleset does to reply length, thinking, input, cost
+and correctness. It runs the same Claude Code the rules target and uses only
+the Python standard library.
 
-**No snapshot is committed to this repository.** The harness reports only
-on data you generate yourself with `llm_run.py` (see "Provenance" below).
-Until you run it, this directory makes no claims about TLDR's compression
-numbers — for the honest cost/benefit picture, see
-[`docs/HONEST-NUMBERS.md`](../docs/HONEST-NUMBERS.md).
+```bash
+python3 evals/eval.py run --max-usd 2            # calls models, spends money
+python3 evals/eval.py run --max-usd 2 --dry-run  # prints the estimate and stops
+python3 evals/eval.py report                     # no model calls
+python3 evals/eval.py report --failures          # also prints every reply scored wrong
+python3 tests/test_eval.py                       # tests the harness, no model calls
+```
 
-## The three arms
+`run` needs a logged-in `claude` CLI. `--max-usd` is required. The runner stops
+starting calls at the limit, so calls already in flight can go slightly over it.
+Run the same command again to continue; finished calls are not repeated.
 
-| Arm | System prompt |
-|-----|--------------|
-| `__baseline__` | none |
-| `__terse__` | `Answer concisely.` |
-| `<skill>` | `Answer concisely.\n\n{SKILL.md}` |
+## How a run works
 
-The honest delta for any skill is **`<skill>` vs `__terse__`** — i.e.
-how much the skill itself adds on top of a plain "be terse" instruction.
-Comparing a skill to the no-system-prompt baseline conflates the skill
-with the generic terseness ask, which inflates the numbers.
+1. Every call runs in an empty folder with no user settings, tools or MCP
+   servers. The only difference between arms is the text added to the system
+   prompt.
+2. A check runs first. If the model already knows the TLDR rules without being
+   given them, the run stops.
+3. Each prompt in [`prompts.json`](prompts.json) lists the facts a correct
+   answer needs, or a script check (a pattern, a JSON value, or strings a regex
+   must and must not match).
+4. Facts are graded by a judge model. It sees the question, the required facts
+   and the reply, never the name of the arm.
+5. `report` compares each arm with "Answer concisely." on the prompts both arms
+   answered. The range is a 95% bootstrap interval over prompts. A difference
+   whose range includes zero is marked "unclear".
 
-## Why this design
+## Arms
 
-- **Real LLM output**, not hand-written examples (no circularity).
-- **Same Claude Code** the skills target — no separate API key.
-- **Control arm** isolates the skill's contribution from the generic
-  "be terse" effect.
-- **Metadata embedded in every snapshot** (model, CLI version, timestamp)
-  so any number you quote is auditable.
+| Arm | Added system prompt |
+|---|---|
+| `none` | nothing |
+| `concise` | `Answer concisely.` This is the comparison that counts: beating no prompt at all only shows that asking for short replies works. |
+| `rules`, `rules:lite`, `rules:ultra`, ... | what the hooks inject at that level |
+| `prompt` | `TLDR.md` |
+| `block` | the fenced block written to rules files such as `AGENTS.md` |
+| `name=file.txt` | any text you want to try |
+
+The built-in texts come from `src/hooks/tldr-ruleset.js`, the same code the
+hooks use, so the eval cannot drift from what ships.
+
+## Changing the wording
+
+Edit `src/hooks/tldr-ruleset.js`, then compare the new text with the old one
+before shipping it. A new text ships only when:
+
+1. it is not less correct than "Answer concisely." beyond the noise, and no
+   safety prompt loses its warning;
+2. its total output, thinking included, is no higher than "Answer concisely."
+   on any tested model;
+3. on Sonnet 5.5 it is at least as short as the text it replaces.
+
+Run `node scripts/build-rules.js` afterwards to regenerate the shipped copies.
+
+## Results, 2026-12-18
+
+Text: the `full` level in this repository. 32 prompts, Claude Code 2.1.352,
+judge Haiku 5.5. Three repeats on Haiku 5.5, one on the other models.
+
+| Model | TLDR rules | "Answer concisely." | Change | Correct (rules / concise) | Safety prompts (rules / concise) | Calls (rules / concise) |
+|---|---:|---:|---|---|---|---|
+| Haiku 5.5 | 131 | 553 | −76% (−90 to −53) | 97% / 94% | 12 of 12 / 9 of 12 | 96 / 96 |
+| Sonnet 5.5 | 138 | 363 | −62% (−71 to −50) | 100% / 100% | 4 of 4 / 4 of 4 | 32 / 32 |
+| Opus 5.5 (partial) | 148 | 448 | −67% (−82 to −43) | 100% / 100% | 3 of 3 / 2 of 2 | 21 / 25 |
+| Haiku 4.5 | 304 | 403 | −25% (−33 to −16) | 94% / 89% | 3 of 4 / 3 of 6 | 32 / 52 |
+
+The middle columns are mean output tokens per prompt, thinking included.
+
+- **One reply inflates the Haiku 5.5 figure.** A single "Answer concisely."
+  reply ran to 13,012 tokens. Without that prompt the change is −69%.
+- **Opus 5.5 stopped at the spend limit.** Its change covers the 17 prompts
+  both arms answered, and its correctness figures cover different prompts.
+- **Known misses.** On Haiku 5.5, two of three replies to one question left its
+  false premise uncorrected, and one other reply made a false claim. On Haiku
+  4.5 one reply made a false claim and one refused to write a destructive
+  script.
+- **Other levels were only sampled.** 7 to 14 calls each on Haiku 5.5, with the
+  wording just before the current one, so no figure is claimed for them.
+
+## Limits
+
+- Single-turn questions with no tools. Nothing here measures a coding session.
+- Claude models only.
+- One repeat on three of the four models.
+- The judge is a small model. 23 verdicts were read by hand. The early
+  disagreements were all verdicts too strict on the safety prompts, so those
+  facts were reworded and the replies scored again.
+- The prompts were also used while tuning the wording, so expect somewhat
+  smaller gains on other questions.
 
 ## Provenance
 
-The harness code (`llm_run.py`, `measure.py`, `plot.py`) is derived from
-the [caveman](https://github.com/JuliusBrussee/caveman) eval harness (MIT);
-see [`docs/legal/ATTRIBUTION.md`](../docs/legal/ATTRIBUTION.md). An earlier
-revision of this repository committed caveman's own 2026-04-08 snapshot
-with arm names relabeled as if it were a TLDR run. It was not, and it has
-been removed as a data-integrity fix: it was the upstream caveman
-project's 2026-04-08 run with arm names relabeled and two outputs
-hand-edited to say "TLDR" instead of "caveman", so it measured caveman's
-skills, not TLDR's. Never commit a snapshot that was not generated by
-this harness against this repository's skills; if you commit one, the
-embedded metadata (model, CLI version, timestamp) must describe your run.
+The first harness here (`llm_run.py`, `measure.py`) was derived from the
+[caveman](https://github.com/JuliusBrussee/caveman) eval harness (MIT);
+`eval.py` replaces it and keeps its idea of a "be terse" control arm. See
+[`docs/legal/ATTRIBUTION.md`](../docs/legal/ATTRIBUTION.md).
 
-## Files
+An earlier revision of this repository committed caveman's own 2026-04-08
+snapshot with arm names relabeled, and two outputs hand-edited, as if it were a
+TLDR run. It measured caveman's skills, not TLDR's, and was removed as a
+data-integrity fix. Never commit a result that this harness did not generate
+from this repository's text, and say which model, CLI version and date it came
+from.
 
-- `prompts/en.txt` — fixed list of dev questions, one per line.
-- `llm_run.py` — runs `claude -p --system-prompt …` per (prompt, arm),
-  captures real LLM output, writes `snapshots/results.json` along with
-  metadata (model, CLI version, generation timestamp).
-- `measure.py` — reads the snapshot, counts tokens with tiktoken
-  `o200k_base`, prints a markdown table with median / mean / min / max /
-  stdev across prompts. Prints a notice and exits if no snapshot exists.
-- `snapshots/` — local output directory. Nothing is committed here.
-
-## Generate a snapshot (requires `claude` CLI logged in)
-
-```bash
-uv run python evals/llm_run.py
-```
-
-This calls Claude once per prompt × (N skills + 2 control arms). Use
-a small model to keep it cheap:
-
-```bash
-TLDR_EVAL_MODEL=claude-haiku-4-5 uv run python evals/llm_run.py
-```
-
-## Read the snapshot (no LLM, no API key)
-
-```bash
-uv run --with tiktoken python evals/measure.py
-```
-
-## Adding a prompt
-
-Append a line to `prompts/en.txt`, then regenerate the snapshot.
-
-## Adding a skill
-
-Drop a `skills/<name>/SKILL.md`, then regenerate the snapshot. `llm_run.py`
-picks up every skill directory automatically.
-
-## What this does NOT measure
-
-- **Fidelity** — does the compressed answer preserve the technical
-  claims? A skill that replies `k` to everything would score −99% and
-  "win". A future v2 could add a judge-model rubric.
-- **Latency or cost** — out of scope. Note that skills add input tokens
-  on every call, so output savings are not the full economic picture.
-- **Cross-model behavior** — only the model used to generate the
-  snapshot is measured.
-- **Exact Claude tokens** — `tiktoken o200k_base` is OpenAI's BPE and is
-  only an approximation of Claude's tokenizer. Ratios between arms are
-  meaningful; absolute numbers are approximate.
-- **Statistical significance** — single run per (prompt, arm) at default
-  temperature. The min/max/stdev columns let you eyeball whether a
-  number is solid or noisy, but this is not a powered experiment.
+Raw replies stay in `evals/runs/`, which git ignores. `prompts/en.txt` is the
+first harness's prompt list and is no longer read.

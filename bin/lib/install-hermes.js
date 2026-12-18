@@ -4,9 +4,10 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { SKILL_DIRS: HERMES_SKILL_DIRS } = require('./manifest');
-
-const REPO = '0p9b/TLDR';
+const { findFencedBlocks, upsertFencedBlock } = require('./fenced');
+const { filesUnder, ownedState, putOwned, removeDir, removeRetired } = require('./owned-files');
+const { fencedState, stripFencedFile } = require('./rules-file');
+const { RETIRED_SKILL_DIRS, SKILL_DIRS } = require('./manifest');
 
 // Hermes reads its live instructions from <HERMES_HOME>/SOUL.md (default
 // ~/.hermes/SOUL.md). We MERGE the TLDR ruleset (TLDR.md) into SOUL.md between
@@ -26,107 +27,62 @@ function hermesConfigDir() {
   return process.env.HERMES_HOME || path.join(os.homedir(), '.hermes');
 }
 
-function hermesSoulPath() {
-  return path.join(hermesConfigDir(), 'SOUL.md');
-}
-
-function hermesSkillsRoot() {
-  return path.join(hermesConfigDir(), 'skills', 'productivity');
-}
-
-function resolveHermesSkillSrc(repoRoot, skillDir) {
-  const primary = path.join(repoRoot, 'skills', skillDir);
-  return fs.existsSync(primary) ? primary : null;
-}
-
 // The managed block body is TLDR.md (repo root) — the same source install.sh
-// resolves as PROMPT_PATH. Returns null when there's no local clone on disk.
-function loadHermesRuleset(repoRoot) {
-  if (!repoRoot) return null;
-  try { return fs.readFileSync(path.join(repoRoot, 'TLDR.md'), 'utf8'); }
-  catch (_) { return null; }
-}
+// resolves as PROMPT_PATH.
+const loadHermesRuleset = (repoRoot) => fs.readFileSync(path.join(repoRoot, 'TLDR.md'), 'utf8');
 
-// Compute the next SOUL.md contents for an install. Mirrors the merge algorithm
-// in install.sh's `install_hermes` python block, but always wraps the ruleset
-// in the managed markers (install.sh writes raw on a fresh file) so our own
-// --uninstall can strip cleanly. Idempotency uses the same `promptBody in text`
-// short-circuit as install.sh, so it also recognizes install.sh's raw write.
+// Compute the next SOUL.md contents for an install. The shared fence engine
+// decides what is ours, so an unpaired marker never costs the user their text.
+// Idempotency uses the same `promptBody in text` short-circuit as install.sh,
+// so a ruleset that script wrote without markers is recognized too.
 function mergeHermesSoul(existing, promptText) {
   const promptBody = promptText.replace(/\n+$/, '');           // python rstrip("\n")
-  const managed = `${HERMES_MARK_BEGIN}\n${promptBody}\n${HERMES_MARK_END}`;
-
-  if (existing === null || existing.trim() === '') {
-    return { action: 'installed', text: managed + '\n' };
-  }
-  if (existing.includes(promptBody)) {
-    return { action: 'unchanged', text: null };
-  }
-  const begin = existing.indexOf(HERMES_MARK_BEGIN);
-  const end = existing.indexOf(HERMES_MARK_END);
-  if (begin !== -1 && end !== -1 && begin < end) {
-    const before = existing.slice(0, begin);
-    const after = existing.slice(end + HERMES_MARK_END.length);
-    let next = before.replace(/\s+$/, '') + '\n\n' + managed;   // before.rstrip()
-    if (after.trim()) next += '\n\n' + after.replace(/^\n+/, ''); // after.lstrip("\n")
-    else next += '\n';
-    return { action: 'updated', text: next };
-  }
-  return { action: 'merged', text: existing.replace(/\s+$/, '') + '\n\n' + managed + '\n' };
+  if (existing !== null && existing.includes(promptBody)) return { action: 'unchanged', text: null };
+  const action = existing === null || existing.trim() === '' ? 'installed'
+    : findFencedBlocks(existing, HERMES_MARK_BEGIN, HERMES_MARK_END).length ? 'updated' : 'merged';
+  return { action, text: upsertFencedBlock(existing, HERMES_MARK_BEGIN, HERMES_MARK_END, promptBody) };
 }
 
-function installHermes(ctx) {
-  const { say, note, warn, repoRoot, results, io } = ctx;
-  results.detected++;
-  say('→ Hermes Agent detected');
+const skillFiles = (ctx, dir) => SKILL_DIRS.flatMap(name =>
+  filesUnder(path.join(ctx.repoRoot, 'skills', name), path.join(dir, 'skills', 'productivity', name)));
 
-  const promptText = loadHermesRuleset(repoRoot);
-  if (!promptText) {
-    warn('  Hermes native install requires a local clone of the TLDR repo (TLDR.md missing).');
-    note('  Re-run from a clone: git clone https://github.com/' + REPO + ' && cd TLDR && node bin/install.js --only hermes');
-    results.failed.push(['hermes', 'native install requires local repo clone']);
-    process.stdout.write('\n');
-    return;
-  }
+const retiredSkills = (dir) => RETIRED_SKILL_DIRS.map(name => path.join(dir, 'skills', 'productivity', name));
 
-  const soul = hermesSoulPath();
-  const skillsRoot = hermesSkillsRoot();
+const hermes = {
+  needsClone: true,
+  dirs: () => [hermesConfigDir()],
 
-  try {
+  install(ctx, prov, dir) {
+    const { note, io } = ctx;
+    const soul = path.join(dir, 'SOUL.md');
     const existing = fs.existsSync(soul) ? fs.readFileSync(soul, 'utf8') : null;
-    const r = mergeHermesSoul(existing, promptText);
+    const r = mergeHermesSoul(existing, loadHermesRuleset(ctx.repoRoot));
     if (r.action === 'unchanged') {
       note(`  ${soul} already contains the current TLDR ruleset`);
     } else {
-      // atomicWrite (temp + rename) replaces a planted symlink with a real file
-      // instead of following it and writing THROUGH to an out-of-tree target.
+      // Temp file + rename: a planted symlink is replaced, never written through.
       io.atomicWrite(soul, r.text, 0o644);
       io.report(`  ${r.action}: ${soul}`);
     }
+    putOwned(ctx, skillFiles(ctx, dir));
+    removeRetired(ctx, retiredSkills(dir));
+    ctx.done(prov.id);
+  },
 
-    // Also copy the TLDR skill suite into ~/.hermes/skills/productivity/.
-    io.mkdirp(skillsRoot);
-    for (const skillDir of HERMES_SKILL_DIRS) {
-      const srcDir = resolveHermesSkillSrc(repoRoot, skillDir);
-      const destDir = path.join(skillsRoot, skillDir);
-      if (srcDir) {
-        if (fs.existsSync(destDir)) io.rm(destDir);
-        io.copyDir(srcDir, destDir);
-        io.report(`  copied ${skillDir} → ${destDir}`);
-      } else {
-        warn(`  skill dir not found: skills/${skillDir}`);
-      }
-    }
+  uninstall(ctx, prov, dir) {
+    const { io, ok } = ctx;
+    stripFencedFile(path.join(dir, 'SOUL.md'), HERMES_MARK_BEGIN, HERMES_MARK_END, ctx);
+    const removed = SKILL_DIRS.filter(name => removeDir(ctx, path.join(dir, 'skills', 'productivity', name)));
+    removeRetired(ctx, retiredSkills(dir));
+    if (removed.length && !io.dryRun) ok('  pruned TLDR skills from Hermes');
+    // Where an older installer put them.
+    if (removeDir(ctx, path.join(dir, 'skills', 'tldr')) && !io.dryRun) ok('  pruned legacy TLDR skill dir from Hermes');
+  },
 
-    results.installed.push('hermes');
-  } catch (e) {
-    warn('  hermes install failed: ' + (e && e.message || e));
-    results.failed.push(['hermes', (e && e.message) || 'unknown error']);
-  }
-  process.stdout.write('\n');
-}
-
-module.exports = {
-  installHermes, mergeHermesSoul, hermesConfigDir, hermesSoulPath, hermesSkillsRoot,
-  HERMES_MARK_BEGIN, HERMES_MARK_END,
+  status: (ctx, prov, dir) => [
+    ['rules', fencedState(path.join(dir, 'SOUL.md'), HERMES_MARK_BEGIN, HERMES_MARK_END, loadHermesRuleset(ctx.repoRoot))],
+    ['skill', ownedState(ctx.entry, skillFiles(ctx, dir))],
+  ],
 };
+
+module.exports = { hermes, mergeHermesSoul, hermesConfigDir, HERMES_MARK_BEGIN, HERMES_MARK_END };

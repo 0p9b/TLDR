@@ -9,6 +9,7 @@ const path = require('path');
 const assert = require('assert');
 const { run } = require('../src/hooks/tldr-activate');
 const { readFlag } = require('../src/hooks/tldr-config');
+const { HOOK_FILES } = require('../bin/lib/manifest');
 
 let passed = 0;
 let failed = 0;
@@ -106,22 +107,17 @@ test('default mode off removes a stale flag and emits an empty cursor envelope',
   assert.strictEqual(out, JSON.stringify({ additional_context: '' }));
 });
 
-test('missing SKILL.md falls back to the embedded ruleset and never throws', (dir) => {
-  // Copy the hook stack to a dir with no skills/ above it so every SKILL.md
-  // candidate misses (<root>/hooks/tldr/ layout, as used by native installs).
+test('the copied hook folder works with no skill files anywhere near it', (dir) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-activate-noskill-'));
   try {
     const hookDir = path.join(root, 'hooks', 'tldr');
     fs.mkdirSync(hookDir, { recursive: true });
-    for (const f of ['tldr-activate.js', 'tldr-config.js', 'tldr-instructions.js']) {
+    for (const f of HOOK_FILES) {
       fs.copyFileSync(path.join(__dirname, '..', 'src', 'hooks', f), path.join(hookDir, f));
     }
-    const { run: runNoSkill } = require(path.join(hookDir, 'tldr-activate.js'));
-    const out = withDefaultMode('full', () =>
-      runNoSkill({ argv: argvFor(dir), env: {} }));
-    assert.match(out, /^TLDR MODE ACTIVE — level: full/);
-    assert.match(out, /Respond in TLDR style/, 'embedded fallback ruleset expected');
-    assert.strictEqual(readFlag(flagIn(dir)), 'full');
+    const copied = require(path.join(hookDir, 'tldr-activate.js'));
+    const opts = { argv: argvFor(dir), env: {} };
+    assert.strictEqual(withDefaultMode('full', () => copied.run(opts)), withDefaultMode('full', () => run(opts)));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

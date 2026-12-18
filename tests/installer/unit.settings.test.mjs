@@ -50,37 +50,6 @@ test('stripJsonComments preserves ,} / ,] inside string VALUES (no data corrupti
   assert.deepEqual(parsed.arr, [1, 2]);        // structural trailing comma removed
 });
 
-test('readSettings handles plain JSON', () => {
-  const p = tmpFile('s.json', '{"theme":"dark"}');
-  assert.deepEqual(SETTINGS.readSettings(p), { theme: 'dark' });
-});
-
-test('readSettings handles JSONC (comments + trailing commas)', () => {
-  const p = tmpFile('s.json', `// my settings
-{
-  "theme": "dark", /* mode */
-  "hooks": {},
-}`);
-  assert.deepEqual(SETTINGS.readSettings(p), { theme: 'dark', hooks: {} });
-});
-
-test('readSettings returns {} for missing file', () => {
-  assert.deepEqual(SETTINGS.readSettings('/nonexistent/path/xyz.json'), {});
-});
-
-test('readSettings returns null for unrecoverable garbage', () => {
-  const p = tmpFile('s.json', 'this is not json at all {{{');
-  assert.equal(SETTINGS.readSettings(p), null);
-});
-
-test('writeSettings round-trips with newline', () => {
-  const p = tmpFile('s.json', '');
-  SETTINGS.writeSettings(p, { a: 1 });
-  const raw = fs.readFileSync(p, 'utf8');
-  assert.equal(raw.endsWith('\n'), true);
-  assert.deepEqual(JSON.parse(raw), { a: 1 });
-});
-
 test('validateHookFields drops malformed command hook (missing command)', () => {
   const s = {
     hooks: {
@@ -151,33 +120,6 @@ test('removeTldrHooks strips by marker and cleans empties', () => {
   assert.equal(s.hooks.UserPromptSubmit, undefined);
 });
 
-test('rewriteLegacyManagedHookCommands rewrites bare-node managed scripts', () => {
-  const s = {
-    hooks: {
-      SessionStart: [{ hooks: [
-        { type: 'command', command: 'node /abs/hooks/tldr-activate.js' },
-        { type: 'command', command: 'node /abs/hooks/some-user-hook.js' },
-      ] }],
-    },
-  };
-  const n = SETTINGS.rewriteLegacyManagedHookCommands(s, '/usr/local/bin/node');
-  assert.equal(n, 1);
-  assert.match(s.hooks.SessionStart[0].hooks[0].command, /"\/usr\/local\/bin\/node" "\/abs\/hooks\/tldr-activate\.js"/);
-  assert.equal(s.hooks.SessionStart[0].hooks[1].command, 'node /abs/hooks/some-user-hook.js');
-});
-
-test('rewriteLegacyManagedHookCommands ignores already-absolute node commands', () => {
-  const s = {
-    hooks: {
-      SessionStart: [{ hooks: [
-        { type: 'command', command: '"/usr/local/bin/node" "/abs/hooks/tldr-activate.js"' },
-      ] }],
-    },
-  };
-  const n = SETTINGS.rewriteLegacyManagedHookCommands(s, '/somewhere/else/node');
-  assert.equal(n, 0);
-});
-
 test('FIX4: addCommandHook returns false (no throw) on a non-plain-object root', () => {
   for (const bad of ['just a string', 42, [1, 2, 3], null]) {
     let out;
@@ -201,31 +143,7 @@ test('FIX4: validateHookFields tolerates array / primitive roots without throwin
   }
 });
 
-test('FIX4: rewriteLegacyManagedHookCommands tolerates a non-array hooks[event]', () => {
-  const s = { hooks: { SessionStart: 'not-an-array' } };  // pre-fix: for..of threw
-  let n;
-  assert.doesNotThrow(() => { n = SETTINGS.rewriteLegacyManagedHookCommands(s, '/usr/bin/node'); });
-  assert.equal(n, 0);
-});
-
-test('FIX4: rewriteLegacyManagedHookCommands returns 0 on non-object roots', () => {
-  for (const bad of ['str', 9, [1], null]) {
-    assert.doesNotThrow(() => SETTINGS.rewriteLegacyManagedHookCommands(bad, '/usr/bin/node'));
-    assert.equal(SETTINGS.rewriteLegacyManagedHookCommands(bad, '/usr/bin/node'), 0);
-  }
-});
-
 // ── FIX5: a leading UTF-8 BOM must not make valid JSON "unparseable" ─────────
-test('FIX5: readSettings parses a BOM-prefixed valid settings.json', () => {
-  const p = tmpFile('s.json', '﻿{"theme":"dark","hooks":{}}');
-  assert.deepEqual(SETTINGS.readSettings(p), { theme: 'dark', hooks: {} });
-});
-
-test('FIX5: readSettings parses a BOM-prefixed JSONC settings.json', () => {
-  const p = tmpFile('s.json', '﻿{ "theme": "dark", /* c */ }');
-  assert.deepEqual(SETTINGS.readSettings(p), { theme: 'dark' });
-});
-
 test('FIX5: stripJsonComments strips a leading BOM', () => {
   const out = SETTINGS.stripJsonComments('﻿{"a":1}');
   assert.doesNotThrow(() => JSON.parse(out));

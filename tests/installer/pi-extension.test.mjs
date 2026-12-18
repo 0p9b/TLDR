@@ -48,8 +48,9 @@ test('/tldr <level> switches the injected intensity', async () => {
   const reg = load(ext);
   await reg.cmds.tldr.handler('ultra', { ui: { notify() {} } });
   const out = await reg.on.before_agent_start({ systemPrompt: '' });
-  assert.match(out.systemPrompt, /\*\*ultra\*\*/, 'ultra row kept');
-  assert.ok(!/\|\s*\*\*lite\*\*\s*\|/.test(out.systemPrompt), 'other levels filtered out');
+  assert.match(out.systemPrompt, /^TLDR MODE ACTIVE — level: ultra/);
+  assert.match(out.systemPrompt, /bare fragments/, "ultra's own rules");
+  assert.doesNotMatch(out.systemPrompt, /normal grammar/, "no other level's rules");
 });
 
 test('an unknown mode is rejected and leaves the active mode alone', async () => {

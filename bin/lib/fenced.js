@@ -52,7 +52,14 @@ function stripFencedBlocks(body, beginMark, endMark) {
   const segments = [];
   let cursor = 0;
   for (const b of blocks) { segments.push(body.slice(cursor, b.begin)); cursor = b.end; }
-  segments.push(body.slice(cursor));
+  const after = body.slice(cursor);
+  // A block at the end of the file is how upsertFencedBlock leaves it: take back
+  // exactly the newline it put in front, so the user's own ending survives.
+  if (!after.trim()) {
+    segments[segments.length - 1] = segments[segments.length - 1].replace(/\n$/, '');
+    return { text: collapseSeams(segments), removed: true };
+  }
+  segments.push(after);
   return { text: collapseSeams(segments), removed: true };
 }
 
@@ -72,8 +79,7 @@ function upsertFencedBlock(existing, begin, end, body) {
   if (existing == null || existing.trim() === '') return fencedBlock;
   const blocks = findFencedBlocks(existing, begin, end);
   if (blocks.length === 0) {
-    const sep = existing.endsWith('\n\n') ? '' : (existing.endsWith('\n') ? '\n' : '\n\n');
-    return existing + sep + fencedBlock;
+    return existing + '\n' + fencedBlock; // always one newline, so stripping can undo it
   }
   const last = blocks[blocks.length - 1];
   const segments = [existing.slice(0, blocks[0].begin)];

@@ -116,16 +116,24 @@ function buildZcodeStyle(existing, activateCmd) {
 // so the schema knowledge (and which prune pairs with which build) lives here.
 //   build(existing, {activate, tracker}) -> merged config
 //   prune(cfg)                           -> cfg with our entries removed (mutates)
+//   tidy(cfg)                            -> drops boilerplate that means nothing by itself
 //   format                               -> --format= value for tldr-activate.js
 //                                          (absent for raw-stdout Claude style)
 function pruneEvents(cfg, prune) {
-  if (!cfg.hooks || typeof cfg.hooks !== 'object') return cfg;
+  if (!isObj(cfg.hooks)) return cfg;
   for (const ev of Object.keys(cfg.hooks)) {
+    if (!holdsOurs(cfg.hooks[ev])) continue; // not ours to tidy up
     const kept = prune(cfg.hooks[ev]);
     if (kept.length) cfg.hooks[ev] = kept;
     else delete cfg.hooks[ev];
   }
   return cfg;
+}
+
+// True when any handler anywhere in `v` runs one of our scripts.
+function holdsOurs(v) {
+  if (!v || typeof v !== 'object') return false;
+  return isOurs(v.command) || Object.values(v).some(holdsOurs);
 }
 
 const STYLES = {
@@ -137,6 +145,8 @@ const STYLES = {
     format: 'cursor',
     build: (existing, c) => buildCursorStyle(existing, c.activate),
     prune: (cfg) => pruneEvents(cfg, pruneFlat),
+    // We add `version: 1` because Cursor wants it; it is not a setting.
+    tidy: (cfg) => { if (cfg.version === 1) delete cfg.version; },
   },
   zcode: {
     format: 'cursor',
@@ -180,6 +190,7 @@ const STYLES = {
 
 module.exports = {
   STYLES,
+  holdsOurs,
   isOurs,
   pruneGrouped,
   pruneFlat,

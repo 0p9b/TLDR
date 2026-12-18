@@ -1,16 +1,17 @@
 'use strict';
-// opencode native install: plugin, commands, skills, the
-// fenced AGENTS.md ruleset and the opencode.json plugin entry. Every mutation
-// goes through the injected `ctx.io` (see io.js).
+// opencode: the plugin, the /tldr command, the skill, the fenced ruleset in
+// AGENTS.md and the plugin entry in opencode.json(c).
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const SETTINGS = require('./settings');
+const { clearState } = require('./install-claude');
+const { editConfig, pruneConfig, readConfig } = require('./json-config');
+const { filesUnder, ownedState, putOwned, removeDir, removeRetired } = require('./owned-files');
 const RULES = require('./rules-file');
-const { patchJsonc } = require('./jsonc-patch');
-const { SKILL_DIRS, OPENCODE_COMMAND_FILES, OPENCODE_PLUGIN_REL } = require('./manifest');
-
-const REPO = '0p9b/TLDR';
+const {
+  OPENCODE_COMMAND_FILES, OPENCODE_PLUGIN_REL, RETIRED_OPENCODE_FILES, RETIRED_SKILL_DIRS, SESSION_MODULES, SKILL_DIRS,
+} = require('./manifest');
 
 function opencodeConfigDir() {
   if (process.env.XDG_CONFIG_HOME) return path.join(process.env.XDG_CONFIG_HOME, 'opencode');
@@ -18,120 +19,84 @@ function opencodeConfigDir() {
   return path.join(os.homedir(), '.config', 'opencode');
 }
 
-function installOpencode(ctx) {
-  const { say, note, warn, opts, repoRoot, results, io } = ctx;
-  results.detected++;
-  say('→ opencode detected');
-
-  if (!repoRoot) {
-    warn('  opencode native install requires a local clone of the TLDR repo.');
-    note('  Re-run from a clone: git clone https://github.com/' + REPO + ' && cd TLDR && node bin/install.js --only opencode');
-    results.failed.push(['opencode', 'native install requires local repo clone']);
-    process.stdout.write('\n');
-    return;
-  }
-
-  const dir = opencodeConfigDir();
-  const pluginDir   = path.join(dir, 'plugins', 'tldr');
-  const commandsDir = path.join(dir, 'commands');
-  const skillsDir   = path.join(dir, 'skills');
-  // opencode reads EITHER opencode.json OR opencode.jsonc. Patch whichever the
-  // user already has so we never create a second, competing config file that
-  // shadows theirs. Prefer an existing .jsonc; otherwise use/create .json.
-  const opencodeJsonc  = path.join(dir, 'opencode.jsonc');
-  const opencodeJsonP  = path.join(dir, 'opencode.json');
-  const opencodeJson = (fs.existsSync(opencodeJsonc) && !fs.existsSync(opencodeJsonP))
-    ? opencodeJsonc : opencodeJsonP;
-  const agentsMd     = path.join(dir, 'AGENTS.md');
-
-  try {
-    // 1. Plugin dir — copy plugin.js, package.json, tldr-config.js (sibling).
-    //    Same `--force` semantic as commands/agents/skills below: re-runs leave
-    //    user edits to plugin.js alone unless --force is passed.
-    io.mkdirp(pluginDir);
-    const pluginSrc = path.join(repoRoot, 'src', 'plugins', 'tldr-opencode');
-    const pluginPayload = [
-      [path.join(pluginSrc, 'plugin.js'),    path.join(pluginDir, 'plugin.js')],
-      [path.join(pluginSrc, 'package.json'), path.join(pluginDir, 'package.json')],
-      // Renamed to .cjs because the plugin dir is "type": "module" — a bare .js
-      // sibling would be loaded as ESM and break the plugin's require() bridge.
-      [path.join(repoRoot, 'src', 'hooks', 'tldr-config.js'),
-       path.join(pluginDir, 'tldr-config.cjs')],
-    ];
-    for (const [src, dest] of pluginPayload) {
-      if (fs.existsSync(dest) && !opts.force) {
-        note(`  skipped ${dest} (exists; --force to overwrite)`);
-        continue;
-      }
-      io.copyFile(src, dest);
-    }
-    io.report(`  installed: ${pluginDir}`);
-
-    // 2. Commands.
-    io.mkdirp(commandsDir);
-    const cmdSrcDir = path.join(pluginSrc, 'commands');
-    for (const f of OPENCODE_COMMAND_FILES) {
-      const src = path.join(cmdSrcDir, f);
-      const dest = path.join(commandsDir, f);
-      if (fs.existsSync(dest) && !opts.force) { note(`  skipped ${dest} (exists; --force to overwrite)`); continue; }
-      io.copyFile(src, dest);
-      io.report(`  installed: ${dest}`);
-    }
-
-    // 4. Skills — opencode auto-discovers SKILL.md from ~/.config/opencode/skills/.
-    io.mkdirp(skillsDir);
-    const skillSrcDir = path.join(repoRoot, 'skills');
-    for (const name of SKILL_DIRS) {
-      const src = path.join(skillSrcDir, name);
-      const dest = path.join(skillsDir, name);
-      if (!fs.existsSync(src)) continue;
-      if (fs.existsSync(dest) && !opts.force) { note(`  skipped ${dest}/ (exists; --force to overwrite)`); continue; }
-      io.copyDir(src, dest);
-      io.report(`  installed: ${dest}/`);
-    }
-
-    // 5. AGENTS.md — Tier-3 always-on ruleset (fenced so --uninstall can strip
-    //    it cleanly even amid user content above/below). Shared writer.
-    RULES.writeFencedRuleset(agentsMd, repoRoot, { io: ctx.io, force: opts.force, note });
-
-    // 6. opencode.json — add plugin entry.
-    let cfg = SETTINGS.readSettings(opencodeJson);
-    if (cfg === null) {
-      warn(`  ${opencodeJson} unparseable; will not touch it. Edit manually then re-run.`);
-      results.failed.push(['opencode', 'opencode.json unparseable']);
-      process.stdout.write('\n');
-      return;
-    }
-    // Preserve the original on first install only — repeat installs would
-    // otherwise overwrite the only known-good copy with an already-merged file.
-    const opencodeBak = opencodeJson + '.bak';
-    if (fs.existsSync(opencodeJson) && !fs.existsSync(opencodeBak)) {
-      io.copyFileExcl(opencodeJson, opencodeBak);
-    }
-    const before = JSON.parse(JSON.stringify(cfg));
-    if (!Array.isArray(cfg.plugin)) cfg.plugin = [];
-    if (!cfg.plugin.includes(OPENCODE_PLUGIN_REL)) {
-      cfg.plugin.push(OPENCODE_PLUGIN_REL);
-    }
-    // A commented file keeps its comments: patch only the top-level keys that
-    // changed. patchJsonc returns null when it cannot prove the patch safe; the
-    // plain JSON rewrite (which drops comments) is the fallback.
-    const changed = Object.keys({ ...before, ...cfg })
-      .filter(k => JSON.stringify(before[k]) !== JSON.stringify(cfg[k]));
-    let text = null;
-    if (SETTINGS.hasJsoncComments(opencodeJson)) {
-      text = patchJsonc(fs.readFileSync(opencodeJson, 'utf8'), cfg, changed);
-    }
-    if (text === null) text = JSON.stringify(cfg, null, 2) + '\n';
-    io.atomicWrite(opencodeJson, text, 0o600);
-    io.report(`  patched: ${opencodeJson}`);
-
-    results.installed.push('opencode');
-  } catch (e) {
-    warn('  opencode install failed: ' + (e && e.message || e));
-    results.failed.push(['opencode', (e && e.message) || 'unknown error']);
-  }
-  process.stdout.write('\n');
+function files(ctx, dir) {
+  const src = path.join(ctx.repoRoot, 'src', 'plugins', 'tldr-opencode');
+  const plugin = path.join(dir, 'plugins', 'tldr');
+  const read = (...p) => fs.readFileSync(path.join(...p));
+  return [
+    [path.join(plugin, 'plugin.js'), read(src, 'plugin.js')],
+    [path.join(plugin, 'package.json'), read(src, 'package.json')],
+    // .cjs because the plugin folder is "type": "module", where a plain .js
+    // would load as ESM and break the plugin's require().
+    ...SESSION_MODULES.map(f => [path.join(plugin, f.replace(/\.js$/, '.cjs')), read(ctx.repoRoot, 'src', 'hooks', f)]),
+    ...OPENCODE_COMMAND_FILES.map(f => [path.join(dir, 'commands', f), read(src, 'commands', f)]),
+    ...SKILL_DIRS.flatMap(n => filesUnder(path.join(ctx.repoRoot, 'skills', n), path.join(dir, 'skills', n))),
+  ];
 }
 
-module.exports = { installOpencode, opencodeConfigDir };
+const retired = (dir) => [...RETIRED_OPENCODE_FILES, ...RETIRED_SKILL_DIRS.map(n => `skills/${n}`)]
+  .map(f => path.join(dir, f));
+
+const configs = (dir) => ['opencode.json', 'opencode.jsonc'].map(f => path.join(dir, f));
+// opencode reads either name. Use the one the user has, so we never create a
+// second file that hides theirs.
+function configFile(dir) {
+  const [json, jsonc] = configs(dir);
+  return fs.existsSync(jsonc) && !fs.existsSync(json) ? jsonc : json;
+}
+const holds = (cfg) => Array.isArray(cfg.plugin) && cfg.plugin.includes(OPENCODE_PLUGIN_REL);
+
+const opencode = {
+  needsClone: true,
+  dirs: () => [opencodeConfigDir()],
+
+  install(ctx, prov, dir) {
+    const { io, note, opts, warn } = ctx;
+    putOwned(ctx, files(ctx, dir));
+    if (removeRetired(ctx, retired(dir))) io.rmdirIfEmpty(path.join(dir, 'agents'));
+    RULES.writeFencedRuleset(path.join(dir, 'AGENTS.md'), ctx.repoRoot, { io, force: opts.force, note });
+    const file = configFile(dir);
+    const result = editConfig(file, (cfg) => {
+      if (holds(cfg)) return;
+      cfg.plugin = [...(Array.isArray(cfg.plugin) ? cfg.plugin : []), OPENCODE_PLUGIN_REL];
+    }, { io, note, mode: 0o600 });
+    if (result === 'broken' || result === 'not-object') {
+      warn(`  ${file} unparseable; will not touch it. Edit manually then re-run.`);
+      throw new Error('opencode.json unparseable');
+    }
+    if (result === 'written') io.report(`  patched: ${file}`);
+    ctx.done(prov.id);
+  },
+
+  uninstall(ctx, prov, dir) {
+    const { io, note, ok, warn } = ctx;
+    for (const file of configs(dir)) {
+      const result = pruneConfig(file, {
+        holds,
+        prune: (cfg) => {
+          cfg.plugin = cfg.plugin.filter(p => p !== OPENCODE_PLUGIN_REL);
+          if (!cfg.plugin.length) delete cfg.plugin;
+        },
+      }, { io, note, mode: 0o600 });
+      if (result === 'broken') warn(`  ${file} could not be read; remove ${OPENCODE_PLUGIN_REL} from it yourself`);
+      else if (result !== 'absent' && result !== 'not-object' && !io.dryRun) ok(`  pruned TLDR entries from ${file}`);
+    }
+    removeDir(ctx, path.join(dir, 'plugins', 'tldr'));
+    for (const f of OPENCODE_COMMAND_FILES) {
+      const p = path.join(dir, 'commands', f);
+      if (fs.existsSync(p)) io.unlink(p);
+    }
+    for (const n of SKILL_DIRS) removeDir(ctx, path.join(dir, 'skills', n));
+    if (removeRetired(ctx, retired(dir))) io.rmdirIfEmpty(path.join(dir, 'agents'));
+    RULES.stripFencedRuleset(path.join(dir, 'AGENTS.md'), { io, note });
+    clearState(io, dir);
+  },
+
+  status: (ctx, prov, dir) => [
+    ['rules', RULES.rulesetState(path.join(dir, 'AGENTS.md'), ctx.repoRoot)],
+    ['files', ownedState(ctx.entry, files(ctx, dir))],
+    ['plugin entry', configs(dir).some(f => holds(readConfig(f).data)) ? 'installed' : 'absent'],
+  ],
+};
+
+module.exports = { opencode, opencodeConfigDir };

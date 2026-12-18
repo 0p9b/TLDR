@@ -14,7 +14,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const INSTALLER = path.resolve(HERE, '..', '..', 'bin', 'install.js');
 
 function run(...args) {
-  return spawnSync('node', [INSTALLER, ...args], { encoding: 'utf8' });
+  // No agent CLI on PATH, so every plan is the same on every machine.
+  return spawnSync(process.execPath, [INSTALLER, ...args], { encoding: 'utf8', env: { ...process.env, PATH: '/usr/bin:/bin' } });
 }
 
 test('--help prints usage and exits 0', () => {
@@ -99,12 +100,8 @@ test('--config-dir expands ~ to home directory', async () => {
   // If the literal `~` had survived, we'd see `~/cm-test-…/hooks` in the plan.
   // The fix expands it in parseArgs, so we expect the absolute home path.
   assert.doesNotMatch(r.stdout, /~\/cm-test-/);
-  // The plan only includes the hooks dir if claude is detected. Skip the
-  // positive assertion when claude isn't on PATH on the runner.
-  if (/Claude Code detected/.test(r.stdout)) {
-    const { homedir } = await import('node:os');
-    assert.match(r.stdout, new RegExp(homedir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/' + suffix));
-  }
+  const { homedir } = await import('node:os');
+  assert.ok(r.stdout.includes(path.join(homedir(), suffix)), r.stdout);
 });
 
 test('bare -- (POSIX end-of-options) is accepted and ignored', () => {
@@ -159,13 +156,12 @@ test('FIX7: --minimal then --with-hooks yields hooks ON', () => {
   assert.equal(hooksState('--minimal', '--with-hooks'), 'on');
 });
 
-test('--help discloses --config-dir scope', () => {
+test('--help says what --config-dir covers', () => {
   const r = run('--help');
   assert.equal(r.status, 0);
-  // Disclosure: --config-dir does NOT scope third-party CLI invocations.
   // Help text wraps mid-phrase, so collapse whitespace before matching.
   const collapsed = r.stdout.replace(/\s+/g, ' ');
-  assert.match(collapsed, /Does NOT scope/);
+  assert.match(collapsed, /Other agents use their own/);
   assert.match(collapsed, /XDG_CONFIG_HOME/);
   assert.match(collapsed, /OPENCLAW_WORKSPACE/);
 });

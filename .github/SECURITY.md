@@ -32,7 +32,7 @@ Once installed, nothing in TLDR touches the network. Verified against the code (
 
 - `curl … install.sh | bash` (or `irm … install.ps1 | iex`) fetches the shim from raw.githubusercontent.com, which delegates to `npx -y github:0p9b/TLDR` — npm fetches this repo from GitHub.
 - The installer shells out to per-agent CLIs which fetch from their own registries: `claude plugin marketplace add` / `claude plugin install` (Anthropic/GitHub), `gemini extensions install`, `npx -y skills add` (npm).
-- **Rare fallback:** if the installer runs detached from a repo checkout, it downloads the hook files from raw.githubusercontent.com **pinned to an immutable release tag** and verifies each against a published SHA-256 manifest before wiring anything (a mismatch aborts). From a normal clone or npx run, files are copied locally — offline installs work.
+- **Rare fallback:** if the installer runs detached from a repo checkout, it downloads the hook files from raw.githubusercontent.com **pinned to a fixed commit or release tag, never a branch,** and verifies each against a published SHA-256 manifest before wiring anything (a mismatch aborts). From a normal clone or npx run, files are copied locally — offline installs work.
 
 Nothing is uploaded in any of these steps. Details and the full list of paths written: [docs/INSTALL.md → Privacy](../docs/INSTALL.md#privacy).
 
@@ -46,4 +46,4 @@ TLDR is self-contained after install and fully functional offline. There is no l
 
 ## About scanner warnings
 
-- **Windows Defender / SmartScreen on `install.ps1`:** piping a script from the internet into `iex` and writing into agent config directories matches generic dropper heuristics, so AV tools may warn. The script is short and readable in this repo; the hook files it installs are SHA-256-verified against the pinned release manifest. If you'd rather not pipe-to-shell, clone the repo and run `node bin/install.js` — same result, fully inspectable first.
+- **Windows Defender / SmartScreen on `install.ps1`:** piping a script from the internet into `iex` and writing into agent config directories matches generic dropper heuristics, so AV tools may warn. The script is short and readable in this repo; the hook files it installs are SHA-256-verified against the manifest at the same pinned version. If you'd rather not pipe-to-shell, clone the repo and run `node bin/install.js` — same result, fully inspectable first.

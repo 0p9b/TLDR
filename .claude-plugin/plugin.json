@@ -1,6 +1,6 @@
 {
   "name": "tldr",
-  "description": "Verdict-first communication mode. Cuts output tokens while keeping full technical accuracy.",
+  "description": "Verdict first. Filler never. Short replies that stay technically exact.",
   "author": {
     "name": "ZeroPointNineBar",
     "url": "https://github.com/0p9b"

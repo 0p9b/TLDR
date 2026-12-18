@@ -1,95 +1,85 @@
 # Honest Numbers
 
-TLDR saves tokens on some workloads and costs tokens on others. This page
-says which is which, using only numbers this repository has actually
-measured — and flags every number that is historical. No marketing. If
-TLDR is net-negative for your workload, turn it off (`stop tldr`).
+TLDR makes replies much shorter. Whether that saves money depends on your
+workload. This page has the measured figures, the weak spots and the cases
+where you should turn it off (`stop tldr`).
 
-## What TLDR actually does
+## What TLDR does
 
-TLDR is an output-style instruction: a small memory-file prompt
-([`TLDR.md`](../TLDR.md)), with optional skill, hook, and slash-command
-layers on top. It makes the model **write shorter prose output**. That is
-the whole mechanism. It does not compress your input, your context, your
-files, or the model's thinking tokens.
+It adds a short instruction that makes the model **write shorter replies**. It
+does not compress your input, your context, your files or tool results.
 
-## The measured numbers
+## Measured on 2026-12-18
 
-| What | Number | How measured | Source |
+Compared with a plain "Answer concisely.", not with no prompt at all. 32
+single-turn questions, no tools, the default `full` level.
+
+| Model | Output tokens per reply | Change | Correct answers |
 |---|---|---|---|
-| Prose-output reduction (**historical**) | ~60–75% typical; −82.1% aggregate on the v0.13.1 run; −77% to −87% per agent | multi-harness CLI benches; `tiktoken o200k_base`; prose outside code fences only | [`data/benchmarks.md`](../data/benchmarks.md) |
-| Input reduction from the prompt | 0% | it is an output-style instruction | — |
-| Input cost the prompt **adds**, per turn | ~555 tokens (prompt-only install: `TLDR.md` is 2,218 bytes) up to ~1–1.5k tokens (skill + hook installs: [`skills/tldr/SKILL.md`](../skills/tldr/SKILL.md) is ~3.3 KB, plus skill-list entries and session-start rule injection) | file sizes at ≈4 chars/token | repo files |
-| Accuracy under TLDR | **not measured** | the bench suite is style-focused, not correctness-focused | [`data/philosophy.md`](../data/philosophy.md), §6.5 |
-| Latency | **not measured** | — | — |
+| Haiku 5.5 | 131, was 553 | −76% (−90 to −53) | 97%, was 94% |
+| Sonnet 5.5 | 138, was 363 | −62% (−71 to −50) | 100%, was 100% |
+| Opus 5.5 (partial run) | 148, was 448 | −67% (−82 to −43) | 100%, was 100% |
+| Haiku 4.5 | 304, was 403 | −25% (−33 to −16) | 94%, was 89% |
 
-**Every reduction number above is historical.** The benched prompts were
-the v0.13–v0.18 generations. The shipped `TLDR.md` (2,218 bytes) and
-`commands/tldr.md` were later tightened to a 1-sentence / 3-word-default /
-6-word-max profile and have **not** been rerun through the full suite. The
-same caveat heads [`data/benchmarks.md`](../data/benchmarks.md) and
-[`data/methodology.md`](../data/methodology.md).
+The range in brackets is a 95% interval. One runaway control reply inflates the
+Haiku 5.5 figure; without that prompt it is −69%. Method, call counts, known
+misses and limits: [`evals/README.md`](../evals/README.md).
+
+| Also measured | Result |
+|---|---|
+| Input the rules add | about 435 to 450 tokens on the Claude 5.5 models, sent with every request |
+| Time per reply, against "Answer concisely." | 1.4 s against 3.3 s on Haiku 5.5, 2.3 s against 3.8 s on Sonnet 5.5 |
+| Cost of a single question, against "Answer concisely." | −13% on Haiku 5.5, −4% on Sonnet 5.5, +1% on Haiku 4.5 |
+
+The cost change is far smaller than the token change, because most of the bill
+for a short question is Claude Code's own input.
+
+**Not measured:** a full coding session, agents other than Claude Code, and
+non-Claude models. The levels other than `full` were only sampled.
 
 ## When TLDR wins
 
-- **Long chatty outputs.** Explanations, architecture discussion, code
-  review, debugging walkthroughs — anywhere the model would write 1k+
-  output tokens per reply. This is where the historical 60–87% cuts
-  happened.
-- **Long sessions with verbose agents.** Per-reply savings compound; the
-  fixed per-turn overhead stays flat.
-- **Reading speed.** Shorter replies finish sooner and read faster. For
-  many users this — not cost — is the real win, and it holds regardless
-  of billing model.
+- **Explanations, comparisons, error help and yes/no questions.** These shrink
+  the most, because the model would otherwise write several paragraphs.
+- **Reading time.** Shorter replies finish sooner and read faster, whatever you
+  pay for.
 
-## When TLDR loses (net-negative)
+## When TLDR loses
 
-Plainly: **the skill/hook install costs roughly 1–1.5k input tokens every
-turn (the prompt-only install ~470). If it saves less output than that,
-you are paying to use it.**
+- **Agent work that is mostly tool calls.** The rules are sent with every
+  request, and a request that only calls a tool has no prose to shorten.
+- **Replies that are already short.** If there is little to cut, you pay for
+  the rules and get nothing back.
+- **Requests for detail.** When you ask for a full explanation you get one. On
+  that prompt, replies were as long as without TLDR or longer.
+- **Billing per request or per credit.** A shorter answer is the same request.
+- **Older small models.** Haiku 4.5 saves only a quarter, because most of its
+  output is thinking, which the rules do not reduce.
 
-- **Terse workloads.** If your normal replies are already ~150 output
-  tokens, TLDR saves perhaps 70–100 of them and the skill install costs
-  ~1k input tokens per turn. Net loss. Use the prompt-only install
-  (`bash install.sh`) or turn it off.
-- **Per-request or per-credit billing.** Agents that charge per premium
-  request (not per token) see zero cost benefit: a shorter answer is the
-  same request. The reading-speed benefit still applies; the cost benefit
-  does not.
-- **Session-level totals are always smaller than the output-reduction
-  headline**, because in agentic coding input tokens (your prompts, your
-  files, tool results, the injected rules) dwarf output tokens. We have
-  not measured a session-level figure for the current prompt; do not
-  expect the headline percentage on your bill.
-- **Tool-side counters can go the wrong way.** Rule re-injection,
-  retries, and cache/context accounting differ per agent. If your own
-  A/B shows more tokens with TLDR than without, believe your A/B and
-  turn it off.
+Input tokens dominate a session's bill, so do not expect the percentage above
+on your invoice.
 
 ## Measure it yourself
 
-1. **The only fully honest test is an A/B**: run the same task with and
-   without TLDR and compare your provider's own usage/billing page. That
-   number outranks anything this repo prints.
-2. **Reproduce numbers yourself**: the eval harness in
-   [`evals/`](../evals/README.md)
-   (`evals/llm_run.py` to generate, `evals/measure.py` to read). No eval
-   snapshot is committed to this repository — every number you quote
-   should come from your own run.
+1. **An A/B on your own work outranks this page.** Run the same task with and
+   without TLDR and compare your provider's usage page. If TLDR costs more,
+   turn it off.
+2. **Repeat our measurement** with
+   `python3 evals/eval.py run --max-usd 2`. See
+   [`evals/README.md`](../evals/README.md).
 
-## Rule of thumb
+## Older figures
 
-> Normal reply longer than ~1.5–2k output tokens → TLDR probably saves
-> you money.
-> Normal reply shorter than that, or you pay per request → TLDR probably
-> costs you money.
-> Either way, TLDR replies are faster to read. That part is free.
+The "60–75%" and "−82.1%" figures in [`data/benchmarks.md`](../data/benchmarks.md)
+come from the v0.13 to v0.18 prompts. They counted prose only, were compared
+with no prompt, and did not check correctness. They do not describe the current
+text.
 
 Found a workload where these numbers are wrong?
-[Open an issue](https://github.com/0p9b/TLDR/issues) with your A/B and it
-goes on this page.
+[Open an issue](https://github.com/0p9b/TLDR/issues) with your A/B and it goes
+on this page.
 
 ---
 
-*Page format adapted from the upstream caveman project's honest-numbers
-doc; see [`legal/ATTRIBUTION.md`](legal/ATTRIBUTION.md).*
+*Page format adapted from the upstream caveman project's honest-numbers doc;
+see [`legal/ATTRIBUTION.md`](legal/ATTRIBUTION.md).*

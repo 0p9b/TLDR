@@ -24,6 +24,7 @@ const SANDBOX_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-dryrun-sandbox-')
 function dryrunEnv(cfg) {
   return {
     ...process.env,
+    PATH: '/usr/bin:/bin',
     HOME: SANDBOX_HOME,
     XDG_CONFIG_HOME: path.join(SANDBOX_HOME, '.config'),
     HERMES_HOME: path.join(SANDBOX_HOME, '.hermes'),
@@ -40,15 +41,10 @@ test('dry-run --only claude prints plan and writes nothing', () => {
     '--config-dir', cfg,
   ], { encoding: 'utf8', env: dryrunEnv(cfg) });
   assert.equal(r.status, 0);
-  // Only fires if `claude` is on PATH on the test runner. If not, this assertion
-  // is a no-op (the installer just prints "nothing detected" and exits 0).
-  if (/Claude Code detected/.test(r.stdout)) {
-    assert.match(r.stdout, /would run: claude plugin marketplace add/);
-    assert.match(r.stdout, /would run: claude plugin install tldr@tldr/);
-    assert.match(r.stdout, /would mkdir .*\/hooks/);
-    assert.match(r.stdout, /would write .*tldr-activate\.js/);
-    assert.match(r.stdout, /would write .*settings\.json/);
-  }
+  // No `claude` on PATH, so the plan is the standalone hooks.
+  assert.match(r.stdout, /would mkdir .*\/hooks/);
+  assert.match(r.stdout, /would write .*tldr-activate\.js/);
+  assert.match(r.stdout, /would write .*settings\.json/);
   // Nothing should have been written.
   assert.equal(fs.existsSync(path.join(cfg, 'settings.json')), false);
   assert.equal(fs.existsSync(path.join(cfg, 'hooks')), false);

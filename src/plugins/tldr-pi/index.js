@@ -5,9 +5,8 @@
 // which may return `{ systemPrompt }` — that is how the ruleset reaches the
 // model on every turn (Pi has no per-session system-prompt slot).
 //
-// Everything else is shared with the hook stack: tldr-config.js owns the mode
-// flag and tldr-instructions.js owns the SKILL.md filtering, so this file adds
-// no ruleset text of its own.
+// The level of each chat and the text for it come from tldr-session.js, shared
+// with the other agents; this file only maps Pi's events onto it.
 
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -29,69 +28,56 @@ function loadShared(name) {
   throw new Error(`TLDR Pi extension: shared module ${name} not found next to ${here}`);
 }
 
-const config = loadShared('tldr-config.js');
-const instructions = loadShared('tldr-instructions.js');
+const { parseModeChange } = loadShared('tldr-config.js');
+const { createSession } = loadShared('tldr-session.js');
 
 export default function tldrExtension(pi) {
-  // Pi keeps one process per session, so module state is session state.
-  let mode = config.getDefaultMode();
-
   // Pi's own agent dir is the fallback; TLDR_CONFIG_DIR still wins.
-  const flagPath = () => join(
-    process.env.TLDR_CONFIG_DIR || join(here, '..', '..'),
-    '.tldr-active'
-  );
+  const session = createSession({ dir: process.env.TLDR_CONFIG_DIR || join(here, '..', '..') });
 
-  function persist(next) {
-    mode = next;
-    // Best-effort: the statusline and other agents read this flag. A failure to
-    // write must never break the session.
-    try {
-      if (next === 'off') config.clearFlag(flagPath());
-      else config.safeWriteFlag(flagPath(), next);
-    } catch (e) { /* non-fatal */ }
-  }
+  // Pi keeps one process per chat, so without an id the process is the chat.
+  const idOf = (ctx) => {
+    try { return ctx?.sessionManager?.getSessionId?.() || ''; } catch (e) { return ''; }
+  };
+  const say = (ctx, level) => ctx?.ui?.notify?.(level === 'off' ? 'TLDR off' : `TLDR: ${level}`, 'info');
+
+  session.start();
 
   pi.registerCommand('tldr', {
     description: 'Set TLDR mode: lite|full|ultra|wenyan|off (no arg = default)',
     handler: async (args, ctx) => {
       const arg = String(args || '').trim().toLowerCase();
-      if (arg === 'status') {
-        ctx?.ui?.notify?.(`TLDR: ${mode}`, 'info');
-        return;
+      const sessionId = idOf(ctx);
+      if (arg !== 'status') {
+        if (!parseModeChange(`/tldr ${arg}`)) {
+          ctx?.ui?.notify?.(`TLDR: unknown mode "${arg}"`, 'error');
+          return;
+        }
+        session.prompt({ sessionId, text: `/tldr ${arg}` });
       }
-      const change = config.parseModeChange(`/tldr ${arg}`);
-      if (!change) {
-        ctx?.ui?.notify?.(`TLDR: unknown mode "${arg}"`, 'error');
-        return;
-      }
-      persist(change.action === 'clear' ? 'off' : change.mode);
-      ctx?.ui?.notify?.(mode === 'off' ? 'TLDR off' : `TLDR: ${mode}`, 'info');
+      say(ctx, session.current({ sessionId }));
     },
   });
 
-  // Natural-language toggles, resolved by the same parser as the other agents.
-  pi.on('input', async (event) => {
+  // "stop tldr", "activate tldr": the same parser as the other agents.
+  pi.on('input', async (event, ctx) => {
     if (event?.source === 'extension') return;
-    const change = config.parseModeChange(String(event?.text || ''));
-    if (!change) return;
-    const next = change.action === 'clear' ? 'off' : change.mode;
-    if (next !== mode) persist(next);
+    session.prompt({ sessionId: idOf(ctx), text: event?.text });
   });
 
-  pi.on('session_start', async (_event, ctx) => {
-    mode = config.getDefaultMode();
-    persist(mode); // keep the shared flag in step with the injected mode
-    if (mode !== 'off') ctx?.ui?.notify?.(`TLDR loaded: ${mode}`, 'info');
+  pi.on('session_start', async (event, ctx) => {
+    const sessionId = idOf(ctx);
+    // Pi reports a continued chat as "startup" too. A new chat has a new id, so
+    // keeping a recorded level is right for both.
+    session.start({ sessionId, source: sessionId && event?.reason !== 'new' ? 'resume' : 'startup' });
+    const level = session.current({ sessionId });
+    if (level !== 'off') ctx?.ui?.notify?.(`TLDR loaded: ${level}`, 'info');
   });
 
-  // The actual injection. Append so we never clobber Pi's own system prompt.
-  pi.on('before_agent_start', async (event) => {
-    if (!mode || mode === 'off') return;
-    const text = instructions.getInstructions(mode);
-    // An AGENTS.md that already carries this level's ruleset makes a second copy pure token cost.
-    if (event?.systemPrompt?.includes(text.split('\n')[0])) return;
-    const base = event?.systemPrompt ? `${event.systemPrompt}\n\n` : '';
-    return { systemPrompt: `${base}${text}` };
+  // Append, so Pi's own system prompt is never replaced.
+  pi.on('before_agent_start', async (event, ctx) => {
+    const before = event?.systemPrompt || '';
+    const text = session.system({ sessionId: idOf(ctx), systemPrompt: before });
+    if (text) return { systemPrompt: before ? `${before}\n\n${text}` : text };
   });
 }

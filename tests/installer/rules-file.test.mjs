@@ -1,4 +1,4 @@
-// In-process tests for the fenced ruleset writer/stripper and installNative,
+// In-process tests for the fenced ruleset writer/stripper and the native adapter,
 // driven through the io seam (realIO into a temp dir, dryIO for the plan).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { realIO, dryIO } = require('../../bin/lib/io.js');
 const { writeFencedRuleset, stripFencedRuleset, BEGIN, END, SENTINEL } = require('../../bin/lib/rules-file.js');
-const { installNative } = require('../../bin/lib/install-native.js');
+import { adapter } from '../lib/adapter.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-rules-'));
 const mk = () => {
@@ -100,50 +100,30 @@ test('writeFencedRuleset under dryIO plans one write and touches nothing', () =>
   assert.deepEqual(io.plan.map(p => p.op), ['write']);
 });
 
-function nativeCtx(io, overrides = {}) {
-  const log = [];
-  return {
-    log,
-    ctx: {
-      say: (s) => log.push(s), note: (s) => log.push(s), warn: (s) => log.push('WARN ' + s),
-      opts: { force: false, withHooks: false }, repoRoot, io,
-      results: { detected: 0, installed: [], failed: [] }, ...overrides,
-    },
-  };
-}
-const prov = (dir) => ({ id: 'x', label: 'X', native: { dir, rules: 'AGENTS.md', skills: 'skills' } });
+const prov = (dir, rules = 'AGENTS.md') => ({ id: 'x', label: 'X', native: { dir, rules, skills: 'skills' } });
 
-test('installNative (real io): skills + fenced rules land in the agent dir', () => {
-  const dir = tmp();
-  const { io } = mk();
-  const { ctx } = nativeCtx(io);
-  installNative(ctx, prov(dir));
-  assert.deepEqual(ctx.results.installed, ['x']);
-  assert.ok(fs.existsSync(path.join(dir, 'skills', 'tldr', 'SKILL.md')));
-  assert.equal(count(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), BEGIN), 1);
+test('native: skill and fenced rules land in the agent folder', async () => {
+  const a = adapter(prov(tmp()));
+  await a.install();
+  assert.deepEqual(a.results.installed, ['x']);
+  assert.ok(fs.existsSync(path.join(a.dir, 'skills', 'tldr', 'SKILL.md')));
+  assert.equal(count(fs.readFileSync(path.join(a.dir, 'AGENTS.md'), 'utf8'), BEGIN), 1);
 });
 
-test('installNative (dry io): plans the same operations without writing', () => {
-  const dir = path.join(tmp(), 'agent');
-  const io = dryIO({ note: () => {}, run: () => ({ status: 0 }) });
-  const { ctx } = nativeCtx(io);
-  installNative(ctx, prov(dir));
-  assert.equal(fs.existsSync(dir), false);
-  const ops = io.plan.map(p => p.op);
-  assert.ok(ops.includes('mkdir') && ops.includes('copy') && ops.includes('write'));
-  assert.deepEqual(ctx.results.installed, ['x']);
+test('native: a dry run plans the same work without writing', async () => {
+  const a = adapter(prov(path.join(tmp(), 'agent')), { dry: true });
+  await a.install();
+  assert.equal(fs.existsSync(a.dir), false);
+  const ops = a.io.plan.map(p => p.op);
+  assert.ok(ops.includes('mkdir') && ops.includes('write'));
+  assert.deepEqual(a.results.installed, ['x']);
 });
 
-test('installNative: rules:null installs skills only; missing repo clone fails cleanly', () => {
-  const dir = tmp();
-  const { io } = mk();
-  const a = nativeCtx(io);
-  installNative(a.ctx, { id: 'y', label: 'Y', native: { dir, rules: null, skills: 'skills' } });
-  assert.equal(fs.existsSync(path.join(dir, 'AGENTS.md')), false);
-  assert.ok(fs.existsSync(path.join(dir, 'skills', 'tldr')));
-  const b = nativeCtx(io, { repoRoot: null });
-  installNative(b.ctx, prov(tmp()));
-  assert.equal(b.ctx.results.failed.length, 1);
+test('native: rules: null installs the skill only', async () => {
+  const a = adapter(prov(tmp(), null));
+  await a.install();
+  assert.equal(fs.existsSync(path.join(a.dir, 'AGENTS.md')), false);
+  assert.ok(fs.existsSync(path.join(a.dir, 'skills', 'tldr')));
 });
 
 test('legacy block + user text: --force keeps a backup; uninstall never deletes user lines', () => {

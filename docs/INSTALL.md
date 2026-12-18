@@ -34,7 +34,8 @@ What it does:
 
 - Auto-detects every supported agent installed on your machine (Claude Code, Cursor, Codex, etc.).
 - For each one, runs that agent's native install path (plugin / extension / rule file / `npx skills add`).
-- Wires Claude Code hooks and statusline badge on top.
+- Wires session hooks for agents that have them. The statusline badge is opt-in (`--with-statusline`).
+- Keeps a record in `~/.tldr/install.json`, so updating and uninstalling touch only what TLDR put there.
 - Skips anything you don't have. Safe to re-run. ~30 seconds end-to-end.
 
 Want to preview before installing? Use `--dry-run`:
@@ -95,7 +96,7 @@ If you want to install for one agent (or want to know exactly what command runs 
 
 For "auto-activates? No" agents, type `/tldr` once per session (or use natural-language triggers like "talk like TLDR", "tldr mode").
 
-Full agent matrix (with detection rules) is in `bin/install.js` under the `PROVIDERS` array.
+Full agent matrix (with detection rules) is in `bin/lib/providers.js`.
 
 ## Manual install (no `curl | bash`)
 
@@ -120,17 +121,19 @@ Useful flags:
 
 | Flag | What |
 |---|---|
-| `--all` | Plugin + hooks + statusline. |
+| `--all` | Turn on hooks. |
+| `--with-statusline` | Also wire the Claude Code statusline badge. (Default: off.) |
+| `--hooks-only` | Claude Code only: install or uninstall the hooks and leave the plugin as it is. |
 | `--minimal` | Plugin / extension only. No hooks. |
 | `--only <id>` | One agent only. Repeatable: `--only claude --only cursor`. |
-| `--dry-run` | Print every command. Write nothing. |
-| `--with-hooks` / `--no-hooks` | Force-on or force-off the Claude Code hook installer. (Default: on.) |
+| `--dry-run` | Print every command. TLDR writes nothing. (It still asks CLIs such as `claude` what is installed, and they may write files of their own.) |
+| `--with-hooks` / `--no-hooks` | Turn session hooks on or off, for every agent that has them. Claude Code gets them only when the plugin, which has its own, isn't there. (Default: on.) |
 | `--skip-skills` | Don't run the npx-skills auto-detect fallback when nothing else matched. |
 | `--config-dir <path>` | Claude Code config dir for hook files + `settings.json`. **Does NOT scope** `claude plugin install`, `gemini extensions install`, opencode (`XDG_CONFIG_HOME`), or openclaw (`OPENCLAW_WORKSPACE`) — those use their own paths. Default: `$CLAUDE_CONFIG_DIR` or `~/.claude`. `~` is expanded. |
 | `--non-interactive` | Never prompt; use defaults. (Auto when stdin is not a TTY.) |
 | `--no-color` | Disable ANSI colors. |
 | `--list` | Print full agent matrix and exit. |
-| `--force` | Re-run even if already installed. |
+| `--force` | Update targets that are already installed, and overwrite TLDR files you have edited. |
 | `--uninstall` | Remove everything. See below. |
 
 ## Always-on rules
@@ -151,16 +154,16 @@ After install, three quick checks:
 **1. See what got installed.**
 
 ```bash
-node bin/install.js --list
+node bin/install.js status
 ```
 
-You should see ~30 rows. Detected agents are marked. Anything you wanted but isn't marked → not detected (likely the binary isn't on `PATH`).
+It lists every agent that has TLDR, which parts are there, whether they are up to date, and agents it found without TLDR. It changes nothing. An agent you expected but don't see was not detected, most likely because its command isn't on `PATH`; `node bin/install.js --list` shows how each one is detected.
 
 **2. Talk to Claude Code.**
 
-Open Claude Code, type `/tldr`. Response should be terse fragments — "Got it. TLDR mode on." or similar. Try a real question: "What are closures in JS?" — answer should drop filler and use compact technical prose.
+Open Claude Code, type `/tldr`. It confirms the level. Then ask "What are closures in JS?": the answer should come first, in one or two short sentences.
 
-**3. Check the flag file.**
+**3. Check the level.**
 
 ```bash
 cat "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.tldr-active"
@@ -169,7 +172,11 @@ cat "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.tldr-active"
 
 If it's missing or empty, the SessionStart hook didn't fire. See troubleshooting below.
 
-Statusline should show `[TLDR]` (orange) at the bottom of Claude Code.
+That file holds the last level used in any chat. Each chat also keeps its own level in `.tldr-sessions/`, so `/tldr ultra` in one chat does not change another. A new chat starts at your default level; a resumed one keeps its own.
+
+With `--with-statusline`, Claude Code shows `[TLDR]` (orange) at the bottom.
+
+Cursor, Antigravity and ZCode only run a hook when a chat starts. There, change the level with the `/tldr` skill or by asking; it holds for that chat.
 
 ## Updating
 
@@ -183,9 +190,19 @@ tldr update --ref v0.21.0   # pin a tag/branch
 tldr update --dry-run       # plan only
 ```
 
-Uses the local TLDR checkout when you are inside that repo; otherwise clones/updates `~/.tldr/src`. After the tree moves, re-runs `install.js --non-interactive --force` so hooks/skills/rules refresh. `--force` only hard-resets the **local** checkout when a fast-forward fails — never force-pushes. Slash command: `/tldr-update`.
+Uses the local TLDR checkout when you are inside that repo; otherwise clones/updates `~/.tldr/src`. After the tree moves, re-runs the installer for what is recorded in `~/.tldr/install.json`, so hooks/skills/rules refresh, with the same options as the first install. A TLDR file you have edited is left as it is, and named; `--force` on an install overwrites it. `update --force` also hard-resets the **local** checkout when a fast-forward fails; it never force-pushes.
 
-curl|npx installs stay on the immutable `PINNED_REF` in `bin/install.js` until you update from a git clone as above.
+Installing or updating over v0.21.0 or older also removes the files of features TLDR has dropped (seven extra skills, with their opencode commands and agents). A file you edited stays and is named.
+
+If a rules or config file is a symlink (a dotfiles repo, say), the installer replaces the link with a regular file that has the same content plus TLDR's. The file it pointed at is left as it was.
+
+Which version an install command gives you:
+
+| Command | Version |
+|---|---|
+| `npx -y github:0p9b/TLDR` | the current `main`; add `#v0.21.0` for a release |
+| `install.sh`, `install-full.sh`, `install.ps1` piped from the web | the latest release tag, or `TLDR_REF` |
+| `src/hooks/*.sh` and `*.ps1` piped from the web | the fixed commit in `PINNED_REF` (`bin/lib/manifest.js`), or `TLDR_REF` |
 
 ## Uninstall
 
@@ -196,16 +213,19 @@ npx -y github:0p9b/TLDR -- --uninstall
 What it removes:
 
 - TLDR hook entries from `$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/`; matched by TLDR hook script paths).
-- Hook files in `$CLAUDE_CONFIG_DIR/hooks/` (`tldr-activate.js`, `tldr-mode-tracker.js`, `tldr-config.js`, `tldr-statusline.{sh,ps1}`, plus the dir's `package.json` marker).
+- Hook files in `$CLAUDE_CONFIG_DIR/hooks/` — the `tldr/` folder, and the loose `tldr-*` files older versions left there.
 - The Claude Code plugin and the Gemini CLI extension (if installed).
-- The opencode native plugin (`~/.config/opencode/plugins/tldr/`, the `plugin` entry from `opencode.json`, our skill/command files, the TLDR block from `AGENTS.md`, and the opencode flag file).
+- The opencode native plugin (`~/.config/opencode/plugins/tldr/`, the `plugin` entry from `opencode.json`, our skill/command files, the TLDR block from `AGENTS.md`, and the opencode level files).
 - The OpenClaw workspace skill folder and the marker-fenced block from `~/.openclaw/workspace/SOUL.md` (when present).
 - The Hermes managed block from `~/.hermes/SOUL.md` and TLDR skill dirs under `~/.hermes/skills/productivity/` (when present).
-- The `.tldr-active` flag file.
+- The rules, skills, hooks and extension of every other agent it installed for, including `npx skills` installs it made itself. TLDR's own folders go as a whole, with any edits you made inside them.
+- Unedited files of features older versions shipped and TLDR has since dropped. Edited ones stay and are named.
+- The level files: `.tldr-active` and `.tldr-sessions/`.
 
 What it does **not** remove:
 
-- Skills installed via `npx skills add` — the `skills` CLI manages those. Run `npx skills remove 0p9b/TLDR` (or use your IDE's skill manager).
+- A skill you added yourself with `npx skills add`. Run `npx skills remove tldr -g`.
+- Your own text around the TLDR block in a rules file.
 
 ## Troubleshooting
 
@@ -215,15 +235,13 @@ Open your agent in this repo and say:
 
 > "Read CLAUDE.md and docs/INSTALL.md. Install TLDR for me."
 
-Agent read repo. Agent run install. TLDR make agent talk less — agent first job is install TLDR to talk less. Snake eat tail.
-
 Still broken? [Open an issue](https://github.com/0p9b/TLDR/issues).
 
 **"I ran the installer but Claude Code isn't talking TLDR."**
 
-1. Run `node bin/install.js --list` — confirm `claude` is on the detected list. If not, `claude` isn't on `PATH`. Fix that first.
+1. Run `node bin/install.js status`. If Claude Code isn't listed, `claude` isn't on `PATH`. Fix that first.
 2. Open `$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/settings.json`) and look for `"hooks"` containing `tldr-activate.js` and `tldr-mode-tracker.js`. If missing, re-run with `--force`.
-3. Check `$CLAUDE_CONFIG_DIR/.tldr-active` exists with content `full`. If not, the SessionStart hook silent-failed — check `$CLAUDE_CONFIG_DIR/hooks/` for the JS files and try `node $CLAUDE_CONFIG_DIR/hooks/tldr-activate.js < /dev/null` to see if it errors.
+3. Check `$CLAUDE_CONFIG_DIR/.tldr-active` exists with content `full`. If not, the SessionStart hook silent-failed — check `$CLAUDE_CONFIG_DIR/hooks/tldr/` for the JS files and try `node $CLAUDE_CONFIG_DIR/hooks/tldr/tldr-activate.js < /dev/null` to see if it errors.
 4. Restart Claude Code. The SessionStart hook only fires on session start, not mid-session.
 
 **"Hooks failing on Windows."**
@@ -235,22 +253,15 @@ Still broken? [Open an issue](https://github.com/0p9b/TLDR/issues).
 
 **"My `settings.json` got mangled."**
 
-The installer uses a JSONC-tolerant parser (`bin/lib/settings.js`) so comments and trailing commas don't crash the merge. It also runs `validateHookFields()` before every write so a malformed hook can't poison the file. If something still went wrong:
+The installer reads comments and trailing commas, changes only its own entries, and leaves a file it cannot parse alone. If something still went wrong:
 
-1. Check for a backup at `$CLAUDE_CONFIG_DIR/settings.json.bak` (installer writes one before any merge).
+1. Check for a backup at `$CLAUDE_CONFIG_DIR/settings.json.bak` (your file as it was before TLDR first changed it).
 2. If no backup, restore from your shell history or version control.
 3. File an issue with the broken `settings.json` content (redacted) — that file passing validation but breaking Claude Code is a bug we want to fix.
 
 **"I'm in a managed env where I can't install hooks."**
 
-Use the rule-file-only path. Hooks are Claude Code-specific; everything else works via static rule files:
-
-```bash
-# Just install for one agent, no Claude hooks
-node bin/install.js --only cursor
-```
-
-This drops `.cursor/rules/tldr.mdc` (and friends) into your repo. No hooks, no global config, nothing outside the repo.
+Install without them (`node bin/install.js --no-hooks`), or add the rules to one repository by hand as in [Always-on rules](#always-on-rules). Nothing outside that repository changes.
 
 **"`npx skills add` errored on a profile slug."**
 
@@ -260,12 +271,13 @@ The profile slug must exist in [vercel-labs/skills](https://github.com/vercel-la
 
 The installer doesn't phone home. It writes to:
 
-- `$CLAUDE_CONFIG_DIR` (default `~/.claude/`) — hooks, flag file, `settings.json` merge.
+- `$CLAUDE_CONFIG_DIR` (default `~/.claude/`) — hooks, level files, `settings.json` merge.
+- `~/.tldr/install.json` — the record of what was installed where.
 - Each agent's own config location — Cursor's `.cursor/rules/`, Windsurf's `.windsurf/rules/`, opencode's `~/.config/opencode/`, etc.
 - `~/.openclaw/workspace/` (only with `--only openclaw`) — OpenClaw's global workspace skill + SOUL.md bootstrap.
 - `~/.hermes/SOUL.md` and `~/.hermes/skills/productivity/` (only with Hermes / `--only hermes`) — ruleset merge + skill suite copy.
 
-No telemetry. No analytics. Run from a clone or via npx, the installer's own code makes no network calls — files are copied locally. One exception: run detached from any checkout (the rare curl-fallback path), it downloads the hook files from raw.githubusercontent.com pinned to an immutable release tag and verifies each against a SHA-256 manifest before wiring anything. Network requests also happen indirectly through the per-agent CLIs it shells out to — `claude plugin marketplace add`, `claude plugin install`, `gemini extensions install`, and `npx -y skills add`. Each fetches from its own registry (Anthropic / GitHub / npm). Source: [`bin/install.js`](../bin/install.js). After install: zero network calls, ever — full statement in [SECURITY.md → Privacy & Telemetry](../.github/SECURITY.md#privacy--telemetry).
+No telemetry. No analytics. Run from a clone or via npx, the installer's own code makes no network calls — files are copied locally. One exception: run detached from any checkout (the rare curl-fallback path), it downloads the hook files from raw.githubusercontent.com pinned to a fixed commit or release tag, never a branch, and verifies each against a SHA-256 manifest before wiring anything. Network requests also happen indirectly through the per-agent CLIs it shells out to — `claude plugin marketplace add`, `claude plugin install`, `gemini extensions install`, and `npx -y skills add`. Each fetches from its own registry (Anthropic / GitHub / npm). Source: [`bin/install.js`](../bin/install.js). After install: zero network calls, ever — full statement in [SECURITY.md → Privacy & Telemetry](../.github/SECURITY.md#privacy--telemetry).
 
 ---
 

@@ -1,13 +1,29 @@
-#!/bin/bash
-# Compatibility wrapper for older docs/tests. tldr-config.js is installed by tldr-install.sh.
-set -e
-# Require BASH_SOURCE to point at a real file before deriving SCRIPT_DIR.
-# Piped via stdin (curl | bash), BASH_SOURCE is empty, `dirname ""` is `.`, and
-# we would otherwise exec a CWD-local tldr-install.sh an attacker could plant.
-if [ -f "${BASH_SOURCE[0]:-}" ]; then
-  SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
-else
-  echo "install.sh: run this from a TLDR checkout (bash src/hooks/install.sh), not via a pipe" >&2
+#!/usr/bin/env bash
+# Installs TLDR's Claude Code hooks, without the plugin.
+#
+#   bash src/hooks/install.sh [--force]
+#   curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/src/hooks/install.sh | bash
+#
+# Kept so old links and commands still work; bin/install.js does the job.
+set -euo pipefail
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "tldr: Node.js 18 or newer is required: https://nodejs.org" >&2
   exit 1
 fi
-exec bash "$SCRIPT_DIR/tldr-install.sh" "$@"
+
+# The badge is opt-in, as before: TLDR_STATUSLINE=1.
+if [ "${TLDR_STATUSLINE:-}" = 1 ]; then set -- --with-statusline "$@"; fi
+
+# Only a real file says where the clone is. Piped, BASH_SOURCE is empty, and
+# the current folder is not to be trusted.
+if [ -f "${BASH_SOURCE[0]:-}" ]; then
+  root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." >/dev/null 2>&1 && pwd)"
+  if [ -f "$root/bin/install.js" ]; then
+    exec node "$root/bin/install.js" --hooks-only "$@"
+  fi
+fi
+
+# No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
+# bin/lib/manifest.js.
+exec npx -y "github:0p9b/TLDR#${TLDR_REF:-v0.21.0}" --hooks-only "$@"

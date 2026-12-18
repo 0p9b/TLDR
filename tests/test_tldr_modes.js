@@ -42,6 +42,17 @@ const rows = [
   ['please deactivate tldr',   undefined,            CLEAR],
   ['normal mode',              undefined,            CLEAR],
   ['what is normal mode in vim?', undefined,         null],
+  ['normal mode in vim ignores my mapping', undefined, null],
+  ['stop tldr and explain it in detail', undefined,  CLEAR],
+  ['That is too short. Please turn off TLDR mode.', undefined, CLEAR],
+  ['ok, turn tldr off',        undefined,            CLEAR],
+  ['stop\ntldr',               undefined,            CLEAR],
+  ['tldr off',                 undefined,            CLEAR],
+  ['stop after one reply, the tldr install is slow', undefined, null],
+  ['how do i disable tldr in claude settings?', undefined, null],
+  ['disable the tldr plugin in opencode.json', undefined, null],
+  ['stop the server, then read tldr.md', undefined,  null],
+  ['why does tldr stop after a resume?', undefined,  null],
   ['stop talking like tldr',   undefined,            CLEAR],   // deactivation beats activation
   ['hello there',              undefined,            null],
   ['',                         undefined,            null],
@@ -50,12 +61,12 @@ const rows = [
   ['"/tldr ultra"',            { unwrapQuotes: true }, SET('ultra')],
   ['"/tldr ultra"',            undefined,            null],
   // opencode: expanded command template
-  ['Activate TLDR mode: ultra\nstop tldr normal mode', { commandTemplate: true }, SET('ultra')],
-  ['Activate TLDR mode: off',  { commandTemplate: true }, CLEAR],
-  ['Activate TLDR mode: tldr', { commandTemplate: true }, SET('full')],
-  ['Activate TLDR mode: wenyan-full', { commandTemplate: true }, SET('wenyan')],
-  ['Activate TLDR mode:',      { commandTemplate: true }, SET('full')],
-  ['Activate TLDR mode: nope', { commandTemplate: true }, SET('full')],
+  ['The user ran /tldr with: "ultra"\nstop tldr normal mode', { commandTemplate: true }, SET('ultra')],
+  ['The user ran /tldr with: "off"',  { commandTemplate: true }, CLEAR],
+  ['The user ran /tldr with: "tldr"', { commandTemplate: true }, null],
+  ['The user ran /tldr with: "wenyan-full"', { commandTemplate: true }, SET('wenyan')],
+  ['The user ran /tldr with: ""', { commandTemplate: true }, SET('full')],
+  ['The user ran /tldr with: "nope"', { commandTemplate: true }, null],
 ];
 
 let passed = 0;

@@ -58,28 +58,28 @@ Terse, high-signal responses for AI coding agents — less filler, same accuracy
 </tr>
 </table>
 
-**Same fix. ~60–75% fewer prose tokens in historical benchmarks** (earlier prompt generations; the current prompt has not been rerun) — tools, code, and safety unchanged. Writeup: [`data/benchmarks.md`](data/benchmarks.md) · honest cost/benefit: [`docs/HONEST-NUMBERS.md`](docs/HONEST-NUMBERS.md).
+**Same fix, far fewer tokens.** Against a plain "Answer concisely.", replies are 62% shorter on Sonnet 5.5, about 70% shorter on Haiku 5.5 and 25% shorter on Haiku 4.5, with no loss of correct answers across 32 test questions. Method, weak spots and when TLDR costs you money: [`docs/HONEST-NUMBERS.md`](docs/HONEST-NUMBERS.md).
 
 ## The prompt — `TLDR.md`
 
-[`TLDR.md`](TLDR.md) is the active prompt (2,218 bytes). It changes **prose style only** — not tools, reasoning, or safety.
+[`TLDR.md`](TLDR.md) is the active prompt (1,132 bytes). It changes **prose style only** — not tools, reasoning, or safety.
 
 | File | Bytes |
 |------|------:|
-| [`TLDR.md`](TLDR.md) | 2,218 |
-| [`commands/tldr.md`](commands/tldr.md) | 1,508 |
+| [`TLDR.md`](TLDR.md) | 1,132 |
+| [`commands/tldr.md`](commands/tldr.md) | 2,170 |
 
-**Current defaults (prompt):**
-- default: 1 sentence
-- target: 3 words
-- default max: 6 words
-- one-word greeting for plain greetings
+**Current defaults:**
+- the answer first, in at most two short sentences or fragments
+- safety warnings are never cut, and are written as full sentences
+- detail, steps and length when you ask for them
+- replies in your language; code, commits and pull requests stay normal
 - `/tldr` (supported agents) re-applies rules live in long sessions
-- TLDR footer: replies to the user only that exceed 3 sentences, 30 words, or 100 characters end with a brief `TLDR:` summary line
+- only a reply of more than about 150 words ends with a one-line `TLDR:` summary
 
 ## Install — prompt only (`install.sh`)
 
-No Node required. Writes `TLDR.md` to seven standard agent paths and installs `/tldr` where supported.
+No Node required. Writes `TLDR.md` to eight standard agent paths and installs `/tldr` where supported. **It replaces an existing rules file there**, such as `~/.claude/CLAUDE.md`, and keeps a timestamped `.bak` next to it. To keep your own rules in place, use the full installer below.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --
@@ -112,6 +112,7 @@ git clone https://github.com/0p9b/TLDR.git && cd TLDR
 node bin/install.js          # detected agents
 node bin/install.js --all    # hooks
 node bin/install.js --list   # agent matrix
+node bin/install.js status   # what is installed, and whether it is current
 ```
 
 Windows: [`install.ps1`](install.ps1) runs the Node installer.
@@ -142,14 +143,17 @@ grep -q "^## Prime directive" ~/.hermes/SOUL.md 2>/dev/null && echo "✓ ~/.herm
 
 | Path | Purpose |
 |------|---------|
-| `TLDR.md` | Canonical terse system prompt |
+| `src/hooks/tldr-ruleset.js` | The rules, for every level; the one place to edit them |
+| `TLDR.md` | The rules as a system prompt (generated) |
 | `commands/tldr.md` | `/tldr` slash command |
 | `install.sh` | Prompt-only installer (+ optional Hermes) |
 | `install.ps1` | Windows entry → `bin/install.js` |
 | `bin/install.js` | Unified multi-agent installer |
-| `skills/` | TLDR skill suite (source of truth for behavior) |
+| `skills/` | The `tldr` skill (generated) |
 | `src/plugins/tldr-opencode/`, `src/plugins/tldr-pi/` | opencode plugin and Pi extension sources |
-| `src/hooks/` | Claude Code SessionStart / mode hooks |
+| `src/hooks/` | Session hooks and statusline |
+| `evals/` | Measures reply length and correctness |
+| `GLOSSARY.md` | Project terms |
 | `docs/INSTALL.md` | Full installer documentation |
 | `.github/CONTRIBUTING.md` | How to change skills or add agents |
 | `data/agent-locations.md` | Per-agent install paths |

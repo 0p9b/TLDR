@@ -1,5 +1,5 @@
 // Reinstall over an already-wired settings.json must not rewrite it, so JSONC
-// comments the user added survive. A real change still rewrites (and keeps .jsonc.bak).
+// comments the user added survive. The first change keeps the original as .bak.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -17,7 +17,7 @@ test('first install over a commented settings.json keeps its comments and wires 
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-jsonc-'));
   const cfg = path.join(home, '.claude');
   fs.mkdirSync(cfg, { recursive: true });
-  const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: cfg, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1' };
+  const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: cfg, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1', PATH: '/usr/bin:/bin' };
   const run = () => spawnSync(process.execPath, [INSTALLER, '--only', 'claude', '--with-hooks', '--non-interactive'], { env, encoding: 'utf8' });
   try {
     const file = path.join(cfg, 'settings.json');
@@ -43,8 +43,7 @@ test('first install over a commented settings.json keeps its comments and wires 
     assert.equal(parsed.model, 'opus');
     assert.ok(parsed.hooks && parsed.hooks.SessionStart, 'hooks wired');
     assert.ok(!parsed.statusLine, 'statusLine not wired by default (opt-in)');
-    assert.ok(fs.existsSync(file + '.jsonc.bak'), 'commented original kept as .jsonc.bak');
-    assert.equal(fs.readFileSync(file + '.jsonc.bak', 'utf8'), original);
+    assert.equal(fs.readFileSync(file + '.bak', 'utf8'), original, 'original kept as .bak');
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -53,7 +52,7 @@ test('first install over a commented settings.json keeps its comments and wires 
 test('reinstall leaves a commented, already-wired settings.json byte-identical', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-jsonc-'));
   const cfg = path.join(home, '.claude');
-  const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: cfg, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1' };
+  const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: cfg, XDG_CONFIG_HOME: path.join(home, '.config'), NO_COLOR: '1', PATH: '/usr/bin:/bin' };
   const run = () => spawnSync(process.execPath, [INSTALLER, '--only', 'claude', '--with-hooks', '--non-interactive'], { env, encoding: 'utf8' });
   try {
     assert.notEqual(run().status, 2);
