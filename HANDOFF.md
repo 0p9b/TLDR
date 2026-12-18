@@ -10,7 +10,8 @@
 
 - `3d589e5`: all of it.
 - `a02e3e3`: install commands that work on npm 12.
-- The commit after it pins the piped `src/hooks` scripts and `PINNED_REF` to `a02e3e3`.
+- `4a95bbb`: `TLDR.md` is in the npm package, so Hermes and `status` work through `npx`.
+- The commit after it pins the piped `src/hooks` scripts and `PINNED_REF` to `4a95bbb`.
 
 ## Current state
 
