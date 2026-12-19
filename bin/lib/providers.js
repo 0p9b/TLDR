@@ -27,7 +27,7 @@ const PROVIDERS = [
   { id: 'openclaw',   label: 'OpenClaw',            mech: 'workspace skill + SOUL.md',     detect: 'command:openclaw||dir:$HOME/.openclaw/workspace' },
   { id: 'hermes',     label: 'Hermes Agent',        mech: 'native hermes SOUL.md + productivity skills',   detect: 'command:hermes' },
   { id: 'codex',      label: 'Codex CLI',           mech: 'native AGENTS.md + skill',       detect: 'command:codex',           native: { dir: '$HOME/.codex',    rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks.json', style: 'claude', trust: 'run /hooks in Codex to trust the new TLDR hooks (Codex skips untrusted hooks)' } } },
-  { id: 'pi',         label: 'Pi Coding Agent',     mech: 'native AGENTS.md + skill',       detect: 'command:pi',              native: { dir: '$HOME/.pi/agent', rules: 'AGENTS.md', skills: 'skills', piExtension: true } },
+  { id: 'pi',         label: 'Pi Coding Agent',     mech: 'native AGENTS.md + skill',       detect: 'command:pi||command:pi-bolt',              native: { dir: '$HOME/.pi/agent', rules: 'AGENTS.md', skills: 'skills', piExtension: true } },
   { id: 'grok',       label: 'Grok Build CLI',      mech: 'native AGENTS.md + skill',       detect: 'command:grok',            native: { dir: '$HOME/.grok',     rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks/tldr.json', style: 'claude' } } },
   // oh-my-pi (omp): loads a user-scope AGENTS.md and auto-discovers skills from
   // <agentDir>/skills. Default agent dir is ~/.omp/agent; it becomes
@@ -38,6 +38,10 @@ const PROVIDERS = [
   { id: 'prime',      label: 'Prime Agent',         mech: 'native AGENTS.md + skill',       detect: 'command:prime-agent',     native: { dir: '$HOME/.prime/agent', rules: 'AGENTS.md', skills: 'skills' } },
   { id: 'dsh',        label: 'dsh',                 mech: 'native AGENTS.md + skill',       detect: 'dir:$HOME/.dsh',          native: { dir: '$HOME/.dsh', env: 'DSH_HOME', rules: 'AGENTS.md', skills: 'skills' } },
   { id: 'zcode',      label: 'ZCode',               mech: 'native AGENTS.md + skill',       detect: 'dir:$HOME/.zcode',        native: { dir: '$HOME/.zcode', rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'cli/config.json', style: 'zcode' } } },
+  // Vibe, Lite Agent and A0 Lite read a user-global AGENTS.md into every session.
+  { id: 'mistral',    label: 'Mistral Vibe',        mech: 'native AGENTS.md + skill',       detect: 'command:vibe||command:mistral', native: { dir: '$HOME/.vibe', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'lite-agent', label: 'Lite Agent',          mech: 'native AGENTS.md + skill',       detect: 'command:lite-agent',      native: { dir: '$HOME/.lite-agent', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'a0lite',     label: 'A0 Lite',             mech: 'native AGENTS.md + skill',       detect: 'command:a0lite',          native: { dir: '$HOME/.a0lite/config/.a0lite', rules: 'AGENTS.md', skills: 'skills' } },
 
   // IDE / VS Code-family — extension probes are precise. Cursor/Windsurf also
   // ship CLI binaries; we drop the dir fallback because the dir lingers after
@@ -68,7 +72,6 @@ const PROVIDERS = [
   { id: 'goose',      label: 'Block Goose',         mech: 'npx skills add (goose)',        detect: 'command:goose', profile: 'goose' },
   { id: 'iflow',      label: 'iFlow CLI',           mech: 'npx skills add (iflow-cli)',    detect: 'command:iflow', profile: 'iflow-cli' },
   { id: 'kiro',       label: 'Kiro CLI',            mech: 'npx skills add (kiro-cli)',     detect: 'command:kiro', profile: 'kiro-cli' },
-  { id: 'mistral',    label: 'Mistral Vibe',        mech: 'npx skills add (mistral-vibe)', detect: 'command:mistral', profile: 'mistral-vibe' },
   { id: 'openhands',  label: 'OpenHands',           mech: 'npx skills add (openhands)',    detect: 'command:openhands', profile: 'openhands' },
   { id: 'qwen',       label: 'Qwen Code',           mech: 'npx skills add (qwen-code)',    detect: 'command:qwen', profile: 'qwen-code' },
   { id: 'rovodev',    label: 'Atlassian Rovo Dev',  mech: 'npx skills add (rovodev)',      detect: 'command:rovodev', profile: 'rovodev' },

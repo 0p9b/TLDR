@@ -10,7 +10,7 @@ const { editConfig, pruneConfig, readConfig } = require('./json-config');
 const { filesUnder, ownedState, putOwned, removeDir, removeRetired } = require('./owned-files');
 const RULES = require('./rules-file');
 const {
-  OPENCODE_COMMAND_FILES, OPENCODE_PLUGIN_REL, RETIRED_OPENCODE_FILES, RETIRED_SKILL_DIRS, SESSION_MODULES, SKILL_DIRS,
+  OPENCODE_COMMAND_FILES, OPENCODE_PLUGIN_FILES, OPENCODE_PLUGIN_REL, RETIRED_OPENCODE_FILES, RETIRED_SKILL_DIRS, SESSION_MODULES, SKILL_DIRS,
 } = require('./manifest');
 
 function opencodeConfigDir() {
@@ -24,8 +24,7 @@ function files(ctx, dir) {
   const plugin = path.join(dir, 'plugins', 'tldr');
   const read = (...p) => fs.readFileSync(path.join(...p));
   return [
-    [path.join(plugin, 'plugin.js'), read(src, 'plugin.js')],
-    [path.join(plugin, 'package.json'), read(src, 'package.json')],
+    ...OPENCODE_PLUGIN_FILES.map(f => [path.join(plugin, f), read(src, f)]),
     // .cjs because the plugin folder is "type": "module", where a plain .js
     // would load as ESM and break the plugin's require().
     ...SESSION_MODULES.map(f => [path.join(plugin, f.replace(/\.js$/, '.cjs')), read(ctx.repoRoot, 'src', 'hooks', f)]),
@@ -44,7 +43,15 @@ function configFile(dir) {
   const [json, jsonc] = configs(dir);
   return fs.existsSync(jsonc) && !fs.existsSync(json) ? jsonc : json;
 }
+// opencode v2 renamed the key to `plugins` and loads every folder in plugins/
+// by itself, so there it needs no entry; v1's entry would only log a warning.
+const isV2 = (cfg) => Array.isArray(cfg.plugins);
 const holds = (cfg) => Array.isArray(cfg.plugin) && cfg.plugin.includes(OPENCODE_PLUGIN_REL);
+
+function dropEntry(cfg) {
+  cfg.plugin = cfg.plugin.filter(p => p !== OPENCODE_PLUGIN_REL);
+  if (!cfg.plugin.length) delete cfg.plugin;
+}
 
 const opencode = {
   needsClone: true,
@@ -57,6 +64,7 @@ const opencode = {
     RULES.writeFencedRuleset(path.join(dir, 'AGENTS.md'), ctx.repoRoot, { io, force: opts.force, note });
     const file = configFile(dir);
     const result = editConfig(file, (cfg) => {
+      if (isV2(cfg)) { if (holds(cfg)) dropEntry(cfg); return; }
       if (holds(cfg)) return;
       cfg.plugin = [...(Array.isArray(cfg.plugin) ? cfg.plugin : []), OPENCODE_PLUGIN_REL];
     }, { io, note, mode: 0o600 });
@@ -73,10 +81,7 @@ const opencode = {
     for (const file of configs(dir)) {
       const result = pruneConfig(file, {
         holds,
-        prune: (cfg) => {
-          cfg.plugin = cfg.plugin.filter(p => p !== OPENCODE_PLUGIN_REL);
-          if (!cfg.plugin.length) delete cfg.plugin;
-        },
+        prune: dropEntry,
       }, { io, note, mode: 0o600 });
       if (result === 'broken') warn(`  ${file} could not be read; remove ${OPENCODE_PLUGIN_REL} from it yourself`);
       else if (result !== 'absent' && result !== 'not-object' && !io.dryRun) ok(`  pruned TLDR entries from ${file}`);
@@ -92,11 +97,16 @@ const opencode = {
     clearState(io, dir);
   },
 
-  status: (ctx, prov, dir) => [
-    ['rules', RULES.rulesetState(path.join(dir, 'AGENTS.md'), ctx.repoRoot)],
-    ['files', ownedState(ctx.entry, files(ctx, dir))],
-    ['plugin entry', configs(dir).some(f => holds(readConfig(f).data)) ? 'installed' : 'absent'],
-  ],
+  status(ctx, prov, dir) {
+    const cfgs = configs(dir).map(f => readConfig(f).data);
+    const parts = [
+      ['rules', RULES.rulesetState(path.join(dir, 'AGENTS.md'), ctx.repoRoot)],
+      ['files', ownedState(ctx.entry, files(ctx, dir))],
+    ];
+    if (cfgs.some(holds)) parts.push(['plugin entry', cfgs.some(isV2) ? 'stale' : 'installed']);
+    else if (!cfgs.some(isV2)) parts.push(['plugin entry', 'absent']);
+    return parts;
+  },
 };
 
 module.exports = { opencode, opencodeConfigDir };

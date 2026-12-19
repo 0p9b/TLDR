@@ -64,6 +64,9 @@ If you want to install for one agent (or want to know exactly what command runs 
 | **Prime Agent** | `node bin/install.js --only prime` | Yes (global `~/.prime/agent/AGENTS.md` + skill) |
 | **dsh** | `node bin/install.js --only dsh` | Yes (global `~/.dsh/AGENTS.md` + skill) |
 | **ZCode** | `node bin/install.js --only zcode` | Yes (global `~/.zcode/AGENTS.md` + skill) |
+| **Mistral Vibe** | `node bin/install.js --only mistral` | Yes (global `~/.vibe/AGENTS.md` + skill) |
+| **Lite Agent** | `node bin/install.js --only lite-agent` | Yes (global `~/.lite-agent/AGENTS.md` + skill) |
+| **A0 Lite** | `node bin/install.js --only a0lite` | Yes (global `~/.a0lite/config/.a0lite/AGENTS.md` + skill) |
 | **Cursor** | `node bin/install.js --only cursor` *(or `npx --allow-git=root -y github:0p9b/TLDR -- --only cursor`)* | Skill (`/tldr`) at `~/.cursor/skills/`; cursor-agent has no global rules file, so always-on needs a manual rule file (see Always-on rules) |
 | **Windsurf** | `npx skills add 0p9b/TLDR -a windsurf` | Per-session by default; copy the rule file by hand for always-on |
 | **Cline** | native (`~/.cline/CLINE.md` + `~/.cline/skills/`) | Always-on |
@@ -82,7 +85,6 @@ If you want to install for one agent (or want to know exactly what command runs 
 | **Block Goose** | `npx skills add 0p9b/TLDR -a goose` | No |
 | **iFlow CLI** | `npx skills add 0p9b/TLDR -a iflow-cli` | No |
 | **Kiro CLI** | `npx skills add 0p9b/TLDR -a kiro-cli` | No |
-| **Mistral Vibe** | `npx skills add 0p9b/TLDR -a mistral-vibe` | No |
 | **OpenHands** | `npx skills add 0p9b/TLDR -a openhands` | No |
 | **Qwen Code** | `npx skills add 0p9b/TLDR -a qwen-code` | No |
 | **Atlassian Rovo Dev** | `npx skills add 0p9b/TLDR -a rovodev` | No |
@@ -217,7 +219,7 @@ What it removes:
 - TLDR hook entries from `$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/`; matched by TLDR hook script paths).
 - Hook files in `$CLAUDE_CONFIG_DIR/hooks/` — the `tldr/` folder, and the loose `tldr-*` files older versions left there.
 - The Claude Code plugin and the Gemini CLI extension (if installed).
-- The opencode native plugin (`~/.config/opencode/plugins/tldr/`, the `plugin` entry from `opencode.json`, our skill/command files, the TLDR block from `AGENTS.md`, and the opencode level files).
+- The opencode native plugin (`~/.config/opencode/plugins/tldr/`, the `plugin` entry from `opencode.json` if there is one, our skill/command files, the TLDR block from `AGENTS.md`, and the opencode level files).
 - The OpenClaw workspace skill folder and the marker-fenced block from `~/.openclaw/workspace/SOUL.md` (when present).
 - The Hermes managed block from `~/.hermes/SOUL.md` and TLDR skill dirs under `~/.hermes/skills/productivity/` (when present).
 - The rules, skills, hooks and extension of every other agent it installed for, including `npx skills` installs it made itself. TLDR's own folders go as a whole, with any edits you made inside them.

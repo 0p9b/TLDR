@@ -36,13 +36,14 @@ function seed(box, prov) {
 }
 
 for (const prov of FILE_AGENTS) {
-  for (const start of ['empty', 'with user files']) {
+  for (const start of ['empty', 'with user files', ...(prov.id === 'opencode' ? ['opencode v2'] : [])]) {
     test(`${prov.id}: install then uninstall leaves the folder as it was (${start})`, (t) => {
       const box = sandbox(t);
       box.stub('pi');
       // OpenClaw has nowhere to install to until it has made its workspace.
       fs.mkdirSync(box.p('.openclaw/workspace'), { recursive: true });
-      if (start !== 'empty') seed(box, prov);
+      if (start === 'opencode v2') box.write('.config/opencode/opencode.json', '{\n  // mine\n  "plugins": ["./plugins/other"]\n}\n');
+      else if (start !== 'empty') seed(box, prov);
       const before = box.snapshot();
 
       const on = box.install('--only', prov.id, '--with-hooks', '--with-statusline');
@@ -108,4 +109,27 @@ test('an agent that needs the repo says so when the installer was copied out alo
   assert.equal(status, 1);
   assert.match(stderr, /requires a local clone/);
   assert.equal(box.exists('.codex'), false);
+});
+
+test('Pi-Bolt is installed and removed as Pi, with its own command', (t) => {
+  const box = sandbox(t);
+  box.stub('pi-bolt');
+  const on = box.install();
+  assert.equal(on.status, 0, on.stdout + on.stderr);
+  assert.ok(box.exists('.pi/agent/AGENTS.md'));
+  box.install('uninstall');
+  const ext = box.p('.pi/agent/extensions/tldr');
+  assert.deepEqual(box.calls(), [`pi-bolt install ${ext}`, `pi-bolt remove ${ext}`]);
+});
+
+test('Vibe, Lite Agent and A0 Lite are found by their commands', (t) => {
+  const box = sandbox(t);
+  for (const cmd of ['vibe', 'lite-agent', 'a0lite']) box.stub(cmd);
+  const on = box.install();
+  assert.equal(on.status, 0, on.stdout + on.stderr);
+  for (const dir of ['.vibe', '.lite-agent', '.a0lite/config/.a0lite']) {
+    assert.match(box.read(`${dir}/AGENTS.md`), /tldr-begin/);
+    assert.ok(box.exists(`${dir}/skills/tldr/SKILL.md`), dir);
+  }
+  assert.deepEqual(box.calls(), [], 'no npx, no agent run');
 });

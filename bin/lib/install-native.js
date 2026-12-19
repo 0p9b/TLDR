@@ -1,6 +1,6 @@
 'use strict';
 // Agents with a global AGENTS.md-style rules file, a skills folder, or both:
-// Codex, Pi, Grok, Antigravity, oh-my-pi, Cursor, Prime, dsh, ZCode … All driven
+// Codex, Pi, Grok, Antigravity, oh-my-pi, Cursor, Prime, dsh, ZCode, Vibe … All driven
 // by the provider's `native` entry: { dir, env?, rules, skills, hooks?, piExtension? }.
 
 const fs = require('fs');
@@ -37,14 +37,18 @@ function extensionFiles(ctx, dir) {
   ];
 }
 
+// Pi-Bolt is a build of Pi with the same folder and the same `install` command.
+const piCommand = (ctx) => (!ctx.hasCmd('pi') && ctx.hasCmd('pi-bolt') ? 'pi-bolt' : 'pi');
+
 function installPiExtension(ctx, dir) {
   const { io, warn } = ctx;
   const dest = extensionDir(dir);
   writeScripts(io, extensionFiles(ctx, dir));
   io.report(`  installed: ${dest}/`);
-  if (io.run('pi', ['install', dest]).status !== 0) {
-    warn(`  \`pi install\` failed — register manually: pi install ${dest}`);
-    ctx.fail('pi-extension', '`pi install` failed');
+  const pi = piCommand(ctx);
+  if (io.run(pi, ['install', dest]).status !== 0) {
+    warn(`  \`${pi} install\` failed — register manually: ${pi} install ${dest}`);
+    ctx.fail('pi-extension', `\`${pi} install\` failed`);
   }
 }
 
@@ -138,7 +142,7 @@ const native = {
     if (n.hooks) did.push(uninstallAgentHooks(ctx, n.hooks, dir));
     if (n.piExtension && fs.existsSync(extensionDir(dir))) {
       // Deleting the folder alone would leave Pi pointing at a missing package.
-      io.run('pi', ['remove', extensionDir(dir)]);
+      io.run(piCommand(ctx), ['remove', extensionDir(dir)]);
       did.push(removeDir(ctx, extensionDir(dir)));
     }
     if (n.hooks || n.piExtension) { // older Pi installs used hooks/tldr/ as well

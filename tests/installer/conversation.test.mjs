@@ -1,5 +1,5 @@
 // One conversation, played through every agent that can follow a level change:
-// the Claude-style hooks, the opencode plugin and the Pi extension. Whatever the
+// the Claude-style hooks, both opencode plugins and the Pi extension. Whatever the
 // agent, the model must see the same level at the same point.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,6 +57,34 @@ const AGENTS = {
     };
   },
 
+  'opencode v2': async (dir) => {
+    process.env.XDG_CONFIG_HOME = path.dirname(dir);
+    const { default: v2 } = await plugin('tldr-opencode/index.js');
+    let hooks;
+    const load = async () => {
+      hooks = {};
+      await v2.setup({ session: {
+        get: async ({ sessionID }) => ({ id: sessionID, parentID: sessionID.startsWith('sub-') ? sessionID.slice(4) : undefined }),
+        hook: async (name, fn) => { hooks[name] = fn; return { dispose() {} }; },
+      } });
+    };
+    await load();
+    const request = async (chat) => {
+      const input = { sessionID: chat, system: [{ type: 'text', text: 'You are opencode.' }], messages: [] };
+      await hooks.context(input);
+      return levelIn(input.system.map(p => p.text).join('\n'));
+    };
+    return {
+      start() {}, // v2 tells a plugin about a chat with its first message
+      async say(chat, text) {
+        await hooks.prompt({ sessionID: chat, messageID: 'm', prompt: { text }, delivery: 'queue' });
+        return request(chat);
+      },
+      request,
+      restart: load,
+    };
+  },
+
   Pi: async (dir) => {
     process.env.TLDR_CONFIG_DIR = dir;
     const { default: extension } = await plugin('tldr-pi/index.js');
@@ -110,5 +138,9 @@ for (const [name, open] of Object.entries(AGENTS)) {
     assert.equal(await agent.say('one', 'back again'), 'off', 'resuming keeps "off"');
     await agent.start('two', 'resume');
     assert.equal(await agent.say('two', '/tldr lite'), 'lite');
+
+    // Only opencode v2 says which chat started a subagent this way; v1 and Pi
+    // are covered in their own tests.
+    if (agent.request) assert.equal(await agent.request('sub-two'), 'lite', "a subagent takes its parent's level");
   });
 }

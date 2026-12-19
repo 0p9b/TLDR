@@ -4,6 +4,16 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- opencode v2: the plugin loads, switches levels and keeps them, as it does on v1.
+- Lite Agent and A0 Lite: always-on rules and the `tldr` skill (`--only lite-agent`, `--only a0lite`).
+- Pi-Bolt is detected and installed as Pi.
+
+### Changed
+
+- Mistral Vibe gets always-on rules in `~/.vibe/AGENTS.md`, and is detected by its `vibe` command. It used to get only the skill.
+
 ### Fixed
 
 - `install.sh` no longer marks the command files it wrote with `✗`.

@@ -8,6 +8,8 @@ const SKILL_DIRS = [
 ];
 
 const OPENCODE_COMMAND_FILES = ['tldr.md'];
+// plugin.js is for opencode v1, index.js for v2; chats.js is what they share.
+const OPENCODE_PLUGIN_FILES = ['plugin.js', 'index.js', 'chats.js', 'package.json'];
 const OPENCODE_PLUGIN_REL = './plugins/tldr/plugin.js';
 
 // The GitHub repo, and the version that installs without a clone download the
@@ -86,6 +88,7 @@ module.exports = {
   PINNED_REF,
   SKILL_DIRS,
   OPENCODE_COMMAND_FILES,
+  OPENCODE_PLUGIN_FILES,
   OPENCODE_PLUGIN_REL,
   HOOK_FILES,
   SESSION_MODULES,

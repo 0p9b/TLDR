@@ -406,7 +406,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
 <div class="stats">
   <div class="wrap">
     <div class="stat rv"><b data-count="1132" data-fmt="n">1,132</b><span>bytes in the whole prompt</span></div>
-    <div class="stat rv" style="--s:1"><b data-count="41">41</b><span>agents supported</span></div>
+    <div class="stat rv" style="--s:1"><b data-count="43">43</b><span>agents supported</span></div>
     <div class="stat rv" style="--s:2"><b data-count="0">0</b><span>runtime dependencies</span></div>
     <div class="stat rv" style="--s:3"><b>MIT</b><span>licensed, free</span></div>
   </div>
@@ -525,7 +525,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: va
       </div>
       <div class="panel" role="tabpanel" id="p0" aria-labelledby="t0">
         <div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR -- --all</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR -- --all" aria-label="Copy command">Copy</button></div>
-        <p class="note">Node 18 or newer. Auto-detects installed agents; <code>--all</code> adds hooks, per-repo init and optional extras. <code>node bin/install.js --list</code> prints the 41-agent matrix.</p>
+        <p class="note">Node 18 or newer. Auto-detects installed agents; <code>--all</code> adds hooks, per-repo init and optional extras. <code>node bin/install.js --list</code> prints the 43-agent matrix.</p>
       </div>
       <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1" hidden>
         <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --</code><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --" aria-label="Copy command">Copy</button></div>
@@ -665,7 +665,7 @@ done</pre></div>
   });
 
   // ----- agents marquee -----
-  var AGENTS = ['Claude Code','Gemini','Codex','Pi','Grok','oh-my-pi','Cursor','Windsurf','Cline','Continue','Kilo','Roo','Augment','opencode','OpenClaw','Hermes','Copilot','Aider Desk','Amp','Bob','Crush','Devin','Droid','ForgeCode','Goose','iFlow','Kiro','Mistral','OpenHands','Qwen','Rovo Dev','Tabnine','Trae','Warp','Replit','Junie','Qoder','Antigravity','Prime Agent','dsh','ZCode'];
+  var AGENTS = ['Claude Code','Gemini','Codex','Pi','Grok','oh-my-pi','Cursor','Windsurf','Cline','Continue','Kilo','Roo','Augment','opencode','OpenClaw','Hermes','Copilot','Aider Desk','Amp','Bob','Crush','Devin','Droid','ForgeCode','Goose','iFlow','Kiro','Mistral','OpenHands','Qwen','Rovo Dev','Tabnine','Trae','Warp','Replit','Junie','Qoder','Antigravity','Prime Agent','dsh','ZCode','Lite Agent','A0 Lite'];
   var marq = $('#marq');
   [0, 1].forEach(function (copy) {
     AGENTS.forEach(function (a) {

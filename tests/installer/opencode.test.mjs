@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { sandbox } from '../lib/sandbox.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
@@ -337,4 +338,23 @@ test('opencode plugin handles /tldr ultra and stop tldr via chat.message + syste
     fs.rmSync(xdg, { recursive: true, force: true });
     fs.rmSync(shimDir, { recursive: true, force: true });
   }
+});
+
+// ── opencode v2: plugin folders load by themselves ───────────────────────
+test('a v2 opencode config gets no plugin entry, and loses the one v1 needed', (t) => {
+  const box = sandbox(t);
+  const file = '.config/opencode/opencode.json';
+  const read = () => JSON.parse(fs.readFileSync(box.p(file), 'utf8'));
+  box.write(file, JSON.stringify({ plugins: ['mine'], plugin: ['/other', './plugins/tldr/plugin.js'] }));
+
+  const before = box.install('--only', 'opencode');
+  assert.equal(before.status, 0, before.stdout + before.stderr);
+  assert.deepEqual(read(), { plugins: ['mine'], plugin: ['/other'] });
+  for (const f of ['plugin.js', 'index.js', 'chats.js', 'package.json']) {
+    assert.ok(fs.existsSync(box.p('.config/opencode/plugins/tldr', f)), f);
+  }
+  assert.match(box.install('status').stdout, /opencode +up to date\n/);
+
+  box.write(file, JSON.stringify({ plugins: ['mine'], plugin: ['./plugins/tldr/plugin.js'] }));
+  assert.doesNotMatch(box.install('status').stdout, /opencode +up to date\n/, 'a leftover entry is worth an update');
 });
