@@ -34,3 +34,11 @@ test('a second run changes nothing', (t) => {
   s.sh('install.sh', '--with-hermes');
   assert.deepEqual(s.snapshot(), before);
 });
+
+test('the check at the end finds every file it wrote', (t) => {
+  const r = sandbox(t).sh('install.sh', '--with-hermes');
+  const paths = (word) => r.stdout.split('\n').filter(l => l.startsWith(word)).map(l => l.slice(word.length + 1)).sort();
+  assert.deepEqual(paths('✗'), []);
+  assert.ok(paths('INSTALLED').length > 10);
+  assert.deepEqual(paths('✓'), paths('INSTALLED'));
+});

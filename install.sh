@@ -356,12 +356,13 @@ verify_path "$HOME/AGENTS.md"
 verify_path "$HOME/.config/opencode/AGENTS.md"
 verify_path "$HOME/.factory/AGENTS.md"
 verify_path "$HOME/.pi/agent/AGENTS.md"
+verify_path "$HOME/.grok/AGENTS.md"
 
-# command files (light check)
+# Every command file ends like its source. Cursor's has no frontmatter.
 for c in "$HOME/.claude/commands/tldr.md" \
          "$HOME/.config/opencode/commands/tldr.md" "$HOME/.factory/commands/tldr.md" \
          "$HOME/.cursor/commands/tldr.md"; do
-  if [ -f "$c" ] && grep -q 'Re-apply TLDR rules' "$c" 2>/dev/null; then
+  if [ -f "$COMMAND_PATH" ] && [ -f "$c" ] && [ "$(tail -n 1 "$c")" = "$(tail -n 1 "$COMMAND_PATH")" ]; then
     printf '✓ %s\n' "$c"
   else
     printf '✗ %s\n' "$c"

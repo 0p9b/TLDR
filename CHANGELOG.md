@@ -4,6 +4,10 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- `install.sh` no longer marks the command files it wrote with `✗`.
+
 ## [0.22.0] - 2026-12-18
 
 ### Added
