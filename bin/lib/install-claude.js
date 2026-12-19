@@ -63,7 +63,7 @@ function installPlugin(ctx, dir) {
     else ctx.fail('claude', 'claude plugin install failed');
     return ok;
   }
-  if (ctx.opts.force || ctx.opts.recorded) {
+  if (ctx.opts.force || ctx.opts.recorded || !pluginIsCurrent(ctx, before)) {
     if (run('marketplace', 'update', 'tldr') && run('update', PLUGIN)) ctx.done('claude');
     else ctx.fail('claude', 'claude plugin update failed');
   } else {

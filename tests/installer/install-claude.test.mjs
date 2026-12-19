@@ -31,6 +31,13 @@ test('claude: an installed plugin is left alone, and --force updates it', async 
   assert.deepEqual(b.results.installed, ['claude']);
 });
 
+test('claude: an out-of-date plugin is updated without --force', async () => {
+  const a = claude({ capture: says(plugin({ installPath: tmpDir() })) });
+  await a.install();
+  assert.deepEqual(a.calls, ['claude plugin marketplace update tldr', 'claude plugin update tldr@tldr']);
+  assert.deepEqual(a.results.installed, ['claude']);
+});
+
 test('claude: an older CLI without --json still has its plugin recognised', async () => {
   const a = claude({ capture: (cmd, args) => (args.includes('--json') ? { status: 1, stdout: '' } : { status: 0, stdout: 'tldr@tldr 0.20.0' }) });
   await a.install();

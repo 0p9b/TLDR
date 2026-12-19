@@ -18,6 +18,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 - Codex: `$tldr ultra` and a plain `tldr ultra` change the level. Codex rejects `/tldr`, so its hook never saw a level and kept reminding the model of the old one.
 - `tldr mode ultra` sets that level. It used to set the default one.
+- `tldr install --only claude` updates an out-of-date plugin, as `tldr status` says. It used to skip it.
 - `install.sh` no longer marks the command files it wrote with `✗`.
 
 ## [0.22.0] - 2026-12-18
