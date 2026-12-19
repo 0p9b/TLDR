@@ -95,7 +95,7 @@ nav .brand{font-weight:900;font-size:30px;letter-spacing:-.02em;margin-right:aut
 .cmd :focus-visible{outline-color:#fff;outline-offset:-5px}
 .hero .cmd{margin-top:32px}
 .fact{margin-top:22px;font-weight:700;max-width:34em}
-.owl{align-self:end;justify-self:end;width:min(124%,700px);margin:0 -18px calc(var(--in) - 4px) 0;transform-origin:50% 100%}
+.owl{justify-self:end;width:min(118%,680px);margin-bottom:40px;transform-origin:50% 100%}
 .owl img{display:block;width:100%;height:auto}
 @media (prefers-reduced-motion:no-preference){.owl{animation:land .9s cubic-bezier(.2,.9,.25,1) both}}
 @keyframes land{0%{transform:translateY(-36px) rotate(3.5deg)}55%{transform:translateY(0) rotate(-1.6deg)}80%{transform:rotate(.5deg)}100%{transform:none}}
@@ -193,7 +193,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
   .hero{min-height:0}
   .hero-in{grid-template-columns:minmax(0,1fr)}
   .hero-copy{padding-block:40px 24px}
-  .owl{justify-self:center;width:min(100%,460px);margin-right:0}
+  .owl{justify-self:center;width:min(100%,460px);margin-bottom:40px}
   .try-grid,.kept-grid,.install .wrap,.numbers .top,.agents .top{grid-template-columns:minmax(0,1fr)}
   .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
   .levels legend{grid-column:1/-1}
@@ -220,7 +220,8 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
   dl>div{grid-template-columns:1fr}
   .agents ul{columns:2;font-size:20px}
 }
-@media (min-width:901px) and (max-height:780px){h1{font-size:clamp(46px,5.2vw,76px)}.hero-copy{padding-block:20px 56px}.owl{width:min(110%,600px)}}
+@media (min-width:901px) and (max-height:780px){h1{font-size:clamp(46px,5.2vw,76px)}.hero-copy{padding-block:20px 56px}.owl{margin-bottom:36px}}
+@media (min-width:1181px) and (max-height:780px){.owl{width:min(110%,600px)}}
 @media (max-width:374px){.opt2{display:none}.levels{grid-template-columns:repeat(3,1fr)}.cmd code{font-size:14px}.copy{min-width:70px;padding-inline:12px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 @media print{.needs-js,.copy,nav{display:none}}
