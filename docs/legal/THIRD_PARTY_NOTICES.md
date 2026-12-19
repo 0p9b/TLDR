@@ -48,9 +48,9 @@ See also: [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
 ## Website fonts
 
-The landing page (`docs/index.html`) self-hosts two variable fonts under `docs/assets/fonts/`:
+The landing page (`docs/index.html`) self-hosts two fonts under `docs/assets/fonts/`:
 
-- Bricolage Grotesque (`bricolage-latin.woff2`), © The Bricolage Grotesque Project Authors
-- Geist Mono (`geist-mono-latin.woff2`), © The Geist Project Authors
+- Overpass (`overpass-sub.woff2`), © The Overpass Project Authors
+- Overpass Mono (`overpass-mono-sub.woff2`), © The Overpass Project Authors
 
-Both are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). Latin subsets, served as distributed by Google Fonts.
+Both are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). The files are subsets of the Google Fonts versions, cut to the characters the page uses.

@@ -1,847 +1,553 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TLDR — Verdict first. Filler never.</title>
-<meta name="description" content="TLDR makes AI coding agents answer verdict-first: a 1,132-byte prompt plus a multi-agent installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter; tools, code, and safety stay exact.">
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0A0E14" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TLDR: short answers from your coding agent</title>
+<meta name="description" content="TLDR is a free set of rules that makes AI coding agents give the verdict first and skip the filler. One installer for Claude Code, Codex, Gemini, Cursor and 39 more. Code, tools and safety warnings stay whole.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFC61A">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-<link rel="icon" type="image/svg+xml" href="assets/tldr-mascot.svg">
 <link rel="canonical" href="https://0p9b.github.io/TLDR/">
-<link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/overpass-sub.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://0p9b.github.io/TLDR/">
-<meta property="og:title" content="TLDR — Verdict first. Filler never.">
-<meta property="og:description" content="Verdict-first output for AI coding agents. Tiny prompt + installer for 40+ agent CLIs. Honest numbers included.">
+<meta property="og:title" content="TLDR: short answers from your coding agent">
+<meta property="og:description" content="Verdict first. Filler never. Free rules and one installer for 43 AI coding agents, with measured numbers.">
 <meta property="og:image" content="https://raw.githubusercontent.com/0p9b/TLDR/main/docs/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Self-contained: fonts are self-hosted (OFL, see docs/legal/THIRD_PARTY_NOTICES.md).
-     Rendering this page contacts no external host (no webfont/CDN visitor-IP disclosure). -->
+     Rendering this page contacts no external host. -->
 <script>
-// Restore the saved theme before first paint. Dark is the default.
-(function () {
-  try {
-    var t = localStorage.getItem('tldr-theme');
-    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-  } catch (e) {}
-})();
+(function (d) {
+  var t; d.classList.add('js');
+  try { t = localStorage.getItem('tldr-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  d.setAttribute('data-theme', t);
+})(document.documentElement);
 </script>
 <style>
-@font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("assets/fonts/bricolage-latin.woff2") format("woff2");
-  font-weight: 400 800; font-style: normal; font-display: swap;
+@font-face{font-family:Overpass;src:url(assets/fonts/overpass-sub.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Overpass Mono";src:url(assets/fonts/overpass-mono-sub.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Overpass Fallback";src:local("Arial");size-adjust:99%;ascent-override:89%;descent-override:38%;line-gap-override:0%}
+:root{
+  --sign:#FFC61A;--ink:#17150F;--road:#202327;--go:#00693C;--post:#9AA0A6;
+  --page:#fff;--text:#17150F;--soft:#55524A;--line:#D5D7DA;
+  --r:28px;--in:14px;--bw:5px;--pad:clamp(24px,5.6vw,80px);
+  --sans:Overpass,"Overpass Fallback",Arial,sans-serif;--mono:"Overpass Mono",ui-monospace,Menlo,monospace;
 }
-@font-face {
-  font-family: "Geist Mono";
-  src: url("assets/fonts/geist-mono-latin.woff2") format("woff2");
-  font-weight: 400 600; font-style: normal; font-display: swap;
+[data-theme=dark]{--sign:#F2B90F;--road:#121416;--go:#005A34;--page:#24282D;--text:#F3F1EA;--soft:#B9BCC0;--line:#444A51;--post:#6C737A}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scrollbar-color:var(--ink) var(--sign);background:var(--page)}
+body{margin:0;background:var(--page);color:var(--text);font:400 18px/1.55 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd,figure,fieldset,table{margin:0;padding:0}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+h1,h2,h3{text-wrap:balance}
+h1{font-weight:900;font-size:clamp(46px,6.7vw,96px);line-height:.98;letter-spacing:-.03em}
+h2{font-weight:900;font-size:clamp(34px,4.2vw,60px);line-height:1.04;letter-spacing:-.025em}
+h3{font-weight:700;font-size:22px;line-height:1.3}
+p{text-wrap:pretty}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:.2em}
+a:hover{text-decoration-thickness:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font-family:var(--mono);font-weight:500;font-size:.92em}
+::selection{background:var(--ink);color:var(--sign)}
+:focus-visible{outline:4px solid currentColor;outline-offset:4px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:24px;top:-80px;z-index:9;background:var(--ink);color:var(--sign);padding:12px 18px;border-radius:8px}
+.skip:focus{top:24px}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:var(--pad)}
+.sec{padding-block:clamp(72px,9vw,120px)}
+.lead{font-size:clamp(18px,1.5vw,21px);max-width:60ch}
+html:not(.js) .needs-js{display:none}
+.js .no-js{display:none}
+
+/* Plates: a border line set in from the edge, as on a real sign */
+.plate{position:relative;isolation:isolate}
+.plate::before{content:"";position:absolute;inset:var(--in);border:var(--bw) solid currentColor;border-radius:var(--r);pointer-events:none;z-index:-1}
+.yellow{background:var(--sign);color:#17150F}
+.go{background:var(--go);color:#fff}
+.road{background:var(--road);color:#F3F1EA}
+.road ::selection,.go ::selection{background:var(--sign);color:#17150F}
+
+/* Nav */
+nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,36px);padding-block:40px 0;font-weight:700;font-size:17px}
+nav a{text-decoration:none;padding-block:8px}
+nav a:hover{text-decoration:underline;text-decoration-thickness:3px}
+nav .brand{font-weight:900;font-size:30px;letter-spacing:-.02em;margin-right:auto;line-height:1}
+.theme{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border:0;background:none;border-radius:50%}
+.theme:hover{background:#17150F;color:var(--sign)}
+
+/* Hero */
+.hero{min-height:100svh;display:flex;flex-direction:column}
+.hero .wrap{width:100%}
+.hero-in{flex:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);column-gap:24px;align-items:center}
+.hero-copy{padding-block:48px 88px}
+.hero .lead{margin-top:28px;max-width:46ch}
+.cmd{display:flex;align-items:center;gap:12px;background:#17150F;color:#fff;border-radius:14px;padding:8px 8px 8px 20px;max-width:100%;width:fit-content}
+.cmd code{overflow-wrap:anywhere;line-height:1.45;padding-block:10px;font-size:16px;min-width:0}
+.cmd+.cmd{margin-top:12px}
+.copy{flex:none;border:0;border-radius:9px;background:var(--sign);color:#17150F;font-weight:700;min-height:48px;min-width:92px;padding:4px 20px 0;transition:background .15s,transform .15s}
+.copy:hover{background:#fff}
+.copy:active{transform:scale(.96)}
+.cmd :focus-visible{outline-color:#fff;outline-offset:-5px}
+.hero .cmd{margin-top:32px}
+.fact{margin-top:22px;font-weight:700;max-width:34em}
+.owl{align-self:end;justify-self:end;width:min(124%,700px);margin:0 -18px calc(var(--in) - 4px) 0;transform-origin:50% 100%}
+.owl img{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion:no-preference){.owl{animation:land .9s cubic-bezier(.2,.9,.25,1) both}}
+@keyframes land{0%{transform:translateY(-36px) rotate(3.5deg)}55%{transform:translateY(0) rotate(-1.6deg)}80%{transform:rotate(.5deg)}100%{transform:none}}
+
+/* The live sign */
+.try{padding-bottom:0}
+.try-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(32px,4.5vw,64px);margin-top:48px}
+.try-head{display:grid;gap:16px;max-width:820px}
+.try-head .lead{color:var(--soft)}
+legend{padding:0;font-weight:700;margin-bottom:10px}
+.pick{display:block;position:relative}
+.pick+.pick{margin-top:4px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick span{display:block;padding:10px 14px 8px;border-radius:10px;line-height:1.35;border:2px solid transparent}
+.pick:hover span{border-color:var(--line)}
+.pick input:checked+span{background:var(--text);color:var(--page);font-weight:700}
+.pick input:focus-visible+span{outline:4px solid var(--text);outline-offset:3px}
+fieldset+fieldset{margin-top:28px}
+.say{margin-top:20px;color:var(--soft);font-size:17px;min-height:5em}
+.say code{color:var(--text)}
+.stand{position:relative;padding-bottom:104px;--r:24px}
+.stand::before,.stand::after{content:"";position:absolute;bottom:0;width:20px;height:140px;background:var(--post)}
+.stand::before{left:18%}.stand::after{right:18%}
+.sign{height:560px;border-radius:calc(var(--r) + var(--in));padding:46px 50px 38px;z-index:1;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
+.words{font-weight:700;line-height:1.14;letter-spacing:-.015em;font-size:clamp(34px,5vw,76px);overflow:visible}
+.words span{display:inline-block;transform-origin:0 0;will-change:auto}
+.words .cut{text-decoration:line-through;text-decoration-thickness:.12em;opacity:.38;transition:opacity .3s}
+.count{position:absolute;right:0;bottom:24px;font-weight:700;font-size:20px;left:0;text-align:center}
+
+/* Numbers */
+.numbers .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end}
+.numbers a{color:var(--sign)}
+table{width:100%;border-collapse:collapse;margin-top:56px;display:block}
+tbody{display:block}
+thead tr{display:flex;gap:28px;font-size:16px}
+thead th{font-weight:400;text-align:left}
+thead th:not(.sr)::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--k);margin-right:9px;vertical-align:-1px}
+tbody tr{display:grid;grid-template-columns:190px minmax(0,1fr) 130px;column-gap:24px;row-gap:3px;padding-block:16px;border-top:1px solid #474C52;align-items:center}
+thead tr{padding-bottom:20px}
+tbody th{grid-row:1/3;text-align:left;font-weight:700;font-size:22px;line-height:1.25}
+tbody small{display:block;font-weight:400;font-size:15px;color:#C3C6CA}
+td{padding:0;display:flex;align-items:center;gap:12px;grid-column:2;height:24px;font-size:17px;line-height:1}
+td b{font-weight:700;padding-top:3px}
+td.c b{font-weight:400}
+td i{display:block;height:20px;width:calc((100% - 52px)*var(--w));border-radius:0 4px 4px 0;background:#8D949B;transition:filter .15s}
+td.t i{background:var(--sign)}
+tr:hover td i{filter:brightness(1.12)}
+td.p{grid-column:3;grid-row:1/3;height:auto;justify-content:end;font-weight:700;font-size:22px}
+.trade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 64px;margin-top:56px}
+.trade p{margin-top:8px;max-width:56ch}
+.note{font-size:16px;color:#C3C6CA;margin-top:16px;max-width:75ch}
+
+/* Kept whole */
+.kept-grid{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:clamp(40px,7vw,112px);align-items:center}
+.diamond{width:100%;aspect-ratio:1;display:grid;place-items:center}
+.diamond>div{width:70.7%;aspect-ratio:1;rotate:45deg;display:grid;place-items:center;border-radius:34px;--r:22px;--in:12px}
+.diamond p{rotate:-45deg;width:112%;text-align:center;font-weight:900;font-size:clamp(22px,2.5vw,36px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+dl{margin-top:36px}
+dl>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 24px;padding-block:18px;border-top:2px solid var(--line)}
+dt{font-weight:700;font-size:20px;line-height:1.4}
+dd{max-width:52ch}
+
+/* Agents */
+.agents{padding-block:clamp(84px,9vw,128px)}
+.agents .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px 64px;align-items:end}
+.agents ul{columns:5;column-gap:28px;margin-top:52px;font-weight:700;font-size:clamp(20px,1.9vw,27px);line-height:1.62;letter-spacing:-.005em}
+.agents li{break-inside:avoid}
+
+/* Install */
+.install .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px clamp(40px,6vw,96px);align-items:start}
+.install{padding-block:clamp(84px,10vw,144px)}
+.install .lead{margin-top:20px}
+.install .grid-r{min-width:0}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px}
+[role=tab]{border:2px solid #17150F;background:none;border-radius:999px;font-weight:700;font-size:17px;padding:8px 18px 5px;min-height:44px}
+[role=tab]:hover{background:#17150F1f}
+[role=tab][aria-selected=true]{background:#17150F;color:var(--sign)}
+.js .panels{display:grid}.js .panels>*{grid-area:1/1;min-width:0}.js .panels [hidden]{display:block;visibility:hidden}
+[role=tabpanel]+[role=tabpanel]{margin-top:32px}
+.js [role=tabpanel]+[role=tabpanel]{margin-top:0}
+[role=tabpanel] p{margin-top:18px;max-width:60ch}
+[role=tabpanel] .stop{font-weight:700}
+
+footer{padding-block:56px 48px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:24px 56px;align-items:baseline}
+footer .brand{font-weight:900;font-size:30px;margin-right:auto;letter-spacing:-.02em}
+footer ul{display:flex;flex-wrap:wrap;gap:8px 28px}
+footer a{display:inline-block;padding-block:6px}
+footer p{width:100%;font-size:16px;color:#C3C6CA}
+
+@media (max-width:1180px){.owl{width:100%}.agents ul{columns:4}.try-grid{grid-template-columns:260px minmax(0,1fr)}.sign{height:520px}}
+@media (max-width:900px){
+  .js .panels{display:block}.js .panels [hidden]{display:none}
+  nav .opt{display:none}
+  .hero{min-height:0}
+  .hero-in{grid-template-columns:minmax(0,1fr)}
+  .hero-copy{padding-block:40px 24px}
+  .owl{justify-self:center;width:min(100%,460px);margin-right:0}
+  .try-grid,.kept-grid,.install .wrap,.numbers .top,.agents .top{grid-template-columns:minmax(0,1fr)}
+  .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .levels legend{grid-column:1/-1}
+  .levels .pick{margin:0}
+  .levels .pick span{padding:11px 2px 8px;text-align:center;font-size:16px;border-color:var(--line)}
+  .say{min-height:4.8em}
+  .diamond{max-width:420px;margin-inline:auto}
+  .agents ul{columns:3}
 }
-
-:root[data-theme="dark"] {
-  --bg: #0A0E14;
-  --bg-2: #0F141C;
-  --panel: #121923;
-  --panel-2: #172030;
-  --line: #1E2733;
-  --line-2: #2B3849;
-  --text: #E7ECF3;
-  --mute: #9AA7B8;
-  --dim: #66748A;
-  --accent: #7AA2FF;
-  --accent-ink: #0A0E14;
-  --cut: #FF7F70;
-  --good: #5FE0AE;
-  --glow: rgba(122, 162, 255, 0.16);
-  --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
-  color-scheme: dark;
+@media (max-width:640px){
+  :root{--r:18px;--in:8px;--bw:4px}
+  nav{padding-top:28px;gap:14px}nav .brand{font-size:26px}
+  h1{font-size:clamp(40px,13.2vw,58px)}
+  .cmd{padding-left:14px}.cmd code{font-size:15px}
+  .hero .cmd{width:100%}.cmd code{flex:1}.stand::before{left:5%}.stand::after{right:5%}.count{font-size:18px}
+  .sign{height:440px;padding:26px 26px 22px}
+  .stand{--r:16px}
+  tbody tr{grid-template-columns:minmax(0,1fr) auto;padding-block:18px}
+  tbody th{grid-row:1;grid-column:1}
+  tbody small{display:inline}
+  td{grid-column:1/-1}
+  td.p{grid-column:2;grid-row:1;height:auto}
+  .trade{grid-template-columns:minmax(0,1fr);gap:32px}
+  dl>div{grid-template-columns:1fr}
+  .agents ul{columns:2;font-size:20px}
 }
-:root[data-theme="light"] {
-  --bg: #F5F7FA;
-  --bg-2: #EDF0F5;
-  --panel: #FFFFFF;
-  --panel-2: #F2F5F9;
-  --line: #DCE2EA;
-  --line-2: #C3CCD9;
-  --text: #0E141C;
-  --mute: #46556A;
-  --dim: #6F7D91;
-  --accent: #2B59E6;
-  --accent-ink: #FFFFFF;
-  --cut: #C93A29;
-  --good: #0E7A55;
-  --glow: rgba(43, 89, 230, 0.12);
-  --shadow: 0 24px 50px -26px rgba(16, 32, 64, 0.35);
-  color-scheme: light;
-}
-:root {
-  --sans: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 14px;
-  --radius-sm: 8px;
-  --ease: cubic-bezier(.2, .7, .2, 1);
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--bg); color: var(--text);
-  font-family: var(--sans); font-size: 1.0625rem; line-height: 1.6;
-  font-optical-sizing: auto; -webkit-font-smoothing: antialiased;
-  transition: background-color .3s var(--ease), color .3s var(--ease);
-}
-a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-a:hover { text-decoration-thickness: 2px; }
-code, pre, kbd { font-family: var(--mono); }
-code { font-size: .88em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: .08em .4em; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; z-index: 100; font-weight: 600; }
-.skip:focus { left: 8px; }
-.wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
-h1, h2, h3 { font-weight: 700; letter-spacing: -0.025em; line-height: 1.08; margin: 0; }
-p { margin: 0; }
-
-/* scroll progress */
-.progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 60; pointer-events: none; }
-.progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
-
-/* ---------- nav ---------- */
-.nav { position: sticky; top: 0; z-index: 50; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
-.nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em; }
-.brand img { width: 28px; height: 28px; border-radius: 7px; }
-.nav-links { display: flex; gap: 4px; margin-left: 8px; }
-.nav-links a { color: var(--mute); text-decoration: none; font-size: .95rem; padding: 6px 12px; border-radius: 8px; transition: color .2s, background-color .2s; }
-.nav-links a:hover { color: var(--text); background: var(--panel); }
-.nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 .92rem/1 var(--sans); padding: 11px 16px; border-radius: 10px; border: 1px solid var(--line-2);
-  background: var(--panel); color: var(--text); cursor: pointer; text-decoration: none; transition: transform .2s var(--ease), border-color .2s, background-color .2s; }
-.btn:hover { transform: translateY(-1px); border-color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover { filter: brightness(1.08); }
-.icon-btn { width: 40px; height: 40px; padding: 0; justify-content: center; position: relative; }
-.icon-btn svg { position: absolute; width: 18px; height: 18px; transition: opacity .25s, transform .35s var(--ease); }
-:root[data-theme="dark"] .icon-btn .i-sun { opacity: 0; transform: rotate(-60deg) scale(.6); }
-:root[data-theme="light"] .icon-btn .i-moon { opacity: 0; transform: rotate(60deg) scale(.6); }
-
-/* ---------- hero ---------- */
-.hero { position: relative; padding: 88px 0 72px; overflow: clip; }
-.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 56px 56px; opacity: .55;
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 20%, transparent 75%); }
-.hero::after { content: ""; position: absolute; width: 720px; height: 720px; left: 58%; top: -280px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, var(--glow), transparent 65%); animation: drift 18s ease-in-out infinite alternate; }
-@keyframes drift { from { transform: translate3d(-60px, 0, 0); } to { transform: translate3d(80px, 40px, 0); } }
-.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 56px; align-items: center; }
-.pill { display: inline-flex; align-items: center; gap: 8px; font: 500 .82rem/1 var(--mono); color: var(--mute); border: 1px solid var(--line-2); border-radius: 999px; padding: 7px 12px; background: var(--panel); text-decoration: none; }
-.pill b { color: var(--good); font-weight: 500; }
-.pill:hover { border-color: var(--accent); color: var(--text); }
-.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 var(--good); animation: pulse 2.4s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
-h1 { font-size: clamp(3.1rem, 7.4vw, 6.4rem); font-weight: 800; letter-spacing: -0.045em; line-height: .96; margin: 24px 0 22px; }
-h1 span { display: block; }
-.lede { font-size: 1.2rem; color: var(--mute); max-width: 34em; }
-.lede strong { color: var(--text); font-weight: 600; }
-.install { margin-top: 32px; display: flex; align-items: stretch; max-width: 520px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); overflow: hidden; box-shadow: var(--shadow); }
-.install code { flex: 1; min-width: 0; border: 0; background: none; border-radius: 0; padding: 15px 16px; font-size: .92rem; color: var(--text); overflow-x: auto; white-space: nowrap; }
-.install code::before { content: "$ "; color: var(--dim); }
-.copy { font: 600 .82rem/1 var(--sans); border: 0; border-left: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); padding: 0 18px; cursor: pointer; transition: background-color .2s, color .2s; }
-.copy:hover { background: var(--accent); color: var(--accent-ink); }
-.copy.done { background: var(--good); color: var(--bg); }
-.hero-links { margin-top: 18px; color: var(--mute); font-size: .95rem; }
-
-/* ---------- compressor ---------- */
-.comp { background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
-.comp-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
-.dots { display: flex; gap: 6px; }
-.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
-.comp-title { font: 500 .78rem/1 var(--mono); color: var(--dim); margin-left: 4px; }
-.prompts { display: flex; gap: 6px; padding: 14px 16px 0; flex-wrap: wrap; }
-.prompts button { font: 500 .8rem/1.2 var(--mono); color: var(--mute); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; transition: color .2s, border-color .2s, background-color .2s; }
-.prompts button:hover { color: var(--text); border-color: var(--line-2); }
-.prompts button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.q { padding: 16px 20px 4px; font: 500 .9rem/1.5 var(--mono); color: var(--dim); }
-.q::before { content: "› "; color: var(--accent); }
-.stream { padding: 8px 20px 18px; min-height: 178px; font-size: 1.04rem; line-height: 1.75; color: var(--text); }
-.stream .t { display: inline; transition: color .45s var(--ease), opacity .45s var(--ease), text-decoration-color .45s var(--ease); text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: 2px; }
-.stream .t.cut { color: var(--cut); opacity: .5; text-decoration-color: var(--cut); }
-.stream .t.p { margin-left: -0.25em; }
-.result { margin: 0 16px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg-2); padding: 14px 16px 16px; }
-.result-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 500 .76rem/1 var(--mono); color: var(--dim); margin-bottom: 10px; }
-.result-h b { color: var(--good); font-weight: 600; font-variant-numeric: tabular-nums; }
-.result-t { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; min-height: 3.2em; }
-.meter { height: 6px; border-radius: 3px; background: var(--line); margin-top: 12px; overflow: hidden; }
-.meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--good)); transform-origin: 0 50%; transform: scaleX(1); transition: transform .7s var(--ease); }
-.seg { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 16px 16px; padding: 4px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
-.seg::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 9px; background: var(--accent);
-  transform: translateX(calc(var(--i, 2) * 100%)); transition: transform .45s var(--ease); }
-.seg button { position: relative; font: 600 .86rem/1 var(--sans); color: var(--mute); background: none; border: 0; padding: 11px 6px; cursor: pointer; transition: color .25s; }
-.seg button[aria-checked="true"] { color: var(--accent-ink); }
-.comp-note { padding: 0 20px 16px; font-size: .8rem; color: var(--dim); }
-
-/* ---------- stats + marquee ---------- */
-.stats { border-block: 1px solid var(--line); background: var(--bg-2); }
-.stats .wrap { display: grid; grid-template-columns: repeat(4, 1fr); }
-.stat { padding: 30px 24px; border-left: 1px solid var(--line); }
-.stat:first-child { border-left: 0; padding-left: 0; }
-.stat b { display: block; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-.stat span { display: block; margin-top: 8px; color: var(--mute); font-size: .95rem; }
-.marq { overflow: hidden; border-bottom: 1px solid var(--line); padding: 18px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.marq-in { display: flex; width: max-content; gap: 36px; animation: slide 60s linear infinite; }
-.marq:hover .marq-in { animation-play-state: paused; }
-.marq span { font: 500 .95rem/1 var(--mono); color: var(--dim); white-space: nowrap; transition: color .2s; }
-.marq span:hover { color: var(--text); }
-@keyframes slide { to { transform: translateX(-50%); } }
-
-/* ---------- sections ---------- */
-section.sec { padding: 112px 0; }
-.sec-h { max-width: 720px; margin-bottom: 56px; }
-.sec-h h2 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); letter-spacing: -0.04em; }
-.sec-h p { margin-top: 18px; color: var(--mute); font-size: 1.14rem; max-width: 36em; }
-.grid { display: grid; gap: 16px; }
-.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; overflow: hidden; transition: border-color .25s, transform .35s var(--ease); }
-.card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 70%); }
-.card:hover { border-color: var(--line-2); transform: translateY(-3px); }
-.card:hover::after { opacity: 1; }
-.card h3 { font-size: 1.3rem; margin-bottom: 10px; }
-.card p { color: var(--mute); font-size: 1rem; }
-.card.wide { grid-column: span 2; }
-.shapes { list-style: none; padding: 0; margin: 18px 0 0; font: 500 .88rem/1.5 var(--mono); display: grid; gap: 8px; }
-.shapes li { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 8px; color: var(--mute); }
-.shapes li b { color: var(--text); font-weight: 500; }
-.cap { display: flex; gap: 22px; margin-top: 22px; }
-.cap div { font: 500 .8rem/1.3 var(--mono); color: var(--dim); }
-.cap b { display: block; font: 800 2.6rem/1 var(--sans); letter-spacing: -0.04em; color: var(--text); }
-.modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
-.mode { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-.mode code { background: none; border: 0; padding: 0; color: var(--accent); font-size: 1rem; font-weight: 600; }
-.mode p { margin-top: 10px; color: var(--mute); font-size: .96rem; }
-.mode.def { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-.mode small { font: 500 .72rem/1 var(--mono); color: var(--good); margin-left: 8px; }
-
-/* ---------- numbers ---------- */
-.warn { display: inline-flex; gap: 10px; align-items: center; font: 500 .82rem/1.3 var(--mono); color: var(--cut); border: 1px solid color-mix(in srgb, var(--cut) 45%, transparent); background: color-mix(in srgb, var(--cut) 8%, transparent); border-radius: 8px; padding: 9px 12px; margin-bottom: 22px; }
-.bars { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
-.bar-row { display: grid; grid-template-columns: 150px 1fr 150px; gap: 18px; align-items: center; padding: 10px 0; }
-.bar-row + .bar-row { border-top: 1px solid var(--line); }
-.bar-label { font: 500 .92rem/1 var(--mono); }
-.bar-label small { color: var(--dim); font-size: .8em; }
-.bar-track { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
-.bar-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--good))); border-radius: 6px; transform-origin: 0 50%; transform: scaleX(var(--w, 1)); transition: transform 1.1s var(--ease) calc(var(--d, 0) * 90ms); }
-.js .bar-fill { transform: scaleX(0); }
-.js .bars.in .bar-fill { transform: scaleX(var(--w, 1)); }
-.bar-val { font: 500 .85rem/1.3 var(--mono); color: var(--mute); text-align: right; }
-.bar-val b { color: var(--text); font-size: 1.1rem; font-weight: 600; margin-right: 8px; }
-.bar-foot { margin-top: 14px; color: var(--dim); font-size: .86rem; }
-.vs { margin-top: 16px; }
-.vs h3 { font-size: 1.15rem; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.vs h3 i { font-style: normal; font: 700 .85rem/1 var(--mono); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; }
-.vs .win h3 i { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
-.vs .lose h3 i { background: color-mix(in srgb, var(--cut) 18%, transparent); color: var(--cut); }
-.vs ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
-.vs li { color: var(--mute); font-size: .98rem; padding-left: 14px; border-left: 2px solid var(--line-2); }
-.vs li b { color: var(--text); font-weight: 600; }
-
-/* ---------- stack accordion ---------- */
-.acc { border-top: 1px solid var(--line); }
-.acc-item { border-bottom: 1px solid var(--line); }
-.acc-btn { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; text-align: left; padding: 26px 4px; background: none; border: 0; color: var(--text); cursor: pointer; font: inherit; }
-.acc-btn h3 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); font-family: var(--mono); font-weight: 500; letter-spacing: -0.02em; transition: color .2s; }
-.acc-btn:hover h3 { color: var(--accent); }
-.plus { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; position: relative; transition: background-color .3s, border-color .3s, transform .45s var(--ease); }
-.plus::before, .plus::after { content: ""; position: absolute; width: 12px; height: 1.5px; background: var(--text); transition: background-color .3s; }
-.plus::after { transform: rotate(90deg); }
-.acc-btn[aria-expanded="true"] .plus { background: var(--accent); border-color: var(--accent); transform: rotate(135deg); }
-.acc-btn[aria-expanded="true"] .plus::before, .acc-btn[aria-expanded="true"] .plus::after { background: var(--accent-ink); }
-.acc-body { padding: 0 4px 28px; color: var(--mute); max-width: 44em; }
-.acc-body[hidden] { display: none; }
-.acc-body.open { animation: wipe .55s var(--ease) both; }
-.acc-body.open > * { animation: rise .55s var(--ease) both; }
-@keyframes wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
-
-/* ---------- install ---------- */
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
-.tabs button { font: 600 .95rem/1 var(--sans); color: var(--mute); background: none; border: 0; padding: 14px 18px; cursor: pointer; position: relative; transition: color .2s; }
-.tabs button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform .35s var(--ease); }
-.tabs button[aria-selected="true"] { color: var(--text); }
-.tabs button[aria-selected="true"]::after { transform: scaleX(1); }
-.tabs button:hover { color: var(--text); }
-.panel { padding-top: 28px; }
-.panel[hidden] { display: none; }
-.js .panel:not([hidden]) { animation: rise .45s var(--ease) both; }
-.cmd { display: flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); overflow: hidden; margin-bottom: 10px; }
-.cmd code { flex: 1; min-width: 0; border: 0; background: none; border-radius: 0; padding: 16px 18px; overflow-x: auto; white-space: nowrap; font-size: .93rem; color: var(--text); }
-.cmd code::before { content: "$ "; color: var(--dim); }
-.note { color: var(--mute); font-size: .98rem; margin-top: 14px; max-width: 46em; }
-.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 18px; }
-.scroll pre { margin: 0; padding: 18px; font-size: .84rem; line-height: 1.7; color: var(--mute); background: var(--bg-2); }
-
-/* ---------- footer ---------- */
-footer { border-top: 1px solid var(--line); padding: 56px 0 48px; background: var(--bg-2); }
-.foot { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; }
-.foot p { color: var(--mute); font-size: .95rem; max-width: 26em; margin-top: 12px; }
-.foot h4 { margin: 0 0 12px; font-size: .95rem; font-weight: 700; }
-.foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.foot a { color: var(--mute); text-decoration: none; font-size: .95rem; }
-.foot a:hover { color: var(--text); text-decoration: underline; }
-.legal { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: .85rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-
-/* ---------- reveal ---------- */
-.js .rv { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--s, 0) * 70ms); }
-.js .rv.in, .js.reveal-all .rv { opacity: 1; transform: none; }
-
-/* ---------- responsive ---------- */
-@media (max-width: 980px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 44px; }
-  .hero { padding-top: 56px; }
-  .g3 { grid-template-columns: 1fr; }
-  .card.wide { grid-column: auto; }
-  .g2 { grid-template-columns: 1fr; }
-  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stats .wrap { grid-template-columns: repeat(2, 1fr); }
-  .stat:nth-child(3) { border-left: 0; padding-left: 0; }
-  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
-  .foot { grid-template-columns: 1fr 1fr; }
-  .nav-links { display: none; }
-}
-@media (max-width: 600px) {
-  .wrap { width: min(1180px, 100% - 32px); }
-  section.sec { padding: 72px 0; }
-  .bar-row { grid-template-columns: 1fr; gap: 8px; }
-  .bar-val { text-align: left; }
-  .modes { grid-template-columns: 1fr; }
-  .nav .btn.gh { display: none; }
-  .seg button { font-size: .8rem; }
-}
-
-/* ---------- reduced motion ---------- */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .marq { overflow-x: auto; }
-  .marq-in { width: auto; flex-wrap: wrap; }
-  .marq-in [aria-hidden="true"] { display: none; }
-  .js .rv { opacity: 1; transform: none; }
-  .js .bar-fill { transform: scaleX(var(--w, 1)); }
-}
+@media (min-width:901px) and (max-height:780px){h1{font-size:clamp(46px,5.2vw,76px)}.hero-copy{padding-block:20px 56px}.owl{width:min(110%,600px)}}
+@media (max-width:374px){.opt2{display:none}.levels{grid-template-columns:repeat(3,1fr)}.cmd code{font-size:14px}.copy{min-width:70px;padding-inline:12px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{.needs-js,.copy,nav{display:none}}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="progress" aria-hidden="true"><i id="prog"></i></div>
-
-<header class="nav">
+<a class="skip" href="#top">Skip to content</a>
+<header class="hero plate yellow" id="home">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="TLDR home"><img src="assets/tldr-mascot.svg" alt="" width="28" height="28">TLDR</a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#how">How it works</a>
-      <a href="#numbers">Numbers</a>
-      <a href="#stack">Stack</a>
+    <nav aria-label="Main">
+      <a class="brand" href="#home">TLDR</a>
+      <a class="opt" href="#how">Try it</a>
+      <a class="opt2" href="#numbers">Numbers</a>
+      <a class="opt" href="#stack">Agents</a>
       <a href="#install">Install</a>
+      <a href="https://github.com/0p9b/TLDR">GitHub</a>
+      <button class="theme needs-js" type="button" id="theme" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
     </nav>
-    <div class="nav-right">
-      <button class="btn icon-btn" id="theme" type="button" aria-pressed="false" aria-label="Switch to light theme">
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-      <a class="btn gh" href="https://github.com/0p9b/TLDR" target="_blank" rel="noopener">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        GitHub
-      </a>
+  </div>
+  <div class="wrap hero-in" id="top" tabindex="-1">
+    <div class="hero-copy">
+      <h1>Short answers from your coding agent</h1>
+      <p class="lead">TLDR is a free set of rules for Claude Code, Codex, Gemini and 40 other AI coding agents. They give the verdict first and skip the filler.</p>
+      <div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR">Copy<span class="sr"> command</span></button></div>
+      <p class="fact">Sonnet 5.5 replies average 138 tokens, against 363 with “Answer concisely.” <a href="#numbers">See the numbers</a></p>
     </div>
+    <div class="owl"><picture><source type="image/avif" srcset="assets/owl-480.avif 480w, assets/owl.avif 735w" sizes="(max-width:900px) min(88vw,460px), 700px"><img src="assets/owl.webp" width="735" height="512" fetchpriority="high" alt="The TLDR owl, scissors in hand, sitting inside a long scroll of text with a sticky note that reads “TL;DR Verdict first.”"></picture></div>
   </div>
 </header>
 
-<main id="main">
-<section class="hero" id="top">
-  <div class="wrap hero-grid">
-    <div class="rv">
-      <a class="pill" href="https://github.com/0p9b/TLDR/releases" target="_blank" rel="noopener"><span class="pulse" aria-hidden="true"></span>v0.23.0 <b>MIT</b> · zero dependencies</a>
-      <h1><span>Verdict first.</span><span>Filler never.</span></h1>
-      <p class="lede">TLDR is an output-style instruction for AI coding agents: a <strong>1,132-byte prompt</strong> plus an installer for Claude Code, Codex, Gemini, Cursor and 40+ agent CLIs. Prose gets shorter. Tools, code, paths and safety text stay exact.</p>
-      <div class="install">
-        <code id="hero-cmd">npx --allow-git=root -y github:0p9b/TLDR</code>
-        <button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR" aria-label="Copy install command">Copy</button>
-      </div>
-      <p class="hero-links">No Node? Use the <a href="#install">prompt-only install</a>. Every claim here links to <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">the honest numbers</a>.</p>
+<main>
+<section class="sec try" id="how">
+  <div class="wrap">
+    <div class="try-head">
+      <h2>Cut the words and the answer gets bigger</h2>
+      <p class="lead">Pick a question and a level. The sign never changes size, so every word that goes leaves room for the rest. We wrote these replies to show the rules.</p>
     </div>
-
-    <div class="rv" style="--s:2">
-      <div class="comp" id="comp" aria-label="Interactive compression demo">
-        <div class="comp-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="comp-title">agent session · illustrative</span></div>
-        <div class="prompts" role="group" aria-label="Choose a question">
-          <button type="button" data-p="0" aria-pressed="true">React re-render</button>
-          <button type="button" data-p="1" aria-pressed="false">git rebase</button>
-          <button type="button" data-p="2" aria-pressed="false">node_modules</button>
-        </div>
-        <div class="q" id="q">why does my React component re-render every time?</div>
-        <p class="stream" id="stream" aria-hidden="true"></p>
-        <div class="result" aria-live="polite">
-          <div class="result-h"><span id="lvl-name">TLDR full</span><span><b id="tok-out">19</b> / <span id="tok-in">71</span> tokens ≈ <b id="tok-pct">−73%</b></span></div>
-          <div class="result-t" id="result">New object ref each render. Inline prop makes new ref, re-render. Wrap in useMemo.</div>
-          <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-        </div>
-        <div class="seg" id="seg" role="radiogroup" aria-label="Compression level" style="--i:2">
-          <button type="button" role="radio" aria-checked="false" data-l="0">Off</button>
-          <button type="button" role="radio" aria-checked="false" data-l="1">Lite</button>
-          <button type="button" role="radio" aria-checked="true" data-l="2">Full</button>
-          <button type="button" role="radio" aria-checked="false" data-l="3">Ultra</button>
-        </div>
-        <p class="comp-note">Illustrative example, not a benchmark. Token counts are rough word-based estimates.</p>
+    <div class="try-grid">
+      <form class="needs-js" id="ctl">
+        <fieldset><legend>Question</legend>
+          <label class="pick"><input type="radio" name="q" value="0" checked><span>Why does my React component keep re-rendering?</span></label>
+          <label class="pick"><input type="radio" name="q" value="1"><span>What does git rebase do?</span></label>
+          <label class="pick"><input type="radio" name="q" value="2"><span>Can I delete node_modules?</span></label>
+        </fieldset>
+        <fieldset class="levels"><legend>Level</legend>
+          <label class="pick"><input type="radio" name="l" value="0"><span>Off</span></label>
+          <label class="pick"><input type="radio" name="l" value="1"><span>Lite</span></label>
+          <label class="pick"><input type="radio" name="l" value="2" checked><span>Full</span></label>
+          <label class="pick"><input type="radio" name="l" value="3"><span>Ultra</span></label>
+          <label class="pick"><input type="radio" name="l" value="4"><span>Wenyan</span></label>
+        </fieldset>
+        <p class="say" id="say"></p>
+      </form>
+      <div class="no-js"><h3>Before</h3><p>Sure! I’d be happy to help with that. Your component re-renders because you create a new object on every single render, so the prop is always new as far as React is concerned. I would recommend that you wrap it in useMemo, so the reference stays the same between renders.</p></div>
+      <div class="stand">
+        <div class="sign plate yellow"><p class="words" id="words">You create a new object on every render. Wrap it in useMemo.</p></div>
+        <p class="count" id="count" hidden></p>
+        <p class="sr" id="live" aria-live="polite"></p>
       </div>
     </div>
   </div>
 </section>
 
-<div class="stats">
+<section class="sec numbers road" id="numbers">
   <div class="wrap">
-    <div class="stat rv"><b data-count="1132" data-fmt="n">1,132</b><span>bytes in the whole prompt</span></div>
-    <div class="stat rv" style="--s:1"><b data-count="43">43</b><span>agents supported</span></div>
-    <div class="stat rv" style="--s:2"><b data-count="0">0</b><span>runtime dependencies</span></div>
-    <div class="stat rv" style="--s:3"><b>MIT</b><span>licensed, free</span></div>
-  </div>
-  <div class="marq" aria-label="Supported agents">
-    <div class="marq-in" id="marq"></div>
-  </div>
-</div>
-
-<section class="sec" id="how">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <h2>One small prompt, strict shapes.</h2>
-      <p>The whole mechanism is <a href="https://github.com/0p9b/TLDR/blob/main/TLDR.md" target="_blank" rel="noopener"><code>TLDR.md</code></a>: 1,132 bytes of length limits and answer shapes. Agents with skill, hook or slash-command systems can layer more on top.</p>
+    <div class="top">
+      <h2>Replies 62% shorter on Sonnet 5.5</h2>
+      <p>32 questions in Claude Code at the default level, against the plain instruction “Answer concisely.” Correct answers did not fall on any model. <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md">Read the method</a></p>
     </div>
-    <div class="grid g3">
-      <div class="card wide rv">
-        <h3>Short by default</h3>
-        <p>No preamble, no recap, no “Sure! I'd be happy to help.” Fragments are fine, technical terms stay exact. Ask for detail and you get all of it.</p>
-        <div class="cap"><div><b>1st</b>comes the answer</div><div><b>2</b>short sentences at most</div><div><b>0</b>warnings left out</div></div>
-      </div>
-      <div class="card rv" style="--s:1">
-        <h3>Answer shapes</h3>
-        <p>The prompt dispatches on the kind of question.</p>
-        <ul class="shapes">
-          <li><span>wrong premise</span><b>corrected first</b></li>
-          <li><span>comparison</span><b>what changes your choice</b></li>
-          <li><span>error</span><b>cause + fix</b></li>
-          <li><span>code, regex, SQL</span><b>artifact only</b></li>
-        </ul>
-      </div>
-      <div class="card rv">
-        <h3>It knows when to stop</h3>
-        <p>A warning about a destructive, irreversible or security-sensitive action is never left out, and is always written as a full sentence.</p>
-      </div>
-      <div class="card rv" style="--s:1">
-        <h3>Code is never compressed</h3>
-        <p>Code blocks, commits, PR descriptions, CLI flags and error strings stay verbatim. TLDR changes prose style only, never tools, logic, reasoning or safety.</p>
-      </div>
-      <div class="card rv" style="--s:2">
-        <h3>Style, not language</h3>
-        <p>Replies stay in your language. TLDR never forces an English opening, and code and API names stay verbatim.</p>
-      </div>
-    </div>
-    <div class="modes">
-      <div class="mode rv"><code>/tldr lite</code><p>Complete sentences, nothing you don't need.</p></div>
-      <div class="mode def rv" style="--s:1"><code>/tldr full</code><small>default</small><p>At most two short sentences or fragments.</p></div>
-      <div class="mode rv" style="--s:2"><code>/tldr ultra</code><p>Bare fragments. One word when one is enough.</p></div>
-      <div class="mode rv" style="--s:3"><code>/tldr wenyan</code><p>Classical Chinese mode, in three tiers.</p></div>
+    <table>
+      <caption class="sr">Output tokens per reply, measured 18 December 2026</caption>
+      <thead><tr><th class="sr" scope="col">Model</th><th scope="col" style="--k:var(--sign)">Tokens per reply with TLDR</th><th scope="col" style="--k:#8D949B">With “Answer concisely.”</th><th class="sr" scope="col">Change</th></tr></thead>
+      <tbody>
+<tr title="Haiku 5.5: 131 tokens with TLDR, 553 without, 76% fewer"><th scope="row">Haiku 5.5</th>
+<td class="t"><i style="--w:0.2369"></i><b>131</b></td><td class="c"><i style="--w:1.0000"></i><b>553</b></td><td class="p">76% fewer</td></tr>
+<tr title="Opus 5.5: 148 tokens with TLDR, 448 without, 67% fewer"><th scope="row">Opus 5.5 <small>partial run</small></th>
+<td class="t"><i style="--w:0.2676"></i><b>148</b></td><td class="c"><i style="--w:0.8101"></i><b>448</b></td><td class="p">67% fewer</td></tr>
+<tr title="Sonnet 5.5: 138 tokens with TLDR, 363 without, 62% fewer"><th scope="row">Sonnet 5.5</th>
+<td class="t"><i style="--w:0.2495"></i><b>138</b></td><td class="c"><i style="--w:0.6564"></i><b>363</b></td><td class="p">62% fewer</td></tr>
+<tr title="Haiku 4.5: 304 tokens with TLDR, 403 without, 25% fewer"><th scope="row">Haiku 4.5</th>
+<td class="t"><i style="--w:0.5497"></i><b>304</b></td><td class="c"><i style="--w:0.7288"></i><b>403</b></td><td class="p">25% fewer</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Measured 18 December 2026, thinking included. One runaway reply inflates the Haiku 5.5 result; without that question it is 69%.</p>
+    <div class="trade">
+      <div><h3>Where it pays off</h3><p>Explanations, comparisons, error help and yes or no questions shrink the most. A reply took 2.3 seconds instead of 3.8 on Sonnet 5.5.</p></div>
+      <div><h3>Where it costs you</h3><p>The rules add about 450 input tokens to every request. Turn them off for work that is mostly tool calls. We have not measured full coding sessions, other agents or other vendors’ models.</p></div>
     </div>
   </div>
 </section>
 
-<section class="sec" id="numbers" style="background:var(--bg-2);border-block:1px solid var(--line)">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <h2>Measured, then labeled honestly.</h2>
-      <p>Output tokens per reply against a plain “Answer concisely.”, on 32 single-turn questions in Claude Code, 18 December 2026. Correct answers did not drop on any model. <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">Method and caveats</a>.</p>
-    </div>
-    <div class="warn rv">⚠ output tokens only, no tools; the Opus 5.5 run is partial</div>
-    <div class="bars rv" id="bars" role="table" aria-label="Output-token reduction by model">
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">haiku 5.5</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.76;--d:0"></span></span><span class="bar-val" role="cell"><b>−76%</b>131 / 553</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">opus 5.5 <small>(partial)</small></span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.67;--d:1"></span></span><span class="bar-val" role="cell"><b>−67%</b>148 / 448</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">sonnet 5.5</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.62;--d:2"></span></span><span class="bar-val" role="cell"><b>−62%</b>138 / 363</span></div>
-      <div class="bar-row" role="row"><span class="bar-label" role="cell">haiku 4.5</span><span class="bar-track" role="cell" aria-hidden="true"><span class="bar-fill" style="--w:.25;--d:3"></span></span><span class="bar-val" role="cell"><b>−25%</b>304 / 403</span></div>
-      <p class="bar-foot">Mean tokens per reply, thinking included, shown as TLDR / “Answer concisely.”. One runaway control reply inflates the Haiku 5.5 bar; without that question it is −69%.</p>
-    </div>
-    <div class="grid g2 vs">
-      <div class="card win rv">
-        <h3><i aria-hidden="true">▲</i>Where TLDR wins</h3>
-        <ul>
-          <li><b>Long, chatty outputs.</b> Explanations, comparisons and error help shrink the most.</li>
-          <li><b>Yes/no and how-to questions.</b> You get the answer, not an essay around it.</li>
-          <li><b>Reading speed.</b> Shorter replies land sooner, whatever the billing model.</li>
-        </ul>
-      </div>
-      <div class="card lose rv" style="--s:1">
-        <h3><i aria-hidden="true">▼</i>Where TLDR loses</h3>
-        <ul>
-          <li><b>Already-terse workloads.</b> The rules add about 450 input tokens to every request, including the ones that only call a tool.</li>
-          <li><b>Per-request billing.</b> A shorter answer is the same request; only the reading-speed win survives.</li>
-          <li><b>Session totals.</b> Input tokens dwarf output tokens in agentic coding. Never expect the headline % on your bill.</li>
-        </ul>
-      </div>
-    </div>
-    <p class="note rv">Full cost and benefit table, net-negative cases, and how to A/B it yourself: <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">HONEST-NUMBERS.md</a>.</p>
-  </div>
-</section>
-
-<section class="sec" id="stack">
-  <div class="wrap">
-    <div class="sec-h rv">
-      <h2>A full stack, if you want it.</h2>
-      <p>The prompt works alone. Agents with plugin or hook systems can install the rest, and each piece is optional.</p>
-    </div>
-    <div class="acc rv" id="acc">
-      <div class="acc-item">
-        <button class="acc-btn" type="button" aria-expanded="true" aria-controls="a3" id="b3"><h3>hooks + statusline</h3><span class="plus" aria-hidden="true"></span></button>
-        <div class="acc-body" id="a3" role="region" aria-labelledby="b3"><p>SessionStart activation, mode tracking (<code>/tldr lite|full|ultra|wenyan</code>, <code>stop tldr</code>) and a <code>[TLDR]</code> status badge for Claude Code. Codex, Cursor, Grok, Antigravity, ZCode and Pi get native hooks too. Hook downloads are verified against a published SHA-256 manifest.</p></div>
-      </div>
+<section class="sec kept" id="kept">
+  <div class="wrap kept-grid">
+    <div class="diamond"><div class="plate yellow"><p>git reset --hard deletes uncommitted work for good.</p></div></div>
+    <div>
+      <h2>Warnings, code and your language stay whole</h2>
+      <dl>
+        <div><dt>Safety warnings</dt><dd>Anything destructive, irreversible or security-sensitive gets a full sentence at every level.</dd></div>
+        <div><dt>Code and tools</dt><dd>Only prose gets shorter. Code, commits, pull requests and tool use stay normal.</dd></div>
+        <div><dt>Your language</dt><dd>Ask in German and the reply is in German. Only the Classical Chinese levels change that.</dd></div>
+        <div><dt>Detail on request</dt><dd>Ask for steps, reasons or length and you get all of it.</dd></div>
+      </dl>
     </div>
   </div>
 </section>
 
-<section class="sec" id="install" style="background:var(--bg-2);border-top:1px solid var(--line)">
+<section class="agents plate go" id="stack">
   <div class="wrap">
-    <div class="sec-h rv">
-      <h2>Two paths. Both under a minute.</h2>
-      <p>Prompt-only needs no Node. The full installer detects your agents and wires plugins, hooks and skills per agent. Full docs in the <a href="https://github.com/0p9b/TLDR/blob/main/docs/INSTALL.md" target="_blank" rel="noopener">install guide</a>.</p>
+    <div class="top">
+      <h2>One installer for 43 coding agents</h2>
+      <p class="lead">It finds the agents on your machine and gives each one what it supports: rules, the <code>/tldr</code> skill, and session hooks.</p>
     </div>
-    <div class="rv">
-      <div class="tabs" role="tablist" aria-label="Install methods">
+    <ul><li>Claude Code</li><li>Codex</li><li>Gemini</li><li>Cursor</li><li>Copilot</li><li>Windsurf</li><li>Cline</li><li>opencode</li><li>A0 Lite</li><li>Aider Desk</li><li>Amp</li><li>Antigravity</li><li>Augment</li><li>Bob</li><li>Continue</li><li>Crush</li><li>Devin</li><li>Droid</li><li>dsh</li><li>ForgeCode</li><li>Goose</li><li>Grok</li><li>Hermes</li><li>iFlow</li><li>Junie</li><li>Kilo</li><li>Kiro</li><li>Lite Agent</li><li>Mistral</li><li>oh-my-pi</li><li>OpenClaw</li><li>OpenHands</li><li>Pi</li><li>Prime Agent</li><li>Qoder</li><li>Qwen</li><li>Replit</li><li>Roo</li><li>Rovo Dev</li><li>Tabnine</li><li>Trae</li><li>Warp</li><li>ZCode</li></ul>
+  </div>
+</section>
+
+<section class="install plate yellow" id="install">
+  <div class="wrap">
+    <div>
+      <h2>Install TLDR with one command</h2>
+      <p class="lead">Type <code>/tldr ultra</code> to change the level, or <code>$tldr ultra</code> in Codex. Say “stop tldr” to turn it off.</p>
+      <p class="lead"><a href="https://github.com/0p9b/TLDR/blob/main/docs/INSTALL.md">Read the install guide</a></p>
+    </div>
+    <div class="grid-r">
+      <div class="needs-js" role="tablist" aria-label="Install methods">
         <button type="button" role="tab" id="t0" aria-selected="true" aria-controls="p0">Full installer</button>
         <button type="button" role="tab" id="t1" aria-selected="false" aria-controls="p1" tabindex="-1">Prompt only</button>
         <button type="button" role="tab" id="t2" aria-selected="false" aria-controls="p2" tabindex="-1">Claude Code plugin</button>
         <button type="button" role="tab" id="t3" aria-selected="false" aria-controls="p3" tabindex="-1">Windows</button>
       </div>
-      <div class="panel" role="tabpanel" id="p0" aria-labelledby="t0">
-        <div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR -- --all</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR -- --all" aria-label="Copy command">Copy</button></div>
-        <p class="note">Node 18 or newer. Auto-detects installed agents; <code>--all</code> adds hooks, per-repo init and optional extras. <code>node bin/install.js --list</code> prints the 43-agent matrix.</p>
-      </div>
-      <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1" hidden>
-        <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --</code><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --" aria-label="Copy command">Copy</button></div>
-        <p class="note">No Node required. Writes <code>TLDR.md</code> to seven standard agent config paths and installs <code>/tldr</code> where supported. Preview the script first; it's short. To verify afterwards:</p>
-        <div class="scroll" role="region" tabindex="0" aria-label="Verification script"><pre>for p in ~/.claude/CLAUDE.md ~/.gemini/AGENTS.md ~/.codex/AGENTS.md \
-         ~/AGENTS.md ~/.config/opencode/AGENTS.md \
-         ~/.factory/AGENTS.md ~/.pi/agent/AGENTS.md; do
-  [ -f "$p" ] &amp;&amp; grep -q "^## Prime directive" "$p" &amp;&amp; echo "✓ $p" || echo "✗ $p"
-done</pre></div>
-      </div>
-      <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
-        <div class="cmd"><code>/plugin marketplace add 0p9b/TLDR</code><button class="copy" type="button" data-copy="/plugin marketplace add 0p9b/TLDR" aria-label="Copy command">Copy</button></div>
-        <div class="cmd"><code>/plugin install tldr@tldr</code><button class="copy" type="button" data-copy="/plugin install tldr@tldr" aria-label="Copy command">Copy</button></div>
-        <p class="note">Run inside Claude Code. Ships the skill suite, slash commands and hooks as a plugin; <code>/tldr</code> then toggles the mode live.</p>
-      </div>
-      <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
-        <div class="cmd"><code>irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 | iex</code><button class="copy" type="button" data-copy="irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 | iex" aria-label="Copy command">Copy</button></div>
-        <p class="note">PowerShell shim into the Node installer. If it fails, the manual path is in the <a href="https://github.com/0p9b/TLDR/blob/main/docs/install-windows.md" target="_blank" rel="noopener">Windows guide</a>.</p>
-      </div>
+      <div class="panels"><div role="tabpanel" id="p0" aria-labelledby="t0"><div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR">Copy<span class="sr"> command</span></button></div>
+        <p>Needs Node 18 or newer. Add <code>-- --all</code> for every optional extra, including per-repo setup. The installer sends no telemetry.</p></div>
+      <div role="tabpanel" id="p1" aria-labelledby="t1"><div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --</code><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --">Copy<span class="sr"> command</span></button></div>
+        <p class="stop">This replaces the rules files you already have, such as ~/.claude/CLAUDE.md, and keeps a dated .bak copy beside each one.</p>
+        <p>No Node needed. It writes one 1,132-byte prompt to eight agent folders and adds the <code>/tldr</code> command. To keep your own rules in place, use the full installer.</p></div>
+      <div role="tabpanel" id="p2" aria-labelledby="t2"><div class="cmd"><code>/plugin marketplace add 0p9b/TLDR</code><button class="copy" type="button" data-copy="/plugin marketplace add 0p9b/TLDR">Copy<span class="sr"> command</span></button></div><div class="cmd"><code>/plugin install tldr@tldr</code><button class="copy" type="button" data-copy="/plugin install tldr@tldr">Copy<span class="sr"> command</span></button></div>
+        <p>Run both inside Claude Code. The plugin brings the skill, the slash command and the hooks.</p></div>
+      <div role="tabpanel" id="p3" aria-labelledby="t3"><div class="cmd"><code>irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 | iex</code><button class="copy" type="button" data-copy="irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 | iex">Copy<span class="sr"> command</span></button></div>
+        <p>PowerShell, with Node 18 or newer. If it fails, follow the <a href="https://github.com/0p9b/TLDR/blob/main/docs/install-windows.md">Windows guide</a>.</p></div></div>
     </div>
   </div>
 </section>
 </main>
 
-<footer>
+<footer class="road">
   <div class="wrap">
-    <div class="foot">
-      <div>
-        <a class="brand" href="#top"><img src="assets/tldr-mascot.svg" alt="" width="28" height="28">TLDR</a>
-        <p>Verdict-first output for AI coding agents. Free, MIT, zero dependencies.</p>
-      </div>
-      <div><h4>Project</h4><ul>
-        <li><a href="https://github.com/0p9b/TLDR" target="_blank" rel="noopener">GitHub</a></li>
-        <li><a href="https://github.com/0p9b/TLDR/releases" target="_blank" rel="noopener">Releases</a></li>
-        <li><a href="https://github.com/0p9b/TLDR/issues" target="_blank" rel="noopener">Issues</a></li>
-      </ul></div>
-      <div><h4>Honesty</h4><ul>
-        <li><a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md" target="_blank" rel="noopener">Honest numbers</a></li>
-        <li><a href="https://github.com/0p9b/TLDR/blob/main/data/methodology.md" target="_blank" rel="noopener">Methodology</a></li>
-      </ul></div>
-      <div><h4>Docs</h4><ul>
-        <li><a href="https://github.com/0p9b/TLDR/blob/main/docs/INSTALL.md" target="_blank" rel="noopener">Install guide</a></li>
-        <li><a href="https://github.com/0p9b/TLDR/blob/main/docs/install-windows.md" target="_blank" rel="noopener">Windows</a></li>
-        <li><a href="https://github.com/0p9b/TLDR/blob/main/docs/legal/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></li>
-      </ul></div>
-    </div>
-    <div class="legal"><span>© 2026 0p9b · MIT</span><span>Motivated by research on brevity constraints; TLDR's own bench measures style, not accuracy.</span></div>
+    <a class="brand" href="#home" style="text-decoration:none">TLDR</a>
+    <ul>
+      <li><a href="https://github.com/0p9b/TLDR">GitHub</a></li>
+      <li><a href="https://github.com/0p9b/TLDR/releases">Releases</a></li>
+      <li><a href="https://github.com/0p9b/TLDR/issues">Issues</a></li>
+      <li><a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md">Honest numbers</a></li>
+      <li><a href="https://github.com/0p9b/TLDR/blob/main/data/methodology.md">Methodology</a></li>
+      <li><a href="https://github.com/0p9b/TLDR/blob/main/docs/legal/THIRD_PARTY_NOTICES.md">Third-party notices</a></li>
+    </ul>
+    <p>Verdict first. Filler never. © 2026 0p9b, MIT licence.</p>
   </div>
 </footer>
 
 <script>
 (function () {
-  var doc = document.documentElement;
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  doc.classList.add('js');
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var doc = document.documentElement, $ = function (id) { return document.getElementById(id); };
+  var each = function (s, f) { Array.prototype.forEach.call(document.querySelectorAll(s), f); };
+  var calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // ----- theme -----
-  var themeBtn = $('#theme');
-  function syncTheme() {
-    var dark = doc.getAttribute('data-theme') !== 'light';
-    themeBtn.setAttribute('aria-pressed', String(!dark));
-    themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    var m = document.querySelector('meta[name="theme-color"]:not([media])');
-    if (m) m.setAttribute('content', dark ? '#0A0E14' : '#F5F7FA');
+  // Day and night
+  var tb = $('theme'), meta = document.querySelector('meta[name="theme-color"]');
+  function sync() {
+    var dark = doc.getAttribute('data-theme') === 'dark';
+    tb.setAttribute('aria-pressed', String(dark));
+    meta.content = dark ? '#F2B90F' : '#FFC61A';
   }
-  themeBtn.addEventListener('click', function () {
-    var next = doc.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    doc.setAttribute('data-theme', next);
-    try { localStorage.setItem('tldr-theme', next); } catch (e) {}
-    syncTheme();
+  tb.addEventListener('click', function () {
+    var n = doc.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    doc.setAttribute('data-theme', n);
+    try { localStorage.setItem('tldr-theme', n); } catch (e) {}
+    sync();
   });
-  syncTheme();
+  sync();
 
-  // ----- scroll progress -----
-  var prog = $('#prog'), ticking = false;
-  function onScroll() {
-    if (ticking) return; ticking = true;
-    requestAnimationFrame(function () {
-      var h = doc.scrollHeight - doc.clientHeight;
-      prog.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, window.scrollY / h) : 0) + ')';
-      ticking = false;
-    });
-  }
-  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-  // ----- reveal (observer + one-shot fallback so content never stays hidden) -----
-  var rv = $$('.rv');
-  if (reduce || !('IntersectionObserver' in window)) {
-    doc.classList.add('reveal-all');
-  } else {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.12 });
-    rv.forEach(function (n) { io.observe(n); });
-    setTimeout(function () { doc.classList.add('reveal-all'); }, 2500);
-  }
-  var bars = $('#bars');
-  if (bars) {
-    if (reduce || !('IntersectionObserver' in window)) bars.classList.add('in');
-    else {
-      var bo = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { bars.classList.add('in'); bo.disconnect(); } }, { threshold: 0.3 });
-      bo.observe(bars);
-      setTimeout(function () { bars.classList.add('in'); }, 3000);
-    }
-  }
-
-  // ----- count-up stats -----
-  $$('[data-count]').forEach(function (el) {
-    var end = parseInt(el.getAttribute('data-count'), 10);
-    if (reduce || !end) return;
-    var fmt = el.getAttribute('data-fmt') === 'n';
-    var started = false;
-    function run() {
-      if (started) return; started = true;
-      var t0 = performance.now(), dur = 1100;
-      (function step(now) {
-        var p = Math.min(1, (now - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
-        el.textContent = fmt ? v.toLocaleString('en-US') : String(v);
-        if (p < 1) requestAnimationFrame(step);
-      })(t0);
-    }
-    if ('IntersectionObserver' in window) {
-      var so = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { run(); so.disconnect(); } }, { threshold: 0.6 });
-      so.observe(el);
-    }
-  });
-
-  // ----- card spotlight -----
-  $$('.card').forEach(function (c) {
-    c.addEventListener('pointermove', function (e) {
-      var r = c.getBoundingClientRect();
-      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  // Copy buttons
+  each('.copy', function (b) {
+    var label = b.innerHTML, timer;
+    b.addEventListener('click', function () {
+      function say(t) { b.textContent = t; clearTimeout(timer); timer = setTimeout(function () { b.innerHTML = label; }, 1800); }
+      function pick() {
+        var r = document.createRange(), s = getSelection();
+        r.selectNodeContents(b.parentNode.querySelector('code')); s.removeAllRanges(); s.addRange(r);
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        say(ok ? 'Copied' : 'Selected');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () { say('Copied'); }, pick);
+      else pick();
     });
   });
 
-  // ----- agents marquee -----
-  var AGENTS = ['Claude Code','Gemini','Codex','Pi','Grok','oh-my-pi','Cursor','Windsurf','Cline','Continue','Kilo','Roo','Augment','opencode','OpenClaw','Hermes','Copilot','Aider Desk','Amp','Bob','Crush','Devin','Droid','ForgeCode','Goose','iFlow','Kiro','Mistral','OpenHands','Qwen','Rovo Dev','Tabnine','Trae','Warp','Replit','Junie','Qoder','Antigravity','Prime Agent','dsh','ZCode','Lite Agent','A0 Lite'];
-  var marq = $('#marq');
-  [0, 1].forEach(function (copy) {
-    AGENTS.forEach(function (a) {
-      var s = document.createElement('span'); s.textContent = a;
-      if (copy) s.setAttribute('aria-hidden', 'true');
-      marq.appendChild(s);
-    });
-  });
-
-  // ----- copy buttons -----
-  $$('.copy').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var text = btn.getAttribute('data-copy');
-      var done = function () {
-        var old = btn.textContent; btn.textContent = 'Copied'; btn.classList.add('done');
-        setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1600);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
-      else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta); }
-    });
-  });
-
-  // ----- tabs (arrow-key navigation) -----
-  var tabs = $$('[role="tab"]');
-  function selectTab(t, focus) {
+  // Install tabs
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role=tab]'));
+  function open(t, focus) {
     tabs.forEach(function (x) {
       var on = x === t;
       x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
-      document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+      $(x.getAttribute('aria-controls')).hidden = !on;
     });
     if (focus) t.focus();
   }
+  open(tabs[0]);
   tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { selectTab(t, false); });
+    t.addEventListener('click', function () { open(t); });
     t.addEventListener('keydown', function (e) {
-      var n = null;
-      if (e.key === 'ArrowRight') n = tabs[(i + 1) % tabs.length];
-      else if (e.key === 'ArrowLeft') n = tabs[(i - 1 + tabs.length) % tabs.length];
-      else if (e.key === 'Home') n = tabs[0];
-      else if (e.key === 'End') n = tabs[tabs.length - 1];
-      if (n) { e.preventDefault(); selectTab(n, true); }
+      var n = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n !== undefined) { e.preventDefault(); open(tabs[n], true); }
     });
   });
 
-  // ----- accordion: all open without JS; collapse all but first here -----
-  $$('.acc-btn').forEach(function (b, i) {
-    var body = document.getElementById(b.getAttribute('aria-controls'));
-    if (i > 0) { b.setAttribute('aria-expanded', 'false'); body.hidden = true; }
-    b.addEventListener('click', function () {
-      var open = b.getAttribute('aria-expanded') === 'true';
-      b.setAttribute('aria-expanded', String(!open));
-      body.classList.remove('open');
-      if (open) { body.hidden = true; return; }
-      body.hidden = false;
-      void body.offsetWidth; // restart the animation if re-opened
-      body.classList.add('open');
-    });
-  });
-
-  // ----- compressor -----
-  // Each token is "text:level". Level 0 is always kept. A token is cut when
-  // the chosen level >= its level (1 lite, 2 full, 3 ultra). Tokens that start
-  // with punctuation attach to the previous word.
+  // The live sign. "n|text" is cut from level n up (1 lite, 2 full, 3 ultra); 0 always stays.
   var SETS = [
-    { q: 'why does my React component re-render every time?',
-      t: "Sure!:1 I'd:1 be:1 happy:1 to:1 help.:1 The:2 reason:2 is:2 likely:1 that:1 you're:2 creating:2 a:2 new:0 object:3 ref:0 each:0 render.:0 An:2 inline:3 prop:3 in:1 React:1 basically:1 makes:3 a:2 new:3 ref,:3 which:2 triggers:2 a:2 re-render.:3 I'd:1 recommend:1 that:1 you:1 wrap:0 it:2 in:0 useMemo.:0" },
-    { q: 'what does git rebase do?',
-      t: "Great:1 question!:1 Git:2 rebase:3 basically:1 replays:0 the:2 commits:0 from:2 your:2 current:1 branch:2 on:0 top:2 of:2 another:0 base,:0 which:2 gives:2 you:2 a:2 cleaner:1 linear:3 history.:3 It:2 rewrites:0 commit:1 hashes,:0 so:1 you:1 should:1 avoid:0 it:2 on:0 shared:0 branches.:0" },
-    { q: 'can I delete node_modules?',
-      t: "Absolutely!:1 Yes,:0 you:2 can:2 safely:2 delete:0 the:1 node_modules:0 folder:1 at:2 any:2 time:2 .:0 It:2 is:2 only:2 a:2 cache:2 of:2 installed:2 dependencies,:2 so:1 npm:0 install:0 recreates:0 it:3 from:3 your:1 lockfile:3 .:0" }
+    { t: "1|Sure! I’d be happy to help with that. This is a really common question, and a lot of people run into it when they first start working with React.~2|Your component re-renders because~3|you create a~0|new object~3|on~0|every~1|single~0|render~2|, so the prop is always new~1|as far as React is concerned, even when the values inside it have not changed at all~0|.~1|There are a few ways to approach this, but in most cases I would recommend that you~3|wrap it in~0|useMemo~2|, so the reference stays the same~1|between renders~0|.~1|Let me know if you would like me to walk you through a full example or take a look at the rest of your code!",
+      w: "每渲皆生新物。裹以 useMemo。" },
+    { t: "1|Great question! Rebasing can look intimidating at first, but it becomes quite intuitive once you have used it a couple of times. Essentially,~2|git rebase~0|replays~1|all of~3|your~0|commits~1|one by one~0|on~2|top of~0|another base~2|, which gives you a~1|much cleaner, more~2|linear history~1|than a merge would~0|.~1|It is a really powerful tool that many teams rely on every day.~0|Rebasing rewrites commit hashes, so never rebase a branch that other people use.~1|If you are ever unsure, a regular merge is always a perfectly reasonable alternative. Hope that clears things up, and feel free to ask if anything is still confusing!",
+      w: "移諸提交於他基。Rebasing rewrites commit hashes, so never rebase a branch that other people use." },
+    { t: "1|Absolutely! That is a very common thing to do, and plenty of developers do it whenever something in their project starts acting strangely.~0|Yes~2|, you can~1|safely~2|delete the node_modules folder at any time~0|.~2|It only contains installed dependencies~1|, so nothing that you wrote yourself will be lost in the process~2|.~1|Simply~2|running~0|npm install recreates it~3|from your lockfile~1|, although it may take a minute or two depending on your connection and the size of the project~0|.~1|Just make sure that you are in the right directory before you start. Hope that helps, and let me know if you run into any issues along the way!",
+      w: "可。npm install 可復之。" }
   ];
-  var NAMES = ['Verbose', 'TLDR lite', 'TLDR full', 'TLDR ultra'];
-  var KEEP_LOWER = { npm: 1 };
+  var SAY = [
+    ['A normal reply, greeting included.', 'stop tldr'],
+    ['Complete sentences, without the padding.', '/tldr lite'],
+    ['Two short sentences at most, plus any warning. This is the default.', '/tldr full'],
+    ['Bare fragments, plus any warning.', '/tldr ultra'],
+    ['Classical Chinese. Warnings stay in your language.', '/tldr wenyan']
+  ];
   SETS.forEach(function (s) {
-    s.tok = s.t.split(' ').map(function (x) {
-      var i = x.lastIndexOf(':');
-      return { w: x.slice(0, i), c: +x.slice(i + 1) };
+    s.u = [];
+    s.t.split('~').forEach(function (seg) {
+      var c = +seg.charAt(0);
+      seg.slice(2).split(' ').forEach(function (w) {
+        if (/^[.,]$/.test(w)) s.u[s.u.length - 1].tail.push([w, c]);
+        else s.u.push({ w: w, c: c, tail: [] });
+      });
     });
   });
-  function weight(w) { return /^[.,;!?]+$/.test(w) ? 0 : Math.max(1, Math.ceil(w.replace(/[.,;!?]/g, '').length / 4.2)); }
-  function build(set, level) {
-    var out = '';
-    set.tok.forEach(function (k) {
-      if (k.c && level >= k.c) return;
-      out += (/^[.,;!?]/.test(k.w) || !out ? '' : ' ') + k.w;
+  var box = $('words'), form = $('ctl'), run = 0, touched = false, level = 2, q = 0;
+  var kept = function (c, l) { return !c || l < c; };
+  function units(l) {
+    var out = [], start = true, set = SETS[q];
+    if (l === 4) return set.w.split(/(?<=。)|(?= )/).map(function (w, i) { return { id: 'w' + i, w: w.trim() }; });
+    set.u.forEach(function (x, i) {
+      var tail = x.tail.filter(function (t) { return kept(t[1], l); }).map(function (t) { return t[0]; }).join('');
+      if (!kept(x.c, l)) {
+        // A cut word can still carry the full stop of its sentence.
+        if (tail && out.length) { out[out.length - 1].w = out[out.length - 1].w.replace(/[.,]$/, '') + tail; start = /[.!?]$/.test(tail); }
+        return;
+      }
+      var w = x.w;
+      if (start && !/^(npm|useMemo|node_modules)$/.test(w)) w = w.charAt(0).toUpperCase() + w.slice(1);
+      w += tail; start = /[.!?]$/.test(w);
+      out.push({ id: i, w: w });
     });
-    return out.replace(/(^|[.!?]\s+)([a-z][a-z-]*)/g, function (m, a, w) { return KEEP_LOWER[w] ? m : a + w.charAt(0).toUpperCase() + w.slice(1); });
+    return out;
   }
-  var comp = $('#comp'), stream = $('#stream'), resEl = $('#result'), meter = $('#meter'), seg = $('#seg');
-  var state = { p: 0, l: 2 }, spans = [], shown = 0, rafId = 0;
-
-  function mountPrompt() {
-    var set = SETS[state.p];
-    $('#q').textContent = set.q;
-    stream.textContent = '';
-    spans = set.tok.map(function (k, i) {
+  function fit() {
+    var c = getComputedStyle(box.parentNode), H = box.parentNode.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), W = box.clientWidth, lo = 11, hi = Math.min(190, W / 2);
+    for (var i = 0; i < 9; i++) {
+      var m = (lo + hi) / 2; box.style.fontSize = m + 'px';
+      if (box.offsetHeight <= H && box.scrollWidth <= W) lo = m; else hi = m;
+    }
+    box.style.fontSize = Math.floor(lo * 2) / 2 + 'px';
+  }
+  function paint(list) {
+    box.textContent = '';
+    list.forEach(function (x, i) {
       var s = document.createElement('span');
-      s.className = 't' + (/^[.,;!?]/.test(k.w) ? ' p' : '');
-      s.textContent = (i && !/^[.,;!?]/.test(k.w) ? ' ' : '') + k.w;
-      stream.appendChild(s);
-      return s;
+      s.textContent = x.w; if (/[\u4e00-\u9fff]/.test(x.w)) s.lang = 'zh-Hant'; s.setAttribute('data-id', x.id);
+      if (i) box.appendChild(document.createTextNode(' '));
+      box.appendChild(s);
     });
+    fit();
   }
-  function tween(el, from, to) {
-    cancelAnimationFrame(rafId);
-    if (reduce) { el.textContent = String(to); return; }
-    var t0 = performance.now();
-    (function step(now) {
-      var p = Math.min(1, (now - t0) / 500);
-      el.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) rafId = requestAnimationFrame(step);
-    })(t0);
+  function status(list) {
+    $('say').innerHTML = SAY[level][0] + '<br>Type <code>' + SAY[level][1] + '</code>';
+    var n = units(0).length;
+    $('count').hidden = false;
+    $('count').textContent = level === 0 ? n + ' words' : level === 4 ? 'Classical Chinese' : list.length + ' words, cut from ' + n;
   }
-  function render() {
-    var set = SETS[state.p], total = 0, kept = 0;
-    set.tok.forEach(function (k, i) {
-      var w = weight(k.w), cut = k.c && state.l >= k.c;
-      total += w; if (!cut) kept += w;
-      spans[i].classList.toggle('cut', !!cut);
-    });
-    resEl.textContent = build(set, state.l);
-    $('#lvl-name').textContent = NAMES[state.l];
-    $('#tok-in').textContent = String(total);
-    tween($('#tok-out'), shown, kept); shown = kept;
-    $('#tok-pct').textContent = state.l === 0 ? '0%' : '−' + Math.round((1 - kept / total) * 100) + '%';
-    meter.style.transform = 'scaleX(' + (kept / total) + ')';
-    seg.style.setProperty('--i', state.l);
-    $$('#seg button').forEach(function (b) { b.setAttribute('aria-checked', String(+b.getAttribute('data-l') === state.l)); });
+  function go(l, animate) {
+    var id = ++run, list = units(l), from = level; level = l; status(list);
+    $('live').textContent = animate === null ? '' : list.map(function (x) { return x.w; }).join(' ');
+    if (!animate || calm.matches || !box.animate) { paint(list); return; }
+    var stay = {}; list.forEach(function (x) { stay[x.id] = 1; });
+    var gone = 0;
+    Array.prototype.forEach.call(box.children, function (s) { if (!stay[s.getAttribute('data-id')]) { s.className = 'cut'; gone++; } });
+    setTimeout(function () {
+      if (id !== run) return;
+      var old = {}, size = parseFloat(getComputedStyle(box).fontSize);
+      Array.prototype.forEach.call(box.children, function (s) { if (!s.className) old[s.getAttribute('data-id')] = s.getBoundingClientRect(); });
+      paint(list);
+      var k = size / parseFloat(box.style.fontSize);
+      var now = Array.prototype.map.call(box.children, function (s) { return s.getBoundingClientRect(); });
+      Array.prototype.forEach.call(box.children, function (s, i) {
+        var o = old[s.getAttribute('data-id')];
+        if (o) s.animate([{ transform: 'translate(' + (o.left - now[i].left) + 'px,' + (o.top - now[i].top) + 'px) scale(' + k + ')' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.85,.2,1)' });
+        else s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: from > l ? 260 : 0, fill: 'backwards' });
+      });
+    }, gone ? 520 : 0);
   }
-  function userTouched() { clearTimeout(auto); }
-  $$('.prompts button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      userTouched();
-      state.p = +b.getAttribute('data-p');
-      $$('.prompts button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      shown = 0; mountPrompt(); render();
-    });
+  form.addEventListener('change', function (e) {
+    touched = true;
+    if (e.target.name === 'q') { q = +e.target.value; go(level, false); }
+    else go(+e.target.value, true);
   });
-  var levelBtns = $$('#seg button');
-  levelBtns.forEach(function (b, i) {
-    b.addEventListener('click', function () { userTouched(); state.l = +b.getAttribute('data-l'); render(); });
-    b.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-      if (!d) return;
-      e.preventDefault(); userTouched();
-      var n = (i + d + levelBtns.length) % levelBtns.length;
-      state.l = n; render(); levelBtns[n].focus();
-    });
-  });
-  // roving tabindex for the radiogroup
-  var origRender = render;
-  render = function () { origRender(); levelBtns.forEach(function (b) { b.tabIndex = +b.getAttribute('data-l') === state.l ? 0 : -1; }); };
+  function set(l) { form.elements.l.value = String(l); }
+  var last = 0;
+  new ResizeObserver(function () { if (box.clientWidth !== last) { last = box.clientWidth; fit(); } }).observe(box);
+  if (document.fonts) document.fonts.ready.then(fit);
 
-  var auto;
-  mountPrompt();
-  shown = SETS[0].tok.reduce(function (a, k) { return a + weight(k.w); }, 0);
-  if (reduce) { render(); }
+  // Once, when the sign is in view: the long reply, then the cut.
+  if (calm.matches || !('IntersectionObserver' in window)) go(2, null);
   else {
-    // First view: start verbose, then step Off -> Lite -> Full -> Ultra -> Full unless the visitor interacts.
-    state.l = 0; render();
-    var seq = [1, 2, 3, 2], idx = 0;
-    var begin = function () {
-      var tick = function () {
-        state.l = seq[idx++]; render();
-        if (idx < seq.length) auto = setTimeout(tick, 1500);
-      };
-      auto = setTimeout(tick, 900);
-    };
-    if ('IntersectionObserver' in window) {
-      var co = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { co.disconnect(); begin(); } }, { threshold: 0.4 });
-      co.observe(comp);
-      setTimeout(function () { if (!auto && idx === 0) { co.disconnect(); begin(); } }, 3500);
-    } else begin();
+    set(0); go(0, null);
+    var io = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      setTimeout(function () { if (!touched) { set(2); go(2, true); } }, 1100);
+    }, { threshold: 0.6 });
+    io.observe(box);
   }
 })();
 </script>
-<noscript><style>.progress { display: none; }</style></noscript>
 </body>
 </html>
