@@ -31,9 +31,9 @@
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
 | `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
-| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `e28c3e6` | externally verified |
+| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
-| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | shipped |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
 
 ## Verified and not verified
 
@@ -43,7 +43,8 @@ Verified:
 - From GitHub, in a temporary `HOME`, with npm 10, 11 and 12: the piped `install.sh`, `tldr-install.sh` and `uninstall.sh`, and `npx` install, `status` and uninstall for Codex.
 - The same with npm 12 for ten agents together, and an upgrade from `v0.21.0` with `update`.
 - With npm 10, 11 and 12, for Codex and Cursor: an upgrade from `v0.21.0` to `v0.22.0` with the piped `install-full.sh`, a repeat run, `status` and uninstall.
-- For `e28c3e6`: CI passed, the live website matches `docs/index.html`, and `status` on both Macs reports all eight agents up to date.
+- For `v0.24.0`: CI passed, the live website matches `docs/index.html`, and `status` on both Macs reports all eight agents up to date.
+- From GitHub, in a temporary `HOME`, for Codex: an upgrade from `v0.23.1` with `npx ... update`, a repeat update, `status`, and uninstall with the piped `install-full.sh`. The piped `install.sh` of `v0.24.0` also works.
 - On both Macs, before `e28c3e6`, each of the eight agents answered a live question that only the TLDR rules can answer. opencode on `air` did so with `-m ollama-cloud/glm-5.3-flash`, because its default local model server was not running.
 - On both Macs, `/tldr ultra` in Claude Code and Pi-Bolt, and `stop tldr` in Claude Code, changed the level of that chat. So did a level switch in opencode.
 - On both Macs, the two TLDR hooks in Codex are approved. In a real chat, `$tldr ultra` (`tldr ultra` on `studio`) and `stop tldr` changed the level.
