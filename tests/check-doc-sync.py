@@ -32,7 +32,6 @@ def expect_contains(text: str, needle: str, label: str) -> None:
 readme = README.read_text(encoding="utf-8")
 agent_locations = AGENT_LOCATIONS.read_text(encoding="utf-8")
 prompt = TLDR.read_text(encoding="utf-8")
-command = COMMAND.read_text(encoding="utf-8")
 citation = CITATION.read_text(encoding="utf-8")
 idea_template = IDEA_TEMPLATE.read_text(encoding="utf-8")
 
@@ -63,17 +62,11 @@ for name, text in forms.items():
 # install.sh and the docs find an installed copy by this heading.
 expect_contains(prompt, "## Prime directive", "TLDR.md")
 
-expected_row = f"| [`TLDR.md`](TLDR.md) | {TLDR.stat().st_size:,} |"
-expect_contains(readme, expected_row, "README byte table")
-expected_cmd_row = f"| [`commands/tldr.md`](commands/tldr.md) | {COMMAND.stat().st_size:,} |"
-expect_contains(readme, expected_cmd_row, "README byte table")
-
 # README must document install and defaults.
 expect_contains(readme, "install.sh | bash -s --", "README one-line install")
 expect_contains(readme, "--with-hermes", "README one-line install")
-expected_size_text = f"[`TLDR.md`](TLDR.md) is the active prompt ({TLDR.stat().st_size:,} bytes)."
-expect_contains(readme, expected_size_text, "README active prompt size")
-expect_contains(readme, "- `/tldr` (supported agents) re-applies rules live in long sessions", "README current defaults")
+expected_size_text = f"[`TLDR.md`](TLDR.md) is that prompt ({TLDR.stat().st_size:,} bytes)."
+expect_contains(readme, expected_size_text, "README prompt size")
 
 # One-line install docs in agent-locations.
 expect_contains(agent_locations, "install.sh | bash -s --", "agent-locations one-line install")
@@ -108,6 +101,16 @@ install_sh = INSTALL.read_text(encoding="utf-8")
 claude_md = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 expect_contains(install_sh, f"all {provider_count} supported agents", "install.sh agent count")
 expect_contains(claude_md, f"({provider_count} total", "CLAUDE.md agent count")
+expect_contains(readme, f"badge/agents-{provider_count}-", "README agent badge")
+expect_contains((ROOT / "docs" / "index.html").read_text(encoding="utf-8"), f"for {provider_count} coding agents", "website agent count")
+expect_contains((ROOT / "package.json").read_text(encoding="utf-8"), f"{provider_count} AI coding agents", "package.json agent count")
+
+# The install guide names every agent by its id.
+install_guide = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
+expect_contains(install_guide, f"TLDR supports {provider_count} agents", "docs/INSTALL.md agent count")
+for provider_id in re.findall(r"\{ id: '([^']+)'", providers_js):
+    if f"| `{provider_id}` |" not in install_guide and f"`--only {provider_id}`" not in install_guide:
+        fail(f"docs/INSTALL.md does not list the agent: {provider_id}")
 
 if not COMMAND.exists():
     fail("commands/tldr.md missing from repo root")

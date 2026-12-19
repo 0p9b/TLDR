@@ -1,171 +1,138 @@
 <div align="center">
-  <img src="docs/assets/tldr-mascot.png" width="120" alt="TLDR mascot" />
+  <a href="https://0p9b.github.io/TLDR/"><img src="docs/assets/android-chrome-192.png" width="112" alt="TLDR owl" /></a>
+  <h1>TLDR</h1>
+  <p><strong>Verdict first. Filler never.</strong></p>
+  <p>Short answers from your AI coding agent, with the code, commands and safety warnings left whole.</p>
+  <p>
+    <a href="https://github.com/0p9b/TLDR/releases/latest"><img src="https://img.shields.io/github/v/release/0p9b/TLDR?style=flat&color=yellow" alt="Latest release" /></a>
+    <a href="https://github.com/0p9b/TLDR/actions"><img src="https://img.shields.io/github/check-runs/0p9b/TLDR/main?style=flat&label=tests" alt="Test status" /></a>
+    <a href="docs/INSTALL.md#supported-agents"><img src="https://img.shields.io/badge/agents-43-2c2a26?style=flat" alt="43 supported agents" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/0p9b/TLDR?style=flat" alt="MIT license" /></a>
+  </p>
+  <p>
+    <a href="https://0p9b.github.io/TLDR/"><strong>Try it on the website</strong></a> ·
+    <a href="docs/INSTALL.md">Install guide</a> ·
+    <a href="docs/HONEST-NUMBERS.md">Numbers</a> ·
+    <a href="CHANGELOG.md">Changelog</a>
+  </p>
 </div>
 
-<h1 align="center">TLDR</h1>
+## Install
 
-<p align="center">
-  <strong>Verdict first. Filler never.</strong>
-</p>
-
-<p align="center">
-  <a href="https://github.com/0p9b/TLDR/stargazers"><img src="https://img.shields.io/github/stars/0p9b/TLDR?style=flat&color=yellow" alt="Stars"></a>
-  <a href="https://github.com/0p9b/TLDR/commits/main"><img src="https://img.shields.io/github/last-commit/0p9b/TLDR?style=flat" alt="Last Commit"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/0p9b/TLDR?style=flat" alt="License"></a>
-  <img src="https://img.shields.io/badge/works%20with-30%2B%20agents-2c2a26?style=flat" alt="30+ agents" />
-</p>
-
-<p align="center">
-  <a href="#before--after">Before/After</a> •
-  <a href="#the-prompt--tldrmd">Prompt</a> •
-  <a href="#install--prompt-only-installsh">Prompt install</a> •
-  <a href="#install--full-stack-bininstalljs">Full install</a> •
-  <a href="./docs/INSTALL.md">Install</a> •
-  <a href="data/benchmarks.md">Benchmarks</a>
-</p>
-
----
-
-Terse, high-signal responses for AI coding agents — less filler, same accuracy on tools, code, and safety.
-
-**One repo, two install paths:**
-
-| Path | What you get | Best for |
-|------|----------------|----------|
-| **[`TLDR.md`](TLDR.md) + [`install.sh`](install.sh)** | Copies the system prompt (and `/tldr` command) into standard agent config locations | Quick global rules file, no Node required |
-| **[`bin/install.js`](bin/install.js)** (via `npx`) | Detects installed agents; plugins, hooks, skills | Claude Code, Cursor, Codex, Gemini, 30+ agents — see **[docs/INSTALL.md](docs/INSTALL.md)** |
-
-> Historical prompt variants and benchmarks: [`data/changelog.md`](data/changelog.md), [`data/progression.md`](data/progression.md).
-
-## Before / After
-
-<table>
-<tr>
-<td width="50%">
-
-### 🗣️ Normal agent (verbose)
-
-> "Sure! I'd be happy to help. The reason your React component is re-rendering is likely because you're creating a new object reference on each render. I'd recommend wrapping it in `useMemo`."
-
-</td>
-<td width="50%">
-
-### <img src="docs/assets/tldr-mascot.png" width="20" alt="TLDR"/> TLDR mode
-
-> New object ref each render. Inline prop = new ref = re-render. `useMemo`.
-
-</td>
-</tr>
-</table>
-
-**Same fix, far fewer tokens.** Against a plain "Answer concisely.", replies are 62% shorter on Sonnet 5.5, about 70% shorter on Haiku 5.5 and 25% shorter on Haiku 4.5, with no loss of correct answers across 32 test questions. Method, weak spots and when TLDR costs you money: [`docs/HONEST-NUMBERS.md`](docs/HONEST-NUMBERS.md).
-
-## The prompt — `TLDR.md`
-
-[`TLDR.md`](TLDR.md) is the active prompt (1,132 bytes). It changes **prose style only** — not tools, reasoning, or safety.
-
-| File | Bytes |
-|------|------:|
-| [`TLDR.md`](TLDR.md) | 1,132 |
-| [`commands/tldr.md`](commands/tldr.md) | 2,170 |
-
-**Current defaults:**
-- the answer first, in at most two short sentences or fragments
-- safety warnings are never cut, and are written as full sentences
-- detail, steps and length when you ask for them
-- replies in your language; code, commits and pull requests stay normal
-- `/tldr` (supported agents) re-applies rules live in long sessions
-- in Codex, which rejects `/tldr`, type `$tldr`; `$tldr ultra` changes the level
-- only a reply of more than about 150 words ends with a one-line `TLDR:` summary
-
-## Install — prompt only (`install.sh`)
-
-No Node required. Writes `TLDR.md` to eight standard agent paths and installs `/tldr` where supported. **It replaces an existing rules file there**, such as `~/.claude/CLAUDE.md`, and keeps a timestamped `.bak` next to it. To keep your own rules in place, use the full installer below.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --
-```
-
-Optional Hermes merge into `~/.hermes/SOUL.md`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s -- --with-hermes
-```
-
-(Prompt-only. Full Hermes skill suite → `node bin/install.js --only hermes`.)
-
-Preview: `curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh`
-
-Manual paths and copy/paste commands: [`data/agent-locations.md`](data/agent-locations.md).
-
-## Install — full stack (`bin/install.js`)
-
-Node ≥18. Auto-detects agents, installs the right plugin/extension/skills/hooks per agent.
+You need [Node](https://nodejs.org) 18 or newer.
 
 ```bash
 npx --allow-git=root -y github:0p9b/TLDR
 ```
 
-From a clone:
+The installer finds the coding agents on your machine and sets up each one. It adds to the rules files you already have and never replaces them. Add `-- --dry-run` to see what it would do first.
 
-```bash
-git clone https://github.com/0p9b/TLDR.git && cd TLDR
-node bin/install.js          # detected agents
-node bin/install.js --all    # hooks
-node bin/install.js --list   # agent matrix
-node bin/install.js status   # what is installed, and whether it is current
+Then start a new chat. Claude Code, Codex, Gemini and 15 more agents use TLDR from the first message. In the others, type `/tldr` once per chat.
+
+For one agent, Windows, or an install without Node, see [other ways to install](#other-ways-to-install).
+
+## What changes
+
+> **You:** Why does my React component keep re-rendering?
+
+| | Reply |
+|---|---|
+| Without TLDR | Sure! I'd be happy to help with that. Your component re-renders because you create a new object on every single render, so the prop is always new as far as React is concerned. I would recommend that you wrap it in `useMemo`, so the reference stays the same between renders. |
+| `/tldr lite` | Your component re-renders because you create a new object on every render, so the prop is always new. Wrap it in `useMemo`, so the reference stays the same. |
+| `/tldr full` | You create a new object on every render. Wrap it in `useMemo`. |
+| `/tldr ultra` | New object every render. `useMemo`. |
+
+We wrote these replies to show the rules. The measured results are [below](#does-it-work).
+
+Four things stay as they are at every level:
+
+- **Safety warnings.** A destructive, irreversible or security-sensitive action always gets a full-sentence warning.
+- **Code and tools.** Code, commits, pull requests and tool use stay normal.
+- **Your language.** You get replies in the language you write in.
+- **Detail on request.** Ask for steps, reasons or length, and you get all of it.
+
+## Choose a level
+
+| Type | Replies |
+|---|---|
+| `/tldr lite` | Complete sentences, without anything you don't need |
+| `/tldr full` | At most two short sentences or fragments. This is the default. |
+| `/tldr ultra` | Bare fragments. One word when one word is enough. |
+| `/tldr off` | Normal replies. Saying "stop tldr" does the same. |
+
+In Codex, type `$tldr` instead of `/tldr`. A level lasts for the whole chat and does not change your other chats.
+
+To start every new chat at another level, create `~/.config/tldr/config.json`:
+
+```json
+{ "defaultMode": "ultra" }
 ```
 
-Windows: [`install.ps1`](install.ps1) runs the Node installer.
+The install guide covers [a default for one repository and the order of precedence](docs/INSTALL.md#set-the-default-level).
 
-**Full flags, per-agent table, verify, uninstall, troubleshooting:** **[docs/INSTALL.md](docs/INSTALL.md)**.
+## Does it work?
 
-### Updating
+Yes, for prose. We compared TLDR at the default level with the plain instruction "Answer concisely." on 32 questions in Claude Code.
+
+| Model | Output tokens per reply | Change |
+|---|---|---|
+| Haiku 5.5 | 131, was 553 | 76% fewer (69% without one runaway reply) |
+| Sonnet 5.5 | 138, was 363 | 62% fewer |
+| Haiku 4.5 | 304, was 403 | 25% fewer |
+
+Correct answers did not fall on any of these models.
+
+TLDR does not always save money. The rules add about 450 input tokens to every request, so turn them off for work that is mostly tool calls. We have not measured full coding sessions, other agents or other vendors' models. [Honest numbers](docs/HONEST-NUMBERS.md) has the costs, the weak spots and the method.
+
+## Other ways to install
+
+| You want | Run |
+|---|---|
+| Only some agents | `npx --allow-git=root -y github:0p9b/TLDR -- --only claude,codex` |
+| The Claude Code plugin | `/plugin marketplace add 0p9b/TLDR`, then `/plugin install tldr@tldr`, both inside Claude Code |
+| Windows PowerShell | `irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 \| iex` |
+| Only the prompt, without Node | `install.sh`, described below |
+
+`install.sh` copies one prompt to eight agent folders. **It replaces the rules file that is there, such as `~/.claude/CLAUDE.md`, and keeps a dated `.bak` copy beside it.**
 
 ```bash
-tldr update                 # or: node bin/install.js update
-tldr update --check         # report available update only
+curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --
 ```
 
-Refreshes the git tree (local clone or `~/.tldr/src`), then reinstalls agent hooks/skills. Details: **[docs/INSTALL.md § Updating](docs/INSTALL.md#updating)**.
+Add `--with-hermes` to merge the prompt into `~/.hermes/SOUL.md` too.
 
-## Verify (prompt install)
+[`TLDR.md`](TLDR.md) is that prompt (1,132 bytes). You can also paste it into any agent's system prompt or rules file.
+
+## Check, update, uninstall
 
 ```bash
-for p in ~/.claude/CLAUDE.md ~/.gemini/AGENTS.md ~/.codex/AGENTS.md \
-         ~/AGENTS.md ~/.config/opencode/AGENTS.md \
-         ~/.factory/AGENTS.md ~/.pi/agent/AGENTS.md; do
-  [ -f "$p" ] && grep -q "^## Prime directive" "$p" && echo "✓ $p" || echo "✗ $p"
-done
-grep -q "^## Prime directive" ~/.hermes/SOUL.md 2>/dev/null && echo "✓ ~/.hermes/SOUL.md" || echo "✗ ~/.hermes/SOUL.md"
+npx --allow-git=root -y github:0p9b/TLDR -- status      # what is installed, and whether it is current
+npx --allow-git=root -y github:0p9b/TLDR -- update      # get the latest version and reinstall
+npx --allow-git=root -y github:0p9b/TLDR -- uninstall   # remove TLDR and keep your own text
 ```
 
-## Repository map
+If something goes wrong, start with [troubleshooting](docs/INSTALL.md#troubleshooting).
 
-| Path | Purpose |
-|------|---------|
-| `src/hooks/tldr-ruleset.js` | The rules, for every level; the one place to edit them |
-| `TLDR.md` | The rules as a system prompt (generated) |
-| `commands/tldr.md` | `/tldr` slash command |
-| `install.sh` | Prompt-only installer (+ optional Hermes) |
-| `install.ps1` | Windows entry → `bin/install.js` |
-| `bin/install.js` | Unified multi-agent installer |
-| `skills/` | The `tldr` skill (generated) |
-| `src/plugins/tldr-opencode/`, `src/plugins/tldr-pi/` | opencode plugin and Pi extension sources |
-| `src/hooks/` | Session hooks and statusline |
-| `evals/` | Measures reply length and correctness |
-| `GLOSSARY.md` | Project terms |
-| `docs/INSTALL.md` | Full installer documentation |
-| `.github/CONTRIBUTING.md` | How to change skills or add agents |
-| `data/agent-locations.md` | Per-agent install paths |
+## Privacy
 
-## Research & benchmarks
+TLDR has no telemetry, no account and no server. The rules, the skill and the hooks make no network requests. The [security policy](.github/SECURITY.md) lists every request the installer makes.
 
-- [data/agent-locations.md](data/agent-locations.md)
-- [data/benchmarks.md](data/benchmarks.md)
-- [data/dspy-cross-model-results.md](data/dspy-cross-model-results.md)
-- [data/changelog.md](data/changelog.md)
+## Documentation
+
+| Page | What it covers |
+|---|---|
+| [Install guide](docs/INSTALL.md) | Every agent, flag and path, the default level, and troubleshooting |
+| [Windows fallback](docs/install-windows.md) | What to do when `install.ps1` fails |
+| [Honest numbers](docs/HONEST-NUMBERS.md) | Measurements, costs and limits |
+| [Evals](evals/README.md) | How to repeat the measurements |
+| [Glossary](GLOSSARY.md) | The terms this project uses |
+| [Contributing](.github/CONTRIBUTING.md) | How to change the rules or add an agent |
+| [Changelog](CHANGELOG.md) | What changed in each release |
+
+## Help and contributing
+
+Ask questions in [Discussions](https://github.com/0p9b/TLDR/discussions) and report bugs in [Issues](https://github.com/0p9b/TLDR/issues). Report a security problem through a [private advisory](https://github.com/0p9b/TLDR/security/advisories/new).
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Third-party lineage/notices: [`ATTRIBUTION.md`](docs/legal/ATTRIBUTION.md), [`THIRD_PARTY_NOTICES.md`](docs/legal/THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Parts of the installer, hooks and evals come from other MIT projects. See [attribution](docs/legal/ATTRIBUTION.md) and [third-party notices](docs/legal/THIRD_PARTY_NOTICES.md).

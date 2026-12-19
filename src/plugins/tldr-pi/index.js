@@ -44,7 +44,7 @@ export default function tldrExtension(pi) {
   session.start();
 
   pi.registerCommand('tldr', {
-    description: 'Set TLDR mode: lite|full|ultra|wenyan|off (no arg = default)',
+    description: 'Set TLDR mode: lite|full|ultra|off (no arg = default)',
     handler: async (args, ctx) => {
       const arg = String(args || '').trim().toLowerCase();
       const sessionId = idOf(ctx);

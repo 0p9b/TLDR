@@ -6,12 +6,18 @@
 // Run: node tests/test_tldr_modes.js
 
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { parseModeChange } = require('../src/hooks/tldr-config');
 
 const SET = (mode) => ({ action: 'set', mode });
 const CLEAR = { action: 'clear' };
 
 // TLDR_DEFAULT_MODE pins the "configured default" so rows are deterministic.
+// An empty config folder keeps the user's own default level out of the fallback rows.
+process.env.XDG_CONFIG_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-modes-'));
+process.on('exit', () => fs.rmSync(process.env.XDG_CONFIG_HOME, { recursive: true, force: true }));
 process.env.TLDR_DEFAULT_MODE = 'full';
 
 const rows = [
@@ -24,8 +30,7 @@ const rows = [
   ['/tldr',                    undefined,            SET('full')],
   ['/tldr ultra',              undefined,            SET('ultra')],
   ['/tldr lite',               undefined,            SET('lite')],
-  ['/tldr wenyan-full',        undefined,            SET('wenyan')],
-  ['/tldr wenyan',             undefined,            SET('wenyan')],
+  ['/tldr full',               undefined,            SET('full')],
   ['/tldr off',                undefined,            CLEAR],
   ['/tldr stop',               undefined,            CLEAR],
   ['/tldr disable',            undefined,            CLEAR],
@@ -43,7 +48,6 @@ const rows = [
   // a level named without the slash, as the whole message
   ['tldr ultra',               undefined,            SET('ultra')],
   ['TLDR mode lite.',          undefined,            SET('lite')],
-  ['tldr wenyan-full',         undefined,            SET('wenyan')],
   ['tldr mode',                undefined,            SET('full')],
   ['tldr full report of the logs', undefined,        null],
   ['tldr this thread',         undefined,            null],
@@ -77,7 +81,7 @@ const rows = [
   ['The user ran /tldr with: "ultra"\nstop tldr normal mode', { commandTemplate: true }, SET('ultra')],
   ['The user ran /tldr with: "off"',  { commandTemplate: true }, CLEAR],
   ['The user ran /tldr with: "tldr"', { commandTemplate: true }, null],
-  ['The user ran /tldr with: "wenyan-full"', { commandTemplate: true }, SET('wenyan')],
+  ['The user ran /tldr with: "lite"', { commandTemplate: true }, SET('lite')],
   ['The user ran /tldr with: ""', { commandTemplate: true }, SET('full')],
   ['The user ran /tldr with: "nope"', { commandTemplate: true }, null],
 ];

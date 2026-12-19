@@ -51,8 +51,8 @@ function printUpdateHelp() {
   process.stdout.write(`tldr update — fetch latest TLDR and refresh installed agents.
 
 USAGE
-  tldr update [flags]
-  node bin/install.js update [flags]
+  npx --allow-git=root -y github:${REPO} -- update [flags]
+  node bin/install.js update [flags]           # from a clone
 
 FLAGS
   --check               Report whether an update is available; do not apply.
@@ -70,8 +70,7 @@ SOURCE
 DEFAULT REF
   On a branch: fast-forward the tracking branch after fetch.
   Detached on a tag: move to the latest vX.Y.Z release tag.
-  This command always updates from a git clone. To refresh an npx install
-  without one, run npx --allow-git=root -y github:${REPO} again.
+  Without a clone, run npx --allow-git=root -y github:${REPO} -- update.
 
 EXIT
   0  success or already up to date (also --check with/without updates)
@@ -105,9 +104,13 @@ function makeGit(spawnSync) {
   };
 }
 
-function isInsideGitWorkTree(dir, git) {
-  const r = git(dir, ['rev-parse', '--is-inside-work-tree']);
-  return gitOk(r) && r.stdout.trim() === 'true';
+// The folder has to be the top of its repo. An npx copy inside a home folder
+// that is itself a git repo must not make us update that repo.
+function isGitRoot(dir, git) {
+  const r = git(dir, ['rev-parse', '--show-toplevel']);
+  if (!gitOk(r)) return false;
+  const real = (p) => { try { return fs.realpathSync.native(p); } catch (_) { return path.resolve(p); } };
+  return real(r.stdout.trim()) === real(dir);
 }
 
 function remotesMentionTldr(dir, git) {
@@ -127,7 +130,7 @@ function packageIsTldrInstaller(dir) {
 
 function isTldrGitRepo(dir, git) {
   if (!looksLikeTldrTree(dir)) return false;
-  if (!isInsideGitWorkTree(dir, git)) return false;
+  if (!isGitRoot(dir, git)) return false;
   return remotesMentionTldr(dir, git) || packageIsTldrInstaller(dir);
 }
 

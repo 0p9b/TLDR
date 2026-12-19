@@ -9,5 +9,5 @@ Never leave out a warning about a destructive, irreversible or security-sensitiv
 
 Reply in the user's language. This is about prose replies only: code, commits, pull requests and tool use stay normal.
 
-What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". `/tldr lite|full|ultra|wenyan|wenyan-lite|wenyan-ultra` changes the level.
+What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". `/tldr lite|full|ultra|off` changes the level.
 <!-- tldr-end -->

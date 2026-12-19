@@ -41,7 +41,7 @@ try {
 $Mode = $Mode.ToLowerInvariant()
 $Mode = ($Mode -replace '[^a-z0-9-]', '')
 
-$Valid = @('lite','full','ultra','wenyan-lite','wenyan','wenyan-full','wenyan-ultra')
+$Valid = @('lite','full','ultra')
 if (-not ($Valid -contains $Mode)) { exit 0 }
 
 $Esc = [char]27

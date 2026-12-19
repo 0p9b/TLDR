@@ -9,6 +9,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 // Sandbox the mode flag so tests never touch the repo's own src/.tldr-active.
 const flagDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-pi-flag-'));
 process.env.TLDR_CONFIG_DIR = flagDir;
+// The default level comes from the user's config, so point that at an empty folder too.
+process.env.XDG_CONFIG_HOME = flagDir;
+delete process.env.TLDR_DEFAULT_MODE;
 const extUrl = new URL('../../src/plugins/tldr-pi/index.js', import.meta.url).href;
 
 // Minimal stand-in for Pi's ExtensionAPI: record what the extension registers.

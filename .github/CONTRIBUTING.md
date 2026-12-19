@@ -1,159 +1,95 @@
 # Contributing to TLDR
 
-Thanks for considering a contribution. TLDR is a multi-agent skill that
-makes 30+ AI coding agents talk in compressed tldr-style prose. Most
-contributions fall into one of three buckets:
+Small, focused pull requests merge fastest. For a larger change, open an [idea](https://github.com/0p9b/TLDR/issues/new/choose) first.
 
-1. **Editing skill prose** — change how TLDR speaks, what intensity levels do, what slash commands trigger.
-2. **Adding a new agent** — wire a fresh editor/CLI/IDE into the unified installer.
-3. **Fixing the hooks or installer** — Claude Code hooks, the Node installer, the per-repo init script.
+## Set up
 
-TLDR like simple. Small focused PR > big rewrite.
-
----
-
-## Quick orientation
-
-The repo distributes one skill (`tldr`) and one command (`/tldr`) to many
-agents through different distribution mechanisms (Claude Code plugin, Codex
-plugin, Gemini extension, Cursor/Windsurf/Cline rule files, `npx skills` for
-the long tail). A single Node installer at `bin/install.js` detects which
-agents are on the user's machine and installs the right thing for each.
-
-Sources of truth live at the **top level** of the repo. There are no
-checked-in mirrors: `skills/` and `commands/` are the only
-copies, and the installer reads them directly.
-
----
-
-## What to edit (sources of truth)
-
-| I want to change... | Edit this file |
-|---|---|
-| TLDR behavior (intensity levels, voice, rules) | `skills/tldr/SKILL.md` |
-| Auto-activation rule body (Cursor/Windsurf/Cline/Copilot) | `src/rules/tldr-activate.md` |
-| Add support for a new agent | `bin/install.js` (PROVIDERS array) |
-| Claude Code hooks | `src/hooks/tldr-activate.js`, `src/hooks/tldr-mode-tracker.js`, `src/hooks/tldr-config.js`, `src/hooks/tldr-statusline.sh`, `src/hooks/tldr-statusline.ps1` |
-| Settings.json read/write helpers | `bin/lib/settings.js` |
-
-That's it. Every other markdown file with `SKILL.md` in the path is a copy.
-
----
-
-## Adding a new agent
-
-The unified Node installer at `bin/install.js` is the **single source of
-truth** for the supported-agent list. The README and `INSTALL.md` install
-tables mirror it by hand — bash and PowerShell shims at the repo root just
-delegate to it.
-
-1. Confirm the agent has a distribution path. Either:
-   - it has a profile slug in upstream [vercel-labs/skills](https://github.com/vercel-labs/skills) (most common), or
-   - it has a native plugin / extension / rule-file mechanism we can target.
-2. Append a row to the `PROVIDERS` array in `bin/install.js`. Each row needs:
-   - `id` — short kebab-case identifier (e.g. `windsurf`)
-   - `label` — human display name (e.g. `Windsurf`)
-   - `mech` — distribution mechanism (`plugin`, `extension`, `rules-file`, `skills-cli`, …)
-   - `detect` — clause spec like `command:foo||dir:$HOME/x` describing how to detect the agent
-   - `profile` — the vercel-labs/skills slug, if applicable
-   - `soft: true` — set when detection is config-dir-only (best-effort)
-3. Run `node bin/install.js --list` and confirm the new row renders correctly. Soft probes should show as `(soft)`.
-4. Add a row to the install tables in `README.md` and `INSTALL.md`.
-5. No CI changes needed — the workflow re-reads `bin/install.js` automatically.
-
-Bad slug? `npx skills add` fails at install **runtime**, not at install-script
-load. Always verify the slug against the vercel-labs/skills README before
-merging.
-
----
-
-## Adding a new skill
-
-1. Create `skills/<name>/SKILL.md` with frontmatter:
-   ```yaml
-   ---
-   name: <name>
-   description: <one sentence, present tense>
-   ---
-   ```
-2. Create `skills/<name>/README.md` — human-facing summary, install hint, example.
-3. Add `skills/<name>/scripts/` if the skill ships helpers (Python or Node).
-5. If it's user-invocable as a slash command, add a row to the slash-command table in `README.md` and `INSTALL.md`.
-6. Add a prompt with its required facts to `evals/prompts.json` if you want the eval harness to score it.
-
----
-
-## Running tests
+You need Node 18 or newer and Python 3. The repository has no dependencies to install.
 
 ```bash
-# Primary CI / merge gates
-python3 tests/verify_repo.py
-python3 tests/check-doc-sync.py
+git clone https://github.com/0p9b/TLDR.git
+cd TLDR
 npm test
-
-# Additional standalone suites
-python3 -m unittest tests.test_hooks
-node tests/test_symlink_flag.js
-node tests/test_repo_local_config.js
 ```
 
-CI runs all of the above on every PR. If any test depends on a network or
-external SDK, it must skip cleanly when the dependency is missing — never
-gate the whole suite on optional creds.
+Tests use a temporary home folder, so they don't touch your own agents.
 
----
+## Find the file to edit
 
-## Running benchmarks and evals
+| To change | Edit |
+|---|---|
+| The wording of the rules, at any level | `src/hooks/tldr-ruleset.js` |
+| How a chat gets and keeps its level | `src/hooks/tldr-session.js` |
+| The supported agents | `bin/lib/providers.js` |
+| How an agent is installed | The matching file in `bin/lib/` |
+| The website | `docs/index.html` |
 
-Benchmarks hit the real Claude API and record raw token counts:
+`TLDR.md`, `commands/`, `skills/tldr/SKILL.md` and `src/rules/` are generated. Don't edit them by hand.
+
+[`CLAUDE.md`](../CLAUDE.md) describes every module. [`GLOSSARY.md`](../GLOSSARY.md) defines the terms.
+
+## Change the rules
+
+1. Edit `src/hooks/tldr-ruleset.js`.
+2. Write the generated files:
+
+	```bash
+	node scripts/build-rules.js
+	```
+
+3. Update `src/hooks/checksums.sha256`, as described in the next section.
+4. Compare the new wording with the old one, as described in [`evals/README.md`](../evals/README.md). **This calls a real model and costs money.** `--max-usd` sets the limit. If you can't run it, say so in the pull request.
+
+Show one reply before and after in the pull request. Every number in the docs must come from a real run of this repository's text.
+
+## Change a hook
+
+Regenerate the checksums after any edit in `src/hooks/`. The installer checks downloaded hooks against them.
 
 ```bash
+cd src/hooks
+shasum -a 256 $(awk '{print $2}' checksums.sha256) > /tmp/checksums && cp /tmp/checksums checksums.sha256
 ```
 
-Evals compare the shipped rules with "Answer concisely." on reply length and
-correctness:
+Follow these rules:
 
-```bash
-python3 evals/eval.py run --max-usd 2   # calls Claude, spends money, stops at the limit
-python3 evals/eval.py report            # reads finished runs, no model calls
-```
+- A hook must never throw. An error there can stop the agent from starting a chat.
+- Write level files with `safeWriteFlag()` from `tldr-config.js`. It refuses symlinks that another user could plant.
+- Use `CLAUDE_CONFIG_DIR` when it is set. Never hardcode `~/.claude`.
 
-Run them before changing the wording in `src/hooks/tldr-ruleset.js`; the ship
-rules are in `evals/README.md`. Numbers in `README.md` and the docs come from
-real runs against this repo's text. Never invent, round up or relabel another
-project's data.
+## Add an agent
 
----
+1. Add one row to `PROVIDERS` in `bin/lib/providers.js`:
 
-## Pull-request guidelines
+	| Field | Value |
+	|---|---|
+	| `id` | A short name in lowercase, with hyphens |
+	| `label` | The name people know |
+	| `mech` | The install method that `--list` shows |
+	| `detect` | How to find the agent, for example `command:goose` |
+	| `native` | For an agent with its own rules file: `{ dir, rules, skills }` |
+	| `profile` | For any other agent: its name in [vercel-labs/skills](https://github.com/vercel-labs/skills) |
+	| `soft: true` | Only when detection is unreliable. People then install it with `--only`. |
 
-- **Conventional Commits** for the commit subject.
-- **One concern per PR.** A README copy-edit and an installer fix go in separate PRs.
-- **Update `package.json` `files`** if you add a new top-level directory the installer needs to ship to npm. Files outside that array don't get published.
-- **Show before/after** for prose changes to any `SKILL.md`. One sentence on why the new wording is better.
+2. Run `node bin/install.js --list` and check the row.
+3. Try it without touching your own files:
 
-PR descriptions don't need to be long. TLDR style fine. Just say what change, why.
+	```bash
+	HOME=$(mktemp -d) node bin/install.js --only <id> --dry-run
+	```
 
----
+4. Add the agent to [`docs/INSTALL.md`](../docs/INSTALL.md#supported-agents) and update the agent count there, and in `README.md`, `install.sh`, `CLAUDE.md`, `package.json` and `docs/index.html`. A test fails while a count or an id is missing.
 
-## Code style
+## Change the installer
 
-A handful of invariants that have bitten us before. Keep them.
+- Write files through `ctx.io`. `--dry-run` then works without extra code.
+- Edit a user's JSON file only with `bin/lib/json-config.js`. It keeps comments and makes a backup.
+- Keep installer logic out of `install.sh`. That script only copies the prompt.
 
-- **Hooks must silent-fail on filesystem errors.** A `try/catch` that swallows the error is correct here. A hook that throws blocks Claude Code session start — that's user-facing breakage. See existing patterns in `src/hooks/tldr-activate.js`.
-- **Settings.json reads and writes go through `bin/lib/settings.js`.** It tolerates JSONC comments. Direct `JSON.parse` on a user's `settings.json` will crash on a single `// comment`.
-- **Validate hook entries before writing.** Use `validateHookFields()` in `bin/lib/settings.js`. Claude Code's Zod schema silently discards the **entire** `settings.json` on a single bad hook entry — one malformed write poisons the user's whole config.
-- **Symlink-safe flag writes via `safeWriteFlag()`** in `src/hooks/tldr-config.js`. The flag file lives at a predictable path under `$CLAUDE_CONFIG_DIR/`; without `O_NOFOLLOW` and a parent-symlink check, a local attacker can clobber any file the user can write.
-- **Honor `CLAUDE_CONFIG_DIR`.** Hooks, the installer, and the statusline scripts must respect it — never hardcode `~/.claude`.
-- **`install.sh`** — prompt-only Bash installer (no Node): copies `TLDR.md` + `commands/tldr.md` to standard paths.
-- **`install.ps1` / `bin/install.js`** — full multi-agent stack (Node ≥18). Do not duplicate installer logic in `install.sh`.
+## Open a pull request
 
----
+1. Run `npm test`.
+2. Add a line to `Unreleased` in [`CHANGELOG.md`](../CHANGELOG.md) if users will notice the change.
+3. Keep one change per pull request, and say what changed and why.
 
-## Ideas
-
-See [issues labeled `good first issue`](https://github.com/0p9b/TLDR/issues?q=label%3A%22good+first+issue%22)
-for starter tasks. Or grep `TODO` / `FIXME` in `src/hooks/`, `bin/`, `src/plugins/` —
-each one is a real lead.
-
-Contributions welcome. Open a PR — small, focused changes merge fastest.
+Write docs in plain words. TLDR has no persona and no roleplay.

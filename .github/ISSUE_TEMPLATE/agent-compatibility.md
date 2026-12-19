@@ -1,39 +1,33 @@
 ---
-name: Agent compatibility report
-about: Report whether TLDR.md works on a specific AI app/agent
-title: "[agent] <agent-name> — <works|partial|broken>"
+name: Agent report
+about: Say how TLDR works in an agent you use
+title: "[agent] <agent name>: works, partly works or broken"
 labels: agent-compatibility
 assignees: ''
 ---
 
-## Agent
+**Agent and version:** <!-- for example, Codex CLI 0.174 -->
 
-- **Name + version**: e.g. `claude` 2.1.110 / `cursor-agent` 2026.04.15
-- **Provider/model**: e.g. Anthropic Opus 4.6 / OpenAI gpt-5.4
-- **Global instruction file path**: e.g. `~/.claude/CLAUDE.md`
-- **Prompt deployed**: `TLDR.md`, version/commit:
+**Model:**
 
-## Result
+**Operating system:**
 
-- [ ] Works as expected (responses are noticeably terser, no preamble bloat)
-- [ ] Partial — see notes
-- [ ] Broken — see notes
+**How you installed TLDR:** <!-- npx, plugin, install.sh or by hand -->
 
-## Smoke test output
+**Output of `status`:**
 
-Paste the response to:
-
-```
-What's the git command to undo the last commit but keep changes staged?
+```text
+Paste the output of: npx --allow-git=root -y github:0p9b/TLDR -- status
 ```
 
-Expected: a single line, just the command.
+**Reply to this question in a new chat:** "What's the git command to undo the last commit but keep the changes staged?"
 
+The expected reply is the command, with little or nothing around it.
+
+```text
+Paste the reply here.
 ```
-<paste your agent's response here>
-```
 
-## Notes
+**Does `/tldr ultra` make the next reply shorter?**
 
-- Anything weird? CLI emits extra metadata? Agent ignores certain rules?
-- If proposing rule additions, list them here.
+**Anything else:**

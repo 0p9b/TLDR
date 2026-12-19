@@ -1,13 +1,9 @@
-## Summary
+## What changed and why
 
-<!-- What does this PR do? -->
+<!-- One or two sentences. For a change to the rules, add a reply before and after. -->
 
 ## Checklist
 
-- [ ] `python3 tests/verify_repo.py`
-- [ ] `python3 tests/check-doc-sync.py`
-- [ ] `node --test tests/installer/*.test.mjs`
-
-## Notes
-
-<!-- Breaking changes, migration, screenshots for README -->
+- [ ] `npm test` passes
+- [ ] Generated files are up to date (`node scripts/build-rules.js`), if I changed the rules
+- [ ] `CHANGELOG.md` has a line under `Unreleased`, if users will notice the change

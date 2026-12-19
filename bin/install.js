@@ -199,20 +199,15 @@ function printHelp() {
   process.stdout.write(`tldr installer — detects your agents and installs TLDR for each one.
 
 USAGE
-  tldr [install] [flags]               # default when no subcommand
-  tldr update [flags]                  # fetch latest + reinstall agents
-  tldr uninstall [flags]
-  tldr list
-  tldr status
-  npx --allow-git=root -y github:0p9b/TLDR -- [flags]
-  node bin/install.js [update|install|uninstall|list|status] [flags]
-  bash install-full.sh [flags]         # shim → npx
-  pwsh install.ps1 [flags]             # shim → npx
+  npx --allow-git=root -y github:0p9b/TLDR -- [subcommand] [flags]
+  node bin/install.js [subcommand] [flags]     # from a clone
+  bash install-full.sh [subcommand] [flags]    # the same installer
+  pwsh install.ps1 [subcommand] [flags]        # the same installer
 
 SUBCOMMANDS
   install               Install / refresh (default; bare flags = install).
   update                Fetch latest from GitHub and re-run install.
-                        See: tldr update --help
+                        More: update --help
   uninstall             Remove TLDR from this machine (same as --uninstall).
   list                  Print provider matrix (same as --list).
   status                Show where TLDR is installed and whether it is current.
@@ -222,16 +217,16 @@ FLAGS
   --dry-run             Print what would run, do nothing.
   --force               Update targets that are already installed, and overwrite
                         TLDR files you have edited.
-  --only <agent>        Install or uninstall only the named agent. Repeatable.
+  --only <agent,...>    Install or uninstall only the named agents. Repeatable.
                         See --list for valid ids.
   --skip-skills         Don't run the npx-skills auto-detect fallback.
-  --all                 Turn on hooks.
-  --minimal             Just the plugin/extension install.
+  --all                 Same as the default: every detected agent, with hooks.
+  --minimal             Same as --no-hooks.
   --with-hooks          Wire session hooks for agents that have them. For Claude
                         Code only when the plugin, which has its own, is not
                         there. (Default ON.)
   --with-statusline     Also wire the TLDR statusline badge. (Default OFF.)
-  --no-hooks            Skip the hooks installer.
+  --no-hooks            Install without session hooks.
   --hooks-only          Claude Code only: install or uninstall the hooks and
                         leave the plugin as it is.
   --uninstall, -u       Remove TLDR from this machine.
@@ -245,11 +240,10 @@ FLAGS
 
 EXAMPLES
   npx --allow-git=root -y github:0p9b/TLDR                        # default install
-  npx --allow-git=root -y github:0p9b/TLDR -- --all               # hooks
-  npx --allow-git=root -y github:0p9b/TLDR -- --only claude
-  npx --allow-git=root -y github:0p9b/TLDR -- --uninstall
-  tldr update                                          # from clone or ~/.tldr/src
-  tldr update --check                                  # report only
+  npx --allow-git=root -y github:0p9b/TLDR -- --only claude,codex
+  npx --allow-git=root -y github:0p9b/TLDR -- status
+  npx --allow-git=root -y github:0p9b/TLDR -- update
+  npx --allow-git=root -y github:0p9b/TLDR -- uninstall
   node bin/install.js update --ref v0.23.1
 
   Issues: https://github.com/${REPO}/issues
@@ -350,11 +344,11 @@ async function main() {
     for (const [id, why] of ctx.results.failed) process.stderr.write(`    • ${id} — ${why}\n`);
   }
   if (!ctx.results.installed.length && !ctx.results.skipped.length && !ctx.results.failed.length) {
-    process.stdout.write('  nothing detected. run with --list to see all 30+ supported agents,\n');
+    process.stdout.write(`  nothing detected. run with --list to see all ${PROVIDERS.length} supported agents,\n`);
     process.stdout.write('  or pass --only <agent> to force a specific target.\n');
   }
   process.stdout.write('\n');
-  ctx.note("  start any session and say 'tldr mode', or run /tldr in Claude Code");
+  ctx.note("  start a new chat. /tldr lite|full|ultra|off changes the level ($tldr in Codex)");
   ctx.note(`  uninstall: npx --allow-git=root -y github:${REPO} -- --uninstall`);
 
   // Exit code: nonzero only if every detected agent failed

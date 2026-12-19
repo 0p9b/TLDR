@@ -78,11 +78,11 @@ test('.tldr/config.json wins over .tldr.json at same level', (tmp) => {
 test('walks up from nested cwd to find repo config', (tmp) => {
   fs.mkdirSync(path.join(tmp, '.tldr'));
   fs.writeFileSync(path.join(tmp, '.tldr', 'config.json'),
-    JSON.stringify({ defaultMode: 'wenyan-lite' }));
+    JSON.stringify({ defaultMode: 'ultra' }));
   const nested = path.join(tmp, 'a', 'b', 'c');
   fs.mkdirSync(nested, { recursive: true });
   process.chdir(nested);
-  assert.strictEqual(getDefaultMode(), 'wenyan-lite');
+  assert.strictEqual(getDefaultMode(), 'ultra');
 });
 
 test('env var beats repo-local config', (tmp) => {

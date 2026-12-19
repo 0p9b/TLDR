@@ -44,7 +44,6 @@ function argToChange(arg) {
     return mode === 'off' ? CLEAR : SET(mode);
   }
   if (arg === 'off' || arg === 'stop' || arg === 'disable') return CLEAR;
-  if (arg === 'wenyan-full') return SET('wenyan'); // canonical alias
   if (VALID_MODES.includes(arg)) return SET(arg);
   return null;
 }
@@ -297,8 +296,8 @@ function safeWriteFlag(flagPath, content) {
 // reader — statusline, per-turn reinforcement — would slurp that content and
 // either echo it to the terminal or inject it into model context.
 //
-// MAX_FLAG_BYTES is a hard cap. The longest legitimate value is "wenyan-ultra"
-// (12 bytes); 64 leaves slack without enabling exfil.
+// MAX_FLAG_BYTES is a hard cap. A level name is at most 5 bytes;
+// 64 leaves slack without enabling exfil.
 const MAX_FLAG_BYTES = 64;
 
 function readFlag(flagPath) {

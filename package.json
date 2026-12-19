@@ -1,7 +1,7 @@
 {
   "name": "tldr-installer",
   "version": "0.23.1",
-  "description": "TLDR installer \u2014 detects your AI coding agents and installs TLDR (verdict-first style enforcer) for each one.",
+  "description": "Short, verdict-first answers from 43 AI coding agents. Finds the agents on your machine and sets up each one.",
   "license": "MIT",
   "author": "ZeroPointNineBar",
   "homepage": "https://github.com/0p9b/TLDR",
@@ -30,6 +30,7 @@
     "README.md",
     "LICENSE",
     "docs/INSTALL.md",
+    "docs/install-windows.md",
     "docs/legal/",
     ".github/SECURITY.md",
     ".github/CODE_OF_CONDUCT.md",

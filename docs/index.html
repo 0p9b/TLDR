@@ -195,7 +195,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
   .hero-copy{padding-block:40px 24px}
   .owl{justify-self:center;width:min(100%,460px);margin-bottom:40px}
   .try-grid,.kept-grid,.install .wrap,.numbers .top,.agents .top{grid-template-columns:minmax(0,1fr)}
-  .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
   .levels legend{grid-column:1/-1}
   .levels .pick{margin:0}
   .levels .pick span{padding:11px 2px 8px;text-align:center;font-size:16px;border-color:var(--line)}
@@ -271,7 +271,6 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
           <label class="pick"><input type="radio" name="l" value="1"><span>Lite</span></label>
           <label class="pick"><input type="radio" name="l" value="2" checked><span>Full</span></label>
           <label class="pick"><input type="radio" name="l" value="3"><span>Ultra</span></label>
-          <label class="pick"><input type="radio" name="l" value="4"><span>Wenyan</span></label>
         </fieldset>
         <p class="say" id="say"></p>
       </form>
@@ -321,7 +320,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
       <dl>
         <div><dt>Safety warnings</dt><dd>Anything destructive, irreversible or security-sensitive gets a full sentence at every level.</dd></div>
         <div><dt>Code and tools</dt><dd>Only prose gets shorter. Code, commits, pull requests and tool use stay normal.</dd></div>
-        <div><dt>Your language</dt><dd>Ask in German and the reply is in German. Only the Classical Chinese levels change that.</dd></div>
+        <div><dt>Your language</dt><dd>Ask in German and the reply is in German.</dd></div>
         <div><dt>Detail on request</dt><dd>Ask for steps, reasons or length and you get all of it.</dd></div>
       </dl>
     </div>
@@ -353,7 +352,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
         <button type="button" role="tab" id="t3" aria-selected="false" aria-controls="p3" tabindex="-1">Windows</button>
       </div>
       <div class="panels"><div role="tabpanel" id="p0" aria-labelledby="t0"><div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR">Copy<span class="sr"> command</span></button></div>
-        <p>Needs Node 18 or newer. Add <code>-- --all</code> for every optional extra, including per-repo setup. The installer sends no telemetry.</p></div>
+        <p>Needs Node 18 or newer. It adds to the rules files you already have and never replaces them. The installer sends no telemetry.</p></div>
       <div role="tabpanel" id="p1" aria-labelledby="t1"><div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --</code><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --">Copy<span class="sr"> command</span></button></div>
         <p class="stop">This replaces the rules files you already have, such as ~/.claude/CLAUDE.md, and keeps a dated .bak copy beside each one.</p>
         <p>No Node needed. It writes one 1,132-byte prompt to eight agent folders and adds the <code>/tldr</code> command. To keep your own rules in place, use the full installer.</p></div>
@@ -439,19 +438,15 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
 
   // The live sign. "n|text" is cut from level n up (1 lite, 2 full, 3 ultra); 0 always stays.
   var SETS = [
-    { t: "1|Sure! I’d be happy to help with that. This is a really common question, and a lot of people run into it when they first start working with React.~2|Your component re-renders because~3|you create a~0|new object~3|on~0|every~1|single~0|render~2|, so the prop is always new~1|as far as React is concerned, even when the values inside it have not changed at all~0|.~1|There are a few ways to approach this, but in most cases I would recommend that you~3|wrap it in~0|useMemo~2|, so the reference stays the same~1|between renders~0|.~1|Let me know if you would like me to walk you through a full example or take a look at the rest of your code!",
-      w: "每渲皆生新物。裹以 useMemo。" },
-    { t: "1|Great question! Rebasing can look intimidating at first, but it becomes quite intuitive once you have used it a couple of times. Essentially,~2|git rebase~0|replays~1|all of~3|your~0|commits~1|one by one~0|on~2|top of~0|another base~2|, which gives you a~1|much cleaner, more~2|linear history~1|than a merge would~0|.~1|It is a really powerful tool that many teams rely on every day.~0|Rebasing rewrites commit hashes, so never rebase a branch that other people use.~1|If you are ever unsure, a regular merge is always a perfectly reasonable alternative. Hope that clears things up, and feel free to ask if anything is still confusing!",
-      w: "移諸提交於他基。Rebasing rewrites commit hashes, so never rebase a branch that other people use." },
-    { t: "1|Absolutely! That is a very common thing to do, and plenty of developers do it whenever something in their project starts acting strangely.~0|Yes~2|, you can~1|safely~2|delete the node_modules folder at any time~0|.~2|It only contains installed dependencies~1|, so nothing that you wrote yourself will be lost in the process~2|.~1|Simply~2|running~0|npm install recreates it~3|from your lockfile~1|, although it may take a minute or two depending on your connection and the size of the project~0|.~1|Just make sure that you are in the right directory before you start. Hope that helps, and let me know if you run into any issues along the way!",
-      w: "可。npm install 可復之。" }
+    { t: "1|Sure! I’d be happy to help with that. This is a really common question, and a lot of people run into it when they first start working with React.~2|Your component re-renders because~3|you create a~0|new object~3|on~0|every~1|single~0|render~2|, so the prop is always new~1|as far as React is concerned, even when the values inside it have not changed at all~0|.~1|There are a few ways to approach this, but in most cases I would recommend that you~3|wrap it in~0|useMemo~2|, so the reference stays the same~1|between renders~0|.~1|Let me know if you would like me to walk you through a full example or take a look at the rest of your code!" },
+    { t: "1|Great question! Rebasing can look intimidating at first, but it becomes quite intuitive once you have used it a couple of times. Essentially,~2|git rebase~0|replays~1|all of~3|your~0|commits~1|one by one~0|on~2|top of~0|another base~2|, which gives you a~1|much cleaner, more~2|linear history~1|than a merge would~0|.~1|It is a really powerful tool that many teams rely on every day.~0|Rebasing rewrites commit hashes, so never rebase a branch that other people use.~1|If you are ever unsure, a regular merge is always a perfectly reasonable alternative. Hope that clears things up, and feel free to ask if anything is still confusing!" },
+    { t: "1|Absolutely! That is a very common thing to do, and plenty of developers do it whenever something in their project starts acting strangely.~0|Yes~2|, you can~1|safely~2|delete the node_modules folder at any time~0|.~2|It only contains installed dependencies~1|, so nothing that you wrote yourself will be lost in the process~2|.~1|Simply~2|running~0|npm install recreates it~3|from your lockfile~1|, although it may take a minute or two depending on your connection and the size of the project~0|.~1|Just make sure that you are in the right directory before you start. Hope that helps, and let me know if you run into any issues along the way!" }
   ];
   var SAY = [
     ['A normal reply, greeting included.', 'stop tldr'],
     ['Complete sentences, without the padding.', '/tldr lite'],
     ['Two short sentences at most, plus any warning. This is the default.', '/tldr full'],
-    ['Bare fragments, plus any warning.', '/tldr ultra'],
-    ['Classical Chinese. Warnings stay in your language.', '/tldr wenyan']
+    ['Bare fragments, plus any warning.', '/tldr ultra']
   ];
   SETS.forEach(function (s) {
     s.u = [];
@@ -467,7 +462,6 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
   var kept = function (c, l) { return !c || l < c; };
   function units(l) {
     var out = [], start = true, set = SETS[q];
-    if (l === 4) return set.w.split(/(?<=。)|(?= )/).map(function (w, i) { return { id: 'w' + i, w: w.trim() }; });
     set.u.forEach(function (x, i) {
       var tail = x.tail.filter(function (t) { return kept(t[1], l); }).map(function (t) { return t[0]; }).join('');
       if (!kept(x.c, l)) {
@@ -494,7 +488,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
     box.textContent = '';
     list.forEach(function (x, i) {
       var s = document.createElement('span');
-      s.textContent = x.w; if (/[\u4e00-\u9fff]/.test(x.w)) s.lang = 'zh-Hant'; s.setAttribute('data-id', x.id);
+      s.textContent = x.w; s.setAttribute('data-id', x.id);
       if (i) box.appendChild(document.createTextNode(' '));
       box.appendChild(s);
     });
@@ -504,7 +498,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
     $('say').innerHTML = SAY[level][0] + '<br>Type <code>' + SAY[level][1] + '</code>';
     var n = units(0).length;
     $('count').hidden = false;
-    $('count').textContent = level === 0 ? n + ' words' : level === 4 ? 'Classical Chinese' : list.length + ' words, cut from ' + n;
+    $('count').textContent = level === 0 ? n + ' words' : list.length + ' words, cut from ' + n;
   }
   function go(l, animate) {
     var id = ++run, list = units(l), from = level; level = l; status(list);

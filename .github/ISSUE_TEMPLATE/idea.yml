@@ -1,5 +1,5 @@
-name: Idea / enhancement
-description: Prompt tweak, new agent, docs, benchmarks
+name: Idea
+description: Suggest a change to the rules, a new agent or better docs
 title: "[idea] "
 labels:
   - enhancement
@@ -7,19 +7,20 @@ body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem / pain
+      label: What problem do you have?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed change
+      label: What would you change?
+      description: For a change to the rules, show a reply before and after.
   - type: checkboxes
     id: scope
     attributes:
-      label: Scope
+      label: What does it affect?
       options:
-        - label: TLDR.md prompt only
-        - label: bin/install.js / skills
-        - label: Docs / README
-        - label: Benchmarks / data/
+        - label: The rules or the levels
+        - label: A new agent
+        - label: The installer
+        - label: The docs or the website

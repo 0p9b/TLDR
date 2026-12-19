@@ -101,7 +101,7 @@ Each fix starts with a test that fails on today's code. All tests run in a tempo
 | 0.9 | OpenClaw re-install reports "already present" and keeps stale rules | Read | Replace the block when its text differs | `bin/lib/openclaw.js` |
 | 0.10 | Failed deletes are reported as removed | Read | `rm` and `unlink` ignore only "not found"; other errors print a warning, and the run exits 1 | `bin/lib/io.js` |
 | 0.11 | Uninstall rewrites `settings.json` and agent configs even when nothing changed | Read | Write only when the parsed content changed | `bin/install.js` |
-| 0.12 | The wenyan table row leaks into every level | Reproduced | Match rows with two names; Phase 2 then removes this parsing altogether | `src/hooks/tldr-instructions.js` |
+| 0.12 | One table row leaks into every level | Reproduced | Match rows with two names; Phase 2 then removes this parsing altogether | `src/hooks/tldr-instructions.js` |
 | 0.13 | Pi gets the rules twice, from `AGENTS.md` and from the extension | Inferred | Put one shared marker line in both, and detect that | `src/rules/tldr-activate.md`, `src/plugins/tldr-pi/index.js` |
 
 0.2, 0.8 to 0.11 and 0.13 were found by reading. If a failing test can't be written because the bug isn't real, I drop the item and say so.

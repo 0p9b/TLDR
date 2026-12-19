@@ -1,5 +1,5 @@
 name: Bug report
-description: Something broke in install, hooks, or prompt sync
+description: Something in TLDR does not work
 title: "[bug] "
 labels:
   - bug
@@ -7,23 +7,52 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What happened
+      label: What happened, and what did you expect?
     validations:
       required: true
   - type: textarea
-    id: expected
+    id: repro
     attributes:
-      label: Expected behavior
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ...
+        2. Open a new chat and type ...
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: Claude Code 2.1.352
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - WSL
+    validations:
+      required: true
   - type: dropdown
     id: install_path
     attributes:
-      label: Install path
+      label: How did you install TLDR?
       options:
+        - npx or bin/install.js
+        - install-full.sh or install.ps1
+        - Claude Code plugin
         - install.sh (prompt only)
-        - npx / bin/install.js
-        - Manual TLDR.md copy
+        - npx skills
+        - By hand
+    validations:
+      required: true
   - type: textarea
-    id: repro
+    id: status
     attributes:
-      label: Reproduce steps
-      render: shell
+      label: Output of the status command
+      description: "Run `npx --allow-git=root -y github:0p9b/TLDR -- status` and paste the output. Remove anything private."
+      render: text

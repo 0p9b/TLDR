@@ -14,8 +14,7 @@ Custom DSPy-style instruction-evolution loop for optimizing the single shipped T
 |---|---|
 | `dspy_claude_lm.py` | Custom `dspy.LM` subclass wrapping `claude -p` (no API key needed) |
 | `expanded_corpus.py` | Probe corpus (n=210) with train/test splits |
-| `dspy_optimize.py` | Core optimization loop + scorers (`score_tldr_probe`, `score_blunt_probe`) |
-| `dspy_optimize.py` | Entry point — `dspy_optimize.py {tldr|blunt} [breadth] [depth]` |
+| `dspy_optimize.py` | Optimization loop and scorers. Run `dspy_optimize.py tldr [breadth] [depth]`. |
 | `cross_model_holdout.py` | Cross-model generation across 5 agents |
 | `cross_model_analyze.py` | Codex-as-judge analysis + paired t-tests |
 

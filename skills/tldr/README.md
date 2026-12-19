@@ -13,21 +13,20 @@ Makes replies short: the answer comes first, and only what you need follows. It 
 | `lite` | Complete sentences, without anything you don't need. |
 | `full` | Default. At most two short sentences or fragments. |
 | `ultra` | Bare fragments. One word when one is enough. |
-| `wenyan-lite` | Plain Classical Chinese, lightly compressed. |
-| `wenyan-full` / `wenyan` | Classical Chinese in the fewest characters that are still correct. |
-| `wenyan-ultra` | The tersest Classical Chinese that is still correct. |
 
 A warning about a destructive, irreversible or security-sensitive action is never left out, at any level.
 
 ## How to invoke
 
-```
-/tldr              # full (default)
+```text
+/tldr          your default level (full, unless you changed it)
 /tldr lite
+/tldr full
 /tldr ultra
-/tldr wenyan       # Classical Chinese
-stop tldr          # back to normal prose
+/tldr off      back to normal replies
 ```
+
+In Codex, type `$tldr` instead of `/tldr`. Saying "stop tldr" also turns it off.
 
 ## Example output
 
@@ -44,5 +43,5 @@ Normal prose:
 
 ## See also
 
-- [`SKILL.md`](./SKILL.md) — the instructions the model reads
-- [TLDR README](https://github.com/0p9b/TLDR#readme) — repo overview and install
+- [`SKILL.md`](./SKILL.md): the instructions the model reads
+- [TLDR README](https://github.com/0p9b/TLDR#readme): overview and install

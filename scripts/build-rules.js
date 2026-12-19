@@ -37,7 +37,7 @@ const FILES = {
   'src/rules/tldr-openclaw-bootstrap.md': () =>
     `${OPENCLAW_SOUL_MARK_BEGIN}\n${render({ form: 'bootstrap' })}\n${OPENCLAW_SOUL_MARK_END}\n`,
   'commands/tldr.md': () => frontmatter(
-    { description: COMMAND_HELP, 'argument-hint': '"[lite|full|ultra|wenyan|off]"' },
+    { description: COMMAND_HELP, 'argument-hint': '"[lite|full|ultra|off]"' },
     render({ form: 'command' })),
   'src/plugins/tldr-opencode/commands/tldr.md': () => frontmatter(
     { description: COMMAND_HELP },

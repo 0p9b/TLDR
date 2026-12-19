@@ -115,7 +115,7 @@ test('runUpdate --check with mocked local tree: update available', () => {
     const lines = [];
     let installCalled = false;
     const git = scriptedGit([
-      ['rev-parse --is-inside-work-tree', { stdout: 'true\n' }],
+      ['rev-parse --show-toplevel', { stdout: tmp + '\n' }],
       ['remote -v', { stdout: 'origin\thttps://github.com/0p9b/TLDR.git (fetch)\n' }],
       ['rev-parse HEAD', { stdout: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' }],
       ['rev-parse --abbrev-ref HEAD', { stdout: 'main\n' }],
@@ -162,7 +162,7 @@ test('runUpdate --dry-run does not call install when already up to date', () => 
     let installCalled = false;
     const lines = [];
     const git = scriptedGit([
-      ['rev-parse --is-inside-work-tree', { stdout: 'true\n' }],
+      ['rev-parse --show-toplevel', { stdout: tmp + '\n' }],
       ['remote -v', { stdout: 'origin\thttps://github.com/0p9b/TLDR.git (fetch)\n' }],
       ['rev-parse HEAD', { stdout: sha + '\n' }],
       ['rev-parse --abbrev-ref HEAD', { stdout: 'main\n' }],
@@ -209,7 +209,7 @@ test('runUpdate applies ff-only merge then reinstalls', () => {
     const lines = [];
     const git2 = (_cwd, args) => {
       const key = args.join(' ');
-      if (key === 'rev-parse --is-inside-work-tree') return { status: 0, stdout: 'true\n', stderr: '' };
+      if (key === 'rev-parse --show-toplevel') return { status: 0, stdout: tmp + '\n', stderr: '' };
       if (key === 'remote -v') {
         return { status: 0, stdout: 'origin\thttps://github.com/0p9b/TLDR.git (fetch)\n', stderr: '' };
       }
@@ -266,7 +266,7 @@ test('runUpdate retries a reinstall that failed, then leaves a current tree alon
       const key = args.join(' ');
       if (key === 'merge --ff-only origin/main') head = tip;
       const stdout = {
-        'rev-parse --is-inside-work-tree': 'true',
+        'rev-parse --show-toplevel': tmp,
         'remote -v': 'origin\thttps://github.com/0p9b/TLDR.git (fetch)',
         'rev-parse HEAD': head,
         'rev-parse --abbrev-ref HEAD': 'main',
@@ -308,7 +308,7 @@ test('runUpdate reinstalls after making the first clone, and again until that wo
         return { status: 0, stdout: '', stderr: '' };
       }
       const stdout = {
-        'rev-parse --is-inside-work-tree': 'true',
+        'rev-parse --show-toplevel': path.join(home, '.tldr', 'src'),
         'remote -v': 'origin\thttps://github.com/0p9b/TLDR.git (fetch)',
         'rev-parse HEAD': tip,
         'rev-parse --abbrev-ref HEAD': 'main',
@@ -348,7 +348,7 @@ test('runUpdate --force hard-resets when ff-only fails', () => {
     let resetCalled = false;
     const git2 = (_cwd, args) => {
       const key = args.join(' ');
-      if (key === 'rev-parse --is-inside-work-tree') return { status: 0, stdout: 'true\n', stderr: '' };
+      if (key === 'rev-parse --show-toplevel') return { status: 0, stdout: tmp + '\n', stderr: '' };
       if (key === 'remote -v') {
         return { status: 0, stdout: 'origin\thttps://github.com/0p9b/TLDR.git (fetch)\n', stderr: '' };
       }
@@ -410,7 +410,7 @@ test('resolveSourceDir prefers local TLDR git checkout over cache', () => {
     fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ name: 'tldr-installer' }));
     fs.mkdirSync(path.join(tmp, '.git'));
     const git = scriptedGit([
-      ['rev-parse --is-inside-work-tree', { stdout: 'true\n' }],
+      ['rev-parse --show-toplevel', { stdout: tmp + '\n' }],
       ['remote -v', { stdout: 'origin\thttps://github.com/0p9b/TLDR.git (fetch)\n' }],
     ]);
     const src = UPDATE.resolveSourceDir([tmp], git);
@@ -428,5 +428,31 @@ test('live: update --check against this repo exits 0', () => {
   if (r.status === 0) {
     assert.match(r.stdout, /TLDR update/);
     assert.match(r.stdout, /before:/);
+  }
+});
+
+test('an npx copy inside a git-tracked home folder is not taken for a checkout', () => {
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-upd-')));
+  const saved = process.env.HOME;
+  try {
+    assert.equal(spawnSync('git', ['init', '-q', home]).status, 0);
+    const copy = path.join(home, '.npm', '_npx', 'x', 'node_modules', 'tldr-installer');
+    fs.mkdirSync(path.join(copy, 'bin'), { recursive: true });
+    fs.mkdirSync(path.join(copy, 'skills', 'tldr'), { recursive: true });
+    fs.writeFileSync(path.join(copy, 'bin', 'install.js'), '// stub\n');
+    fs.writeFileSync(path.join(copy, 'skills', 'tldr', 'SKILL.md'), '# stub\n');
+    fs.writeFileSync(path.join(copy, 'package.json'), JSON.stringify({ name: 'tldr-installer' }));
+    process.env.HOME = home;
+
+    const lines = [];
+    const result = UPDATE.runUpdate(
+      { check: true, dryRun: false, force: false, ref: null, help: false, noColor: true },
+      { log: (s) => lines.push(s), err: (s) => lines.push(s), candidates: [copy], runInstall: () => assert.fail('installed') },
+    );
+    assert.equal(result.exitCode, 0);
+    assert.match(lines.join('\n'), /\(cache\)/);
+  } finally {
+    if (saved === undefined) delete process.env.HOME; else process.env.HOME = saved;
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });

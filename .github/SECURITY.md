@@ -1,50 +1,49 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Report a vulnerability
 
-Only the `main` branch is supported.
+Report it through a [private security advisory](https://github.com/0p9b/TLDR/security/advisories/new), not a public issue. We aim to answer within 7 days.
 
-## Reporting a Vulnerability
+Only the latest release and the `main` branch get fixes.
 
-- **Sensitive issues:** please use [GitHub security advisories](https://github.com/0p9b/TLDR/security/advisories/new).
-- **Non-sensitive issues:** open a regular [issue](https://github.com/0p9b/TLDR/issues).
+## What TLDR runs
 
-Target response time: **within 7 days** for valid vulnerability reports. This is a best-effort commitment, not a paid-support SLA.
+TLDR is text that tells an agent how to answer, plus small scripts that load it:
 
-## Scope
+- The rules and the skill are Markdown. They contain no code.
+- The hooks, the opencode plugin and the Pi extension are JavaScript that runs inside your agent. They read and write local files only.
+- The installer runs once, when you start it. It edits the settings and rules files of your agents.
 
-This repo ships prompt files and two installers: **`install.sh`** (prompt-only) and **`bin/install.js`** (full multi-agent stack). Primary attack surface is running installers via `curl | bash` or `npx`.
+Read [`bin/install.js`](../bin/install.js), [`install.sh`](../install.sh) and [`src/hooks/`](../src/hooks) before you run them if you want to check. From a clone, `node bin/install.js --dry-run` prints every change first.
 
-**Please inspect [`install.sh`](../install.sh) or [`bin/install.js`](../bin/install.js) before running.**
+## Privacy
 
-## Privacy & Telemetry
+TLDR has no telemetry, no analytics, no account and no server. It uploads nothing.
 
-**TLDR has no telemetry. Zero.** No analytics, no crash reporting, no phone-home, no accounts, no API keys collected. There is no TLDR backend — nothing to send data to.
+### Network requests
 
-### After install: zero network calls
+After the install, TLDR makes no network requests. It works offline. These commands download something:
 
-Once installed, nothing in TLDR touches the network. Verified against the code (audit it yourself — every file is in this repo):
+| Command | What it downloads |
+|---|---|
+| `npx --allow-git=root -y github:0p9b/TLDR` | The current `main` from GitHub |
+| `install.sh`, piped from the web | The prompt, the `/tldr` command and the skill from GitHub, at the latest release |
+| `install-full.sh` or `install.ps1`, piped from the web | The latest release from GitHub |
+| `update` | TLDR from GitHub, with `git` |
+| Any install for Claude Code, Gemini CLI or an `npx skills` agent | What `claude plugin`, `gemini extensions` or `npx skills` fetch from their own sources |
 
-- **The skill itself** (`skills/tldr/SKILL.md`) is a markdown prompt. It contains no code.
-- **The hooks** (`src/hooks/*.js`, statusline scripts) are local Node/shell scripts. They read and write local files only (flag file, session log). No `http`/`https`/`fetch` anywhere in them.
+`--allow-git=root` and `--allow-remote=root` allow that one package for that one command. They don't change your npm settings.
 
-### At install time: exactly these network requests, nothing else
+If the installer runs without the rest of the repository beside it, it downloads the hook files from a fixed release. It checks each file against a SHA-256 list and stops if one differs.
 
-- `curl … install.sh | bash` downloads the prompt, the `/tldr` command and the skill from raw.githubusercontent.com. It runs no npm package.
-- `install-full.sh`, `install.ps1` and the `src/hooks` scripts, when piped, run `npx` on this repo's tarball from codeload.github.com at a pinned version. `npx --allow-git=root -y github:0p9b/TLDR` fetches the current `main` from GitHub. The flags (`--allow-git=root`, `--allow-remote=root`) allow that one package for that one command; they change no npm setting.
-- The installer shells out to per-agent CLIs which fetch from their own registries: `claude plugin marketplace add` / `claude plugin install` (Anthropic/GitHub), `gemini extensions install`, `npx -y skills add` (npm).
-- **Rare fallback:** if the installer runs detached from a repo checkout, it downloads the hook files from raw.githubusercontent.com **pinned to a fixed commit or release tag, never a branch,** and verifies each against a published SHA-256 manifest before wiring anything (a mismatch aborts). From a normal clone or npx run, files are copied locally — offline installs work.
+To install without network access, clone the repository inside your network and run `node bin/install.js` there. Agents that install through their own plugin command still need their source.
 
-Nothing is uploaded in any of these steps. Details and the full list of paths written: [docs/INSTALL.md → Privacy](../docs/INSTALL.md#privacy).
+### Files on your machine
 
-### What stays on your machine
+TLDR writes to your agents' folders and to `~/.tldr/`. The install guide lists [every place](../docs/INSTALL.md#what-the-installer-writes-and-downloads). The hooks store one word per chat, its level, and never your messages.
 
-Everything. Skill/rule files in your agents' config dirs, the level files and merged `settings.json` under `~/.claude/` (or `$CLAUDE_CONFIG_DIR`), the install record `~/.tldr/install.json`, Hermes `SOUL.md` + `~/.hermes/skills/productivity/` skill copies. Uninstall removes what the installer wrote: `npx --allow-git=root -y github:0p9b/TLDR -- --uninstall`.
+To remove everything, see [Uninstall](../docs/INSTALL.md#uninstall).
 
-### Enterprise / air-gapped use
+## Antivirus warnings
 
-TLDR is self-contained after install and fully functional offline. There is no license server, no external backend, and no data flow to audit beyond the install-time fetches above. For air-gapped environments, clone the repo internally and run the installer from the clone — no network needed.
-
-## About scanner warnings
-
-- **Windows Defender / SmartScreen on `install.ps1`:** piping a script from the internet into `iex` and writing into agent config directories matches generic dropper heuristics, so AV tools may warn. The script is short and readable in this repo; the hook files it installs are SHA-256-verified against the manifest at the same pinned version. If you'd rather not pipe-to-shell, clone the repo and run `node bin/install.js` — same result, fully inspectable first.
+Windows Defender or SmartScreen can warn about `install.ps1`, because it is a script from the internet that writes to settings folders. To avoid piping a script into your shell, clone the repository, read the code, and run `node bin/install.js`.

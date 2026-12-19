@@ -4,6 +4,20 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Removed
+
+- The levels are now only `off`, `lite`, `full` and `ultra`. A chat or a config file that still names another level uses the default one.
+
+### Changed
+
+- The README, the install guide, the Windows page and the contributing guide are rewritten and shorter. The install guide lists all 43 agents with their ids and says which ones use TLDR from the first message.
+- `--help` shows the `npx` form of each command, and says that `--all` is the default.
+- The bug report form asks for your agent, your system and the output of `status`.
+
+### Fixed
+
+- `npx --allow-git=root -y github:0p9b/TLDR -- update` works when your home folder is inside a git repository. It used to take that repository for a TLDR clone.
+
 ## [0.23.1] - 2026-12-19
 
 The installer, hooks, plugins and rules work as in 0.23.0.

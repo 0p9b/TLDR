@@ -14,9 +14,6 @@ Levels:
 - `lite`: Give the answer first, in complete sentences with normal grammar. Cut everything the user does not need.
 - `full` (default): Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
 - `ultra`: Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
-- `wenyan-lite`: Give the answer first, in plain Classical Chinese (文言), lightly compressed.
-- `wenyan-full`: Give the answer first, in Classical Chinese (文言文), in the fewest characters that are still correct.
-- `wenyan-ultra`: Give the answer first, in the tersest Classical Chinese (文言文) that is still correct. One character when one is enough.
 
 Rules at every level:
 

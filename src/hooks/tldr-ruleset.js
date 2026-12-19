@@ -32,62 +32,36 @@ const STYLES = {
     style: 'Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.',
     brief: 'Answer first, in bare fragments, one word when enough. No filler.',
   },
-  'wenyan-lite': {
-    style: 'Give the answer first, in plain Classical Chinese (文言), lightly compressed.',
-    brief: 'Answer first, in plain Classical Chinese (文言). No filler.',
-    classical: true,
-  },
-  'wenyan-full': {
-    style: 'Give the answer first, in Classical Chinese (文言文), in the fewest characters that are still correct.',
-    brief: 'Answer first, in terse Classical Chinese (文言文). No filler.',
-    classical: true,
-  },
-  'wenyan-ultra': {
-    style: 'Give the answer first, in the tersest Classical Chinese (文言文) that is still correct. One character when one is enough.',
-    brief: 'Answer first, in the tersest Classical Chinese (文言文). No filler.',
-    classical: true,
-  },
 };
 
-const ALIASES = { wenyan: 'wenyan-full' };
-const LEVELS = [...Object.keys(STYLES), ...Object.keys(ALIASES)];
+const LEVELS = Object.keys(STYLES);
 const DEFAULT_LEVEL = 'full';
-const SWITCH = '/tldr lite|full|ultra|wenyan|wenyan-lite|wenyan-ultra';
+const SWITCH = '/tldr lite|full|ultra|off';
 
-const canonical = (level) => {
-  const name = ALIASES[level] || level;
-  if (!STYLES[name]) throw new Error(`unknown TLDR level: ${level}`);
-  return name;
+const styleOf = (level) => {
+  if (!LEVELS.includes(level)) throw new Error(`unknown TLDR level: ${level}`);
+  return STYLES[level];
 };
 
 // The first line of every copy of the full rules. Agents that could get the
 // rules from two places look for it, so they are sent once.
 const RULES_MARK = 'TLDR MODE ACTIVE — level: ';
-const marker = (level) => RULES_MARK + canonical(level);
+const marker = (level) => RULES_MARK + level;
 
 const OFF_NOTE = 'TLDR MODE OFF. Ignore every TLDR rule given earlier and reply normally.';
 
-const SAFETY = {
-  plain: 'Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence.',
-  classical: "Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence in the user's language.",
-};
-const SCOPE = {
-  plain: "Reply in the user's language. This is about prose replies only: code, commits, pull requests and tool use stay normal.",
-  classical: 'Names, commands and error messages stay as they are. This is about prose replies only: code, commits, pull requests and tool use stay normal.',
-};
+const SAFETY = 'Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence.';
+const SCOPE = "Reply in the user's language. This is about prose replies only: code, commits, pull requests and tool use stay normal.";
 const SUMMARY = 'Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. Never add one to a shorter reply.';
 const CONTROL = 'What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode".';
 
-function body(level, style = STYLES[canonical(level)].style) {
-  const voice = STYLES[canonical(level)].classical ? 'classical' : 'plain';
-  return [
-    style,
-    SHARED.map((rule) => `- ${rule}`).join('\n'),
-    SAFETY[voice],
-    SCOPE[voice],
-    SUMMARY,
-  ].join('\n\n');
-}
+const body = (level) => [
+  styleOf(level).style,
+  SHARED.map((rule) => `- ${rule}`).join('\n'),
+  SAFETY,
+  SCOPE,
+  SUMMARY,
+].join('\n\n');
 
 const rules = (level) => [
   marker(level),
@@ -119,7 +93,7 @@ const command = (args) => [
 const TAGLINE = 'Verdict first. Filler never. Short replies that stay technically exact.';
 const SKILL_DESCRIPTION = [
   'Answers verdict-first, in the fewest words that are still correct, and keeps safety warnings.',
-  'Levels: lite, full (default), ultra, wenyan-lite, wenyan-full, wenyan-ultra.',
+  'Levels: lite, full (default), ultra.',
   'Use when the user says "tldr mode", "talk TLDR", "verdict first", "no filler", asks for shorter replies, or invokes /tldr.',
 ];
 
@@ -140,9 +114,8 @@ const FORMS = {
     ['---', 'name: tldr', 'description: >', ...SKILL_DESCRIPTION.map((line) => `  ${line}`), '---'].join('\n'),
     body(DEFAULT_LEVEL),
     '## Levels',
-    `\`${SWITCH}\` switches. \`wenyan\` means \`wenyan-full\`. The level replaces the first paragraph above and holds until it is changed.`,
+    `\`${SWITCH}\` switches. The level replaces the first paragraph above and holds until it is changed.`,
     levelList(),
-    'At the wenyan levels, reply in Classical Chinese whatever language the user writes, but write safety warnings in the user\'s language.',
     '## On and off',
     CONTROL,
   ].join('\n\n'),
@@ -151,10 +124,10 @@ const FORMS = {
   // has a size cap and sits next to the full skill.
   bootstrap: (level) => [
     '## TLDR mode (always on)',
-    STYLES[canonical(level)].style,
+    styleOf(level).style,
     'All rules and levels are in this workspace\'s skill: `skills/tldr/SKILL.md`.',
-    SAFETY.plain,
-    SCOPE.plain,
+    SAFETY,
+    SCOPE,
     `${CONTROL} \`${SWITCH}\` changes the level.`,
   ].join('\n\n'),
 
@@ -165,12 +138,13 @@ const FORMS = {
 // render({ form, level }): the text for one carrier.
 function render({ form = 'rules', level = DEFAULT_LEVEL } = {}) {
   if (!FORMS[form]) throw new Error(`unknown TLDR form: ${form}`);
-  return FORMS[form](canonical(level));
+  styleOf(level);
+  return FORMS[form](level);
 }
 
 // reminder(level): the line added to each message, so the rules survive long
 // chats and other plugins' instructions.
 const reminder = (level) =>
-  `TLDR MODE ACTIVE (${level}). ${STYLES[canonical(level)].brief} Keep safety warnings. Code, commits and tool use stay normal.`;
+  `TLDR MODE ACTIVE (${level}). ${styleOf(level).brief} Keep safety warnings. Code, commits and tool use stay normal.`;
 
 module.exports = { render, reminder, marker, LEVELS, DEFAULT_LEVEL, RULES_MARK, OFF_NOTE, TAGLINE };

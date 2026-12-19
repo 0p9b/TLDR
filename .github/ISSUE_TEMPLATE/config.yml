@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/0p9b/TLDR/blob/main/docs/INSTALL.md#troubleshooting
+    about: Fixes for the most common install problems
+  - name: Question
+    url: https://github.com/0p9b/TLDR/discussions
+    about: Ask how something works

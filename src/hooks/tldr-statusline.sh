@@ -33,7 +33,7 @@ MODE=$(printf '%s' "$MODE" | tr -cd 'a-z0-9-')
 
 # Whitelist. Anything else, "off" included → render nothing rather than echo attacker bytes.
 case "$MODE" in
-  lite|full|ultra|wenyan-lite|wenyan|wenyan-full|wenyan-ultra) ;;
+  lite|full|ultra) ;;
   *) exit 0 ;;
 esac
 

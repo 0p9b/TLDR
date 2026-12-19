@@ -11,7 +11,7 @@ Portions of the multi-agent installer, skills layout, hooks, and the evaluation/
 
 ### `TLDR.blunt.md` (retired)
 
-`TLDR.blunt.md` is **not** a selectable sibling prompt anymore. Its anti-sycophancy / override / “never open with validation” rules were merged into the single shipping prompt [`TLDR.md`](../../TLDR.md) (see `## Override`, `## Bluntness`, `## Cut`, `## Style`). No recoverable `TLDR.blunt.md` blob exists in this repo’s git history (`git log --all --full-history -- '**/TLDR.blunt.md'` is empty); historical DSPy notes live under `data/changelog.md`, `data/progression.md`, and `data/dspy-cross-model-results.md`. Do not reintroduce a parallel blunt file unless product intent changes.
+`TLDR.blunt.md` is **not** a selectable sibling prompt anymore. Its anti-sycophancy / override / “never open with validation” rules were merged into the single shipping prompt [`TLDR.md`](../../TLDR.md). No recoverable `TLDR.blunt.md` blob exists in this repo’s git history (`git log --all --full-history -- '**/TLDR.blunt.md'` is empty); historical DSPy notes live under `data/changelog.md`, `data/progression.md`, and `data/dspy-cross-model-results.md`. Do not reintroduce a parallel blunt file unless product intent changes.
 
 Any headline TLDR number should be regenerated against this repository's own prompts and skills (`evals/`), not read from these inherited artifacts. caveman's full MIT copyright and permission notice is retained in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
