@@ -9,8 +9,8 @@ authors:
 url: "https://github.com/0p9b/TLDR"
 repository-code: "https://github.com/0p9b/TLDR"
 license: MIT
-version: "0.21.0"
-date-released: "2026-06-30"
+version: "0.22.0"
+date-released: "2026-12-18"
 keywords:
   - prompt-engineering
   - llm

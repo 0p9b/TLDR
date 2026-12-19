@@ -2,17 +2,17 @@
 
 ## Status
 
-2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is implemented on `main`. Not released: the newest tag is `v0.21.0`.
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`.
 
 ## Done
 
-`CHANGELOG.md`, section `Unreleased`, lists what changed.
+`CHANGELOG.md`, section `0.22.0`, lists what changed.
 
 - `3d589e5`: all of it.
 - `a02e3e3`: install commands that work on npm 12.
 - `4a95bbb`: `TLDR.md` is in the npm package, so Hermes and `status` work through `npx`.
 - `21d6486`: `status` compares the Claude plugin by its files, and the first `tldr update` reinstalls.
-- The commit after it pins the piped `src/hooks` scripts and `PINNED_REF` to `21d6486`.
+- Tag `v0.22.0`: the release. Every piped script and `PINNED_REF` use it.
 
 ## Current state
 
@@ -22,7 +22,7 @@
 | `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
-| `install.sh`, `install-full.sh` and `install.ps1` without a clone still install `v0.21.0` | shipped |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.22.0` | shipped |
 
 ## Verified and not verified
 
@@ -40,7 +40,6 @@ Not verified:
 
 ## Open user gates
 
-- Release and version bump.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
@@ -50,7 +49,8 @@ To release `vX.Y.Z`, after approval:
 1. Set the version in `package.json`, `src/plugins/tldr-pi/package.json`, `.github/CITATION.cff` and the pill in `docs/index.html`.
 2. Move `Unreleased` in `CHANGELOG.md` under the new version.
 3. Set the default ref to `vX.Y.Z` in `install.sh`, `install-full.sh`, `install.ps1`, `bin/lib/manifest.js` (`PINNED_REF`) and the six `src/hooks/{install,tldr-install,uninstall}.{sh,ps1}`.
-4. `npm test`, then commit, tag and push.
+4. `npm test`, then commit, tag, and push `main` and the tag together: `git push --atomic origin main vX.Y.Z`. The scripts on `main` need the tag.
+5. `gh release create vX.Y.Z --verify-tag`, with the changelog section as notes.
 
 ## Gotchas
 

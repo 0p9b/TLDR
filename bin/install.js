@@ -250,7 +250,7 @@ EXAMPLES
   npx --allow-git=root -y github:0p9b/TLDR -- --uninstall
   tldr update                                          # from clone or ~/.tldr/src
   tldr update --check                                  # report only
-  node bin/install.js update --ref v0.21.0
+  node bin/install.js update --ref v0.22.0
 
   Issues: https://github.com/${REPO}/issues
 `);
