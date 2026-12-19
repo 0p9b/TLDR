@@ -62,7 +62,7 @@ while [ "$#" -gt 0 ]; do
 # push to main must never silently change what a `curl|bash` install downloads.
 # install-full.sh and install.ps1 use the same tag. Override with TLDR_REF for
 # branch testing.
-RAW_BASE="https://raw.githubusercontent.com/0p9b/TLDR/${TLDR_REF:-v0.23.0}"
+RAW_BASE="https://raw.githubusercontent.com/0p9b/TLDR/${TLDR_REF:-v0.23.1}"
 if [ -f "${BASH_SOURCE[0]:-}" ]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd || true)"
   LOCAL_PROMPT="${SCRIPT_DIR}/${PROMPT_NAME}"

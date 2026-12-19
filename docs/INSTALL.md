@@ -190,7 +190,7 @@ From a git clone (or the cache at `~/.tldr/src`):
 tldr update                 # fetch + fast-forward (or latest vX.Y.Z tag) + reinstall
 node bin/install.js update  # same
 tldr update --check         # report only
-tldr update --ref v0.23.0   # pin a tag/branch
+tldr update --ref v0.23.1   # pin a tag/branch
 tldr update --dry-run       # plan only
 ```
 
@@ -204,7 +204,7 @@ Which version an install command gives you:
 
 | Command | Version |
 |---|---|
-| `npx --allow-git=root -y github:0p9b/TLDR` | the current `main`; add `#v0.23.0` for a release |
+| `npx --allow-git=root -y github:0p9b/TLDR` | the current `main`; add `#v0.23.1` for a release |
 | `install.sh`, `install-full.sh`, `install.ps1` piped from the web | the latest release tag, or `TLDR_REF` |
 | `src/hooks/*.sh` and `*.ps1` piped from the web | the version in `PINNED_REF` (`bin/lib/manifest.js`), or `TLDR_REF` |
 

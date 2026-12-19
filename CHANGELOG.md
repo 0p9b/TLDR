@@ -4,6 +4,14 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-19
+
+The installer, hooks, plugins and rules work as in 0.23.0.
+
+### Changed
+
+- The [website](https://0p9b.github.io/TLDR/) has a new design, with a sign that shows a sample reply at each level. The page is about half the size: 77 KiB on desktop and 68 KiB on phones.
+
 ## [0.23.0] - 2026-12-19
 
 ### Added
@@ -64,6 +72,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - Piping the installer's output into a command that stops reading, such as `head`, no longer crashes it.
 - Comments and formatting in JSON and JSONC config files are kept.
 
-[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.23.0...main
+[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.23.1...main
+[0.23.1]: https://github.com/0p9b/TLDR/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/0p9b/TLDR/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/0p9b/TLDR/compare/v0.21.0...v0.22.0
