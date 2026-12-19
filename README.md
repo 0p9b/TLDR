@@ -119,6 +119,8 @@ TLDR has no telemetry, no account and no server. The rules, the skill and the ho
 
 ## Documentation
 
+The [documentation index](docs/README.md) lists every page. These are the main ones:
+
 | Page | What it covers |
 |---|---|
 | [Install guide](docs/INSTALL.md) | Every agent, flag and path, the default level, and troubleshooting |

@@ -22,6 +22,7 @@
 - `753a086` and `2b13ac8`: the new website.
 - Tag `v0.23.1`: the release of the website.
 - `e28c3e6`: four levels only, and the rewritten docs, website text and issue templates.
+- `docs/README.md` is the documentation index, and `handoffs/` holds dated session handoffs.
 - Tag `v0.24.0`: the release of `e28c3e6`. Every piped script and `PINNED_REF` use it.
 
 ## Current state
