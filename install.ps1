@@ -64,6 +64,6 @@ if (-not $npx) {
 # unknown flag.
 # Pin to an immutable release tag, never the moving default branch. install.sh
 # and install-full.sh use the same tag. Override with TLDR_REF for branch testing.
-$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "v0.23.1" }
+$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "v0.24.0" }
 & npx --allow-remote=root -y "https://codeload.github.com/$Repo/tar.gz/$Ref" @Args
 exit $LASTEXITCODE

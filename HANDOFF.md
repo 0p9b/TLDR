@@ -2,11 +2,11 @@
 
 ## Status
 
-2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. After that release, `main` keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. That work is not in a release yet. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
 ## Done
 
-`CHANGELOG.md`, sections `0.22.0` to `0.23.1` and `Unreleased`, lists what changed.
+`CHANGELOG.md`, sections `0.22.0` to `0.24.0`, lists what changed.
 
 - `3d589e5`: all of it.
 - `a02e3e3`: install commands that work on npm 12.
@@ -20,8 +20,9 @@
 - `45c5fa7`: `status` reports missing hooks, and installs keep the permissions of your files.
 - Tag `v0.23.0`: the release of the five commits above.
 - `753a086` and `2b13ac8`: the new website.
-- Tag `v0.23.1`: the release of the website. Every piped script and `PINNED_REF` use it.
+- Tag `v0.23.1`: the release of the website.
 - `e28c3e6`: four levels only, and the rewritten docs, website text and issue templates.
+- Tag `v0.24.0`: the release of `e28c3e6`. Every piped script and `PINNED_REF` use it.
 
 ## Current state
 
@@ -32,7 +33,7 @@
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `e28c3e6` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
-| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.23.1`, which still has the older level list | shipped |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | shipped |
 
 ## Verified and not verified
 
@@ -59,8 +60,6 @@ Not verified:
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
-
-The next release is `v0.24.0`, because it removes levels. It needs approval.
 
 To refresh the agents on a Mac after a change: `git pull --ff-only`, then `node bin/install.js --only <id> --non-interactive` for each agent that `node bin/install.js status` reports as out of date.
 

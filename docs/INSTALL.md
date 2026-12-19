@@ -71,7 +71,7 @@ Add `--dry-run` to see the paths first. Add `--with-hermes` to merge the prompt 
 | Command | Version |
 |---|---|
 | `npx --allow-git=root -y github:0p9b/TLDR` | The current `main` |
-| `npx --allow-git=root -y github:0p9b/TLDR#v0.23.1` | That release |
+| `npx --allow-git=root -y github:0p9b/TLDR#v0.24.0` | That release |
 | `install.sh`, `install-full.sh` or `install.ps1`, piped from the web | The latest release, or the tag in `TLDR_REF` |
 
 ## Supported agents
@@ -212,7 +212,7 @@ The command keeps a copy of TLDR in `~/.tldr/src`, brings it to the latest versi
 |---|---|
 | `update --check` | Says whether there is a newer version |
 | `update --dry-run` | Prints the plan |
-| `update --ref v0.23.1` | Installs that tag or branch |
+| `update --ref v0.24.0` | Installs that tag or branch |
 | `update --force` | **Discards local changes in the TLDR clone** when it cannot fast-forward |
 
 If you edited a TLDR file, the installer keeps your version and tells you its name. To replace it, install with `--force`.

@@ -4,6 +4,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-19
+
 ### Removed
 
 - The levels are now only `off`, `lite`, `full` and `ultra`. A chat or a config file that still names another level uses the default one.
@@ -86,7 +88,8 @@ The installer, hooks, plugins and rules work as in 0.23.0.
 - Piping the installer's output into a command that stops reading, such as `head`, no longer crashes it.
 - Comments and formatting in JSON and JSONC config files are kept.
 
-[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.23.1...main
+[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.24.0...main
+[0.24.0]: https://github.com/0p9b/TLDR/compare/v0.23.1...v0.24.0
 [0.23.1]: https://github.com/0p9b/TLDR/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/0p9b/TLDR/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/0p9b/TLDR/compare/v0.21.0...v0.22.0

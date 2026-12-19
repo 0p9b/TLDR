@@ -24,4 +24,4 @@ fi
 # No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
 # bin/lib/manifest.js. A tarball, because npm 10 cannot run a commit hash from git;
 # npm 12 needs the flag to fetch one.
-exec npx --allow-remote=root -y "https://codeload.github.com/0p9b/TLDR/tar.gz/${TLDR_REF:-v0.23.1}" --uninstall --hooks-only "$@"
+exec npx --allow-remote=root -y "https://codeload.github.com/0p9b/TLDR/tar.gz/${TLDR_REF:-v0.24.0}" --uninstall --hooks-only "$@"

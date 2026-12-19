@@ -1,6 +1,6 @@
 {
   "name": "tldr-installer",
-  "version": "0.23.1",
+  "version": "0.24.0",
   "description": "Short, verdict-first answers from 43 AI coding agents. Finds the agents on your machine and sets up each one.",
   "license": "MIT",
   "author": "ZeroPointNineBar",
