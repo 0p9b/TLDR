@@ -15,6 +15,8 @@
 - Tag `v0.22.0`: the release. Every piped script and `PINNED_REF` use it.
 - `3f599e4`: `install.sh` no longer ends with false `✗` marks. On `main`, not in a release yet.
 - `8275253`: opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. On `main`, listed under `Unreleased`, not in a release yet.
+- `82ada8e`: `$tldr <level>` switches levels in Codex. Also `Unreleased`.
+- `62f1df0`: `--only claude` updates an out-of-date Claude plugin without `--force`. Also `Unreleased`.
 
 ## Current state
 
@@ -23,7 +25,7 @@
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
 | `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
-| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `8275253` | externally verified |
+| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `62f1df0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
 | `install.sh` and `install-full.sh` without a clone install `v0.22.0` | externally verified |
 | `install.ps1` without a clone installs `v0.22.0` | shipped |
@@ -37,19 +39,19 @@ Verified:
 - The same with npm 12 for ten agents together, and an upgrade from `v0.21.0` with `update`.
 - With npm 10, 11 and 12, for Codex and Cursor: an upgrade from `v0.21.0` to `v0.22.0` with the piped `install-full.sh`, a repeat run, `status` and uninstall.
 - On both Macs, each of the eight agents answered a live question that only the TLDR rules can answer. opencode on `air` did so with `-m ollama-cloud/glm-5.3-flash`, because its default local model server was not running.
-- On both Macs, `/tldr ultra` in Claude Code and Pi-Bolt, and `stop tldr` in Claude Code, changed the level of that chat.
+- On both Macs, `/tldr ultra` in Claude Code and Pi-Bolt, and `stop tldr` in Claude Code, changed the level of that chat. So did a level switch in opencode.
+- On both Macs, the two TLDR hooks in Codex are approved. In a real chat, `$tldr ultra` (`tldr ultra` on `studio`) and `stop tldr` changed the level.
+- On both Macs, in a temporary `HOME`: a broken `hooks.json` is kept, a repeated install changes nothing, eight chats switched at once all get the new level, bad input and a 2 MB prompt do not fail, and uninstall leaves nothing behind.
 
 Not verified:
 
 - The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
 - The piped `.ps1` scripts from GitHub on Windows.
 - Real agents other than those eight. Their files and hooks are tested, not their behaviour.
-- The Codex hooks in a real chat. Codex skips them until they are approved.
 
 ## Open user gates
 
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
-- Codex on each Mac: open `codex`, run `/hooks` and approve the two TLDR hooks. Until then the rules apply in every chat through `~/.codex/AGENTS.md`, and only switching levels by hook is missing.
 
 ## Next steps
 
@@ -73,6 +75,8 @@ To release `vX.Y.Z`, after approval:
 - npm 12 refuses packages from GitHub without `--allow-git=root`, and npm 10 cannot run a full commit hash from git. So the docs use the flag, and the piped scripts use a tarball URL.
 - The PowerShell tests need `pwsh` and skip without it. GitHub's runners have it.
 - On the maintainer's Macs, `~/.codex/AGENTS.md`, `~/.vibe/AGENTS.md` and `~/.config/opencode/AGENTS.md` are copies of `~/.agents/AGENTS.md` plus the TLDR block. `~/.agents/skills/.bin/agents-md-sync --apply` refreshes the copies and keeps the block.
+- Codex rejects `/tldr` as an unknown command. Type `$tldr <level>` there.
+- Codex skips a hook whose definition changed until it is approved again in `/hooks`. On the maintainer's Macs, Syncthing shares `~/.codex/config.toml` and `~/.codex/hooks.json`, so change them on one Mac only, and one approval covers both.
 - opencode v2 finds the plugin folder by itself. A `plugin` entry in a config that has a `plugins` array is wrong, and the installer removes it.
 
 ## How to run and test
