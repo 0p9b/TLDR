@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`.
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. Since then `main` also covers opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt, and TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
 ## Done
 
@@ -14,6 +14,7 @@
 - `21d6486`: `status` compares the Claude plugin by its files, and the first `tldr update` reinstalls.
 - Tag `v0.22.0`: the release. Every piped script and `PINNED_REF` use it.
 - `3f599e4`: `install.sh` no longer ends with false `✗` marks. On `main`, not in a release yet.
+- `8275253`: opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. On `main`, listed under `Unreleased`, not in a release yet.
 
 ## Current state
 
@@ -22,6 +23,7 @@
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
 | `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
+| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `8275253` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
 | `install.sh` and `install-full.sh` without a clone install `v0.22.0` | externally verified |
 | `install.ps1` without a clone installs `v0.22.0` | shipped |
@@ -34,18 +36,24 @@ Verified:
 - From GitHub, in a temporary `HOME`, with npm 10, 11 and 12: the piped `install.sh`, `tldr-install.sh` and `uninstall.sh`, and `npx` install, `status` and uninstall for Codex.
 - The same with npm 12 for ten agents together, and an upgrade from `v0.21.0` with `update`.
 - With npm 10, 11 and 12, for Codex and Cursor: an upgrade from `v0.21.0` to `v0.22.0` with the piped `install-full.sh`, a repeat run, `status` and uninstall.
+- On both Macs, each of the eight agents answered a live question that only the TLDR rules can answer. opencode on `air` did so with `-m ollama-cloud/glm-5.3-flash`, because its default local model server was not running.
+- On both Macs, `/tldr ultra` in Claude Code and Pi-Bolt, and `stop tldr` in Claude Code, changed the level of that chat.
 
 Not verified:
 
 - The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
 - The piped `.ps1` scripts from GitHub on Windows.
-- Real agents other than Claude Code. Their files and hooks are tested, not their behaviour.
+- Real agents other than those eight. Their files and hooks are tested, not their behaviour.
+- The Codex hooks in a real chat. Codex skips them until they are approved.
 
 ## Open user gates
 
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
+- Codex on each Mac: open `codex`, run `/hooks` and approve the two TLDR hooks. Until then the rules apply in every chat through `~/.codex/AGENTS.md`, and only switching levels by hook is missing.
 
 ## Next steps
+
+To refresh the agents on a Mac after a change: `git pull --ff-only`, then `node bin/install.js --only <id> --non-interactive` for each agent that `node bin/install.js status` reports as out of date.
 
 To release `vX.Y.Z`, after approval:
 
@@ -64,6 +72,8 @@ To release `vX.Y.Z`, after approval:
 - Changing the rules means editing `src/hooks/tldr-ruleset.js`, running `node scripts/build-rules.js`, and regenerating `src/hooks/checksums.sha256`.
 - npm 12 refuses packages from GitHub without `--allow-git=root`, and npm 10 cannot run a full commit hash from git. So the docs use the flag, and the piped scripts use a tarball URL.
 - The PowerShell tests need `pwsh` and skip without it. GitHub's runners have it.
+- On the maintainer's Macs, `~/.codex/AGENTS.md`, `~/.vibe/AGENTS.md` and `~/.config/opencode/AGENTS.md` are copies of `~/.agents/AGENTS.md` plus the TLDR block. `~/.agents/skills/.bin/agents-md-sync --apply` refreshes the copies and keeps the block.
+- opencode v2 finds the plugin folder by itself. A `plugin` entry in a config that has a `plugins` array is wrong, and the installer removes it.
 
 ## How to run and test
 
