@@ -2,11 +2,11 @@
 
 ## Status
 
-2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. After that release, `main` keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. That work is not in a release yet. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
 ## Done
 
-`CHANGELOG.md`, sections `0.22.0` to `0.23.1`, lists what changed.
+`CHANGELOG.md`, sections `0.22.0` to `0.23.1` and `Unreleased`, lists what changed.
 
 - `3d589e5`: all of it.
 - `a02e3e3`: install commands that work on npm 12.
@@ -21,6 +21,7 @@
 - Tag `v0.23.0`: the release of the five commits above.
 - `753a086` and `2b13ac8`: the new website.
 - Tag `v0.23.1`: the release of the website. Every piped script and `PINNED_REF` use it.
+- `e28c3e6`: four levels only, and the rewritten docs, website text and issue templates.
 
 ## Current state
 
@@ -29,9 +30,9 @@
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
 | `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
-| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `62f1df0` | externally verified |
+| Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `e28c3e6` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
-| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.23.1` | shipped |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.23.1`, which still has the older level list | shipped |
 
 ## Verified and not verified
 
@@ -41,7 +42,8 @@ Verified:
 - From GitHub, in a temporary `HOME`, with npm 10, 11 and 12: the piped `install.sh`, `tldr-install.sh` and `uninstall.sh`, and `npx` install, `status` and uninstall for Codex.
 - The same with npm 12 for ten agents together, and an upgrade from `v0.21.0` with `update`.
 - With npm 10, 11 and 12, for Codex and Cursor: an upgrade from `v0.21.0` to `v0.22.0` with the piped `install-full.sh`, a repeat run, `status` and uninstall.
-- On both Macs, each of the eight agents answered a live question that only the TLDR rules can answer. opencode on `air` did so with `-m ollama-cloud/glm-5.3-flash`, because its default local model server was not running.
+- For `e28c3e6`: CI passed, the live website matches `docs/index.html`, and `status` on both Macs reports all eight agents up to date.
+- On both Macs, before `e28c3e6`, each of the eight agents answered a live question that only the TLDR rules can answer. opencode on `air` did so with `-m ollama-cloud/glm-5.3-flash`, because its default local model server was not running.
 - On both Macs, `/tldr ultra` in Claude Code and Pi-Bolt, and `stop tldr` in Claude Code, changed the level of that chat. So did a level switch in opencode.
 - On both Macs, the two TLDR hooks in Codex are approved. In a real chat, `$tldr ultra` (`tldr ultra` on `studio`) and `stop tldr` changed the level.
 - On both Macs, in a temporary `HOME`: a broken `hooks.json` is kept, a repeated install changes nothing, eight chats switched at once all get the new level, bad input and a 2 MB prompt do not fail, and uninstall leaves no TLDR file, only the `.bak` copies of files you already had and a few empty folders.
@@ -57,6 +59,8 @@ Not verified:
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
+
+The next release is `v0.24.0`, because it removes levels. It needs approval.
 
 To refresh the agents on a Mac after a change: `git pull --ff-only`, then `node bin/install.js --only <id> --non-interactive` for each agent that `node bin/install.js status` reports as out of date.
 
