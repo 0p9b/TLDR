@@ -75,6 +75,7 @@ Terse, high-signal responses for AI coding agents — less filler, same accuracy
 - detail, steps and length when you ask for them
 - replies in your language; code, commits and pull requests stay normal
 - `/tldr` (supported agents) re-applies rules live in long sessions
+- in Codex, which rejects `/tldr`, type `$tldr`; `$tldr ultra` changes the level
 - only a reply of more than about 150 words ends with a one-line `TLDR:` summary
 
 ## Install — prompt only (`install.sh`)

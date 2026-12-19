@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // TLDR — UserPromptSubmit hook (Claude Code, Codex, Grok)
 //
-// Watches for "/tldr <level>" and "stop tldr", and adds the rules or the
-// one-line reminder to the message.
+// Watches for "/tldr <level>" ("$tldr <level>" in Codex) and "stop tldr", and
+// adds the rules or the one-line reminder to the message.
 // run(input, opts) is the testable interface: hook payload in, hook JSON out,
 // or null for "print nothing".
 

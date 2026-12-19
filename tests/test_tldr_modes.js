@@ -34,6 +34,19 @@ const rows = [
   ['/tldr tldr',               undefined,            null],  // only the opencode template maps this
   ['/tldr:tldr ultra',         undefined,            SET('ultra')],
   ['/TLDR ULTRA',              undefined,            SET('ultra')],
+  // Codex: it rejects an unknown slash command and calls a skill with "$"
+  ['$tldr ultra',              undefined,            SET('ultra')],
+  ['$tldr',                    undefined,            SET('full')],
+  ['$tldr off',                undefined,            CLEAR],
+  ['$tldr bogus',              undefined,            null],
+  ['$tldrx ultra',             undefined,            null],
+  // a level named without the slash, as the whole message
+  ['tldr ultra',               undefined,            SET('ultra')],
+  ['TLDR mode lite.',          undefined,            SET('lite')],
+  ['tldr wenyan-full',         undefined,            SET('wenyan')],
+  ['tldr mode',                undefined,            SET('full')],
+  ['tldr full report of the logs', undefined,        null],
+  ['tldr this thread',         undefined,            null],
   // natural language
   ['activate tldr',            undefined,            SET('full')],
   ['talk like TLDR please',    undefined,            SET('full')],

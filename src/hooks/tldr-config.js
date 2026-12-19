@@ -101,11 +101,16 @@ function parseModeChange(promptRaw, { unwrapQuotes = false, commandTemplate = fa
     if (mode !== 'off') change = SET(mode);
   }
 
-  if (prompt.startsWith('/tldr')) {
+  // "tldr ultra" or "tldr mode ultra", as the whole message.
+  const named = /^tldr(?:\s+mode)?\s+([a-z-]+)\s*[.!]*$/.exec(prompt);
+  if (named) change = argToChange(named[1]) || change;
+
+  // Codex rejects unknown slash commands and calls a skill with "$tldr ultra".
+  if (/^[/$]tldr/.test(prompt)) {
     const parts = prompt.split(/\s+/);
     // Marketplace installs namespace commands: "/tldr:tldr ultra".
     const cmd = parts[0].replace(/^\/tldr:/, '/');
-    if (cmd === '/tldr') change = argToChange(parts[1] || '') || change;
+    if (cmd === '/tldr' || cmd === '$tldr') change = argToChange(parts[1] || '') || change;
   }
 
   if (TLDR_OFF.some(re => re.test(prompt))) change = CLEAR;
