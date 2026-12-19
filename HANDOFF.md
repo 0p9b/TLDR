@@ -17,6 +17,7 @@
 - `8275253`: opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. On `main`, listed under `Unreleased`, not in a release yet.
 - `82ada8e`: `$tldr <level>` switches levels in Codex. Also `Unreleased`.
 - `62f1df0`: `--only claude` updates an out-of-date Claude plugin without `--force`. Also `Unreleased`.
+- `45c5fa7`: `status` reports missing hooks, and installs keep the permissions of your files. Also `Unreleased`.
 
 ## Current state
 
