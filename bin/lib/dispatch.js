@@ -5,7 +5,7 @@
 //                              where a new install goes
 //   install(ctx, prov, dir)    reports through ctx.done / skip / fail, or throws
 //   uninstall(ctx, prov, dir)
-//   status(ctx, prov, dir)     [[part, 'installed'|'edited'|'stale'|'absent'], …]
+//   status(ctx, prov, dir)     [[part, 'installed'|'edited'|'stale'|'missing'|'absent'], …]
 //   needsClone                 install and status read files from the repo
 // `ctx.entry` is the install record for that agent and folder; `ctx.recorded`
 // says whether there was one already.
@@ -79,13 +79,13 @@ function findInstalls(ctx) {
       const c = scoped(ctx, prov, dir);
       const parts = adapter.status(c, prov, dir);
       const has = (s) => parts.some(([, state]) => state === s);
-      if (parts.every(([, state]) => state === 'absent')) {
+      if (parts.every(([, state]) => state === 'absent' || state === 'missing')) {
         if (c.recorded) found.push({ prov, dir, flags: c.entry.flags, parts, state: 'missing', recorded: true });
         continue;
       }
       // Hooks are optional, so going without them is not a fault.
       const gap = parts.some(([part, state]) => state === 'absent' && part !== 'hooks');
-      found.push({ prov, dir, flags: c.entry.flags, parts, state: has('stale') || gap ? 'stale' : has('edited') ? 'edited' : 'installed', recorded: c.recorded });
+      found.push({ prov, dir, flags: c.entry.flags, parts, state: has('stale') || has('missing') || gap ? 'stale' : has('edited') ? 'edited' : 'installed', recorded: c.recorded });
     }
   }
   return found;

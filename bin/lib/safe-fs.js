@@ -27,6 +27,8 @@ function createSecureTempDir(prefix = 'tldr-') {
  * Atomic write using a secure temp dir on the same filesystem as the target.
  * rename(2) is only atomic when source and destination share a device; using
  * os.tmpdir() can hit EXDEV for config dirs mounted elsewhere.
+ *
+ * A file that is already there keeps its permissions; `mode` is for a new one.
  */
 function atomicWrite(dest, content, mode = 0o600) {
   const dir = path.dirname(dest);
@@ -35,9 +37,12 @@ function atomicWrite(dest, content, mode = 0o600) {
   const tempDir = fs.mkdtempSync(path.join(dir, '.tldr-atomic-'));
   try { fs.chmodSync(tempDir, 0o700); } catch (_) {}
   const tempFile = path.join(tempDir, 'write.tmp');
+  let kept = null;
+  try { kept = fs.statSync(dest).mode & 0o777; } catch (_) { /* a new file */ }
 
   try {
-    fs.writeFileSync(tempFile, content, { mode });
+    fs.writeFileSync(tempFile, content, { mode: kept === null ? mode : 0o600 });
+    if (kept !== null) fs.chmodSync(tempFile, kept); // a umask would trim the mode above
     fs.renameSync(tempFile, dest);
   } finally {
     try { fs.unlinkSync(tempFile); } catch (_) {}

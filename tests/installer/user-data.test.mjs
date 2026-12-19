@@ -146,3 +146,48 @@ test('opencode: retired commands and agents go, and so does a folder left empty'
   assert.equal(s.exists(`${dir}/commands/mine.md`), true);
   assert.equal(s.exists(`${dir}/agents`), false);
 });
+
+test('install and uninstall keep the permissions of your files', { skip: process.platform === 'win32' }, (t) => {
+  const box = sandbox(t);
+  const mine = {
+    '.codex/AGENTS.md': ['my rules\n', 0o444],
+    '.codex/hooks.json': ['{ "keep": true }', 0o664],
+    '.config/opencode/opencode.json': ['{ "theme": "x" }', 0o644],
+    '.hermes/SOUL.md': ['my soul\n', 0o600],
+  };
+  for (const [file, [text, mode]] of Object.entries(mine)) {
+    box.write(file, text);
+    fs.chmodSync(box.p(file), mode);
+  }
+  const check = (when) => {
+    for (const [file, [, mode]] of Object.entries(mine)) {
+      assert.equal((fs.statSync(box.p(file)).mode & 0o777).toString(8), mode.toString(8), `${file} ${when}`);
+    }
+  };
+  assert.equal(box.install('--only', 'codex,opencode,hermes').status, 0);
+  for (const [file, [text]] of Object.entries(mine)) assert.notEqual(box.read(file), text, `${file} was changed`);
+  check('after install');
+  assert.equal(box.install('--uninstall').status, 0);
+  check('after uninstall');
+});
+
+test('status says when the hooks of an install are missing', (t) => {
+  const box = sandbox(t);
+  box.write('.codex/hooks.json', '{ broken');
+  const on = box.install('--only', 'codex');
+  assert.match(on.stdout + on.stderr, /codex-hooks/);
+  let status = box.install('status').stdout;
+  assert.match(status, /Codex CLI +needs an update/);
+  assert.match(status, /hooks \(missing\)/);
+
+  box.write('.codex/hooks.json', '{}');
+  box.install('--only', 'codex');
+  assert.match(box.install('status').stdout, /Codex CLI +up to date/);
+
+  // Going without hooks is a choice, not a fault.
+  box.install('--uninstall', '--only', 'codex');
+  box.install('--only', 'codex', '--no-hooks');
+  status = box.install('status').stdout;
+  assert.match(status, /Codex CLI +up to date/);
+  assert.doesNotMatch(status, /missing/);
+});

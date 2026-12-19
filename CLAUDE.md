@@ -137,7 +137,7 @@ Single suites (`tests/run-all.mjs` globs `tests/installer/*.test.mjs`, `tests/te
 ```bash
 npm test -- --js-only                          # skip Python gates (CI Node matrix)
 node --test tests/installer/native.test.mjs    # one installer suite
-node tests/test_tldr_stats.js                  # one JS suite
+node tests/test_tldr_modes.js                  # one JS suite
 python3 tests/verify_repo.py                   # repo/install-surface gate
 python3 tests/check-doc-sync.py                # docs must match TLDR.md
 ```

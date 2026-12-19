@@ -13,7 +13,7 @@ Examples:
 
 Behavior:
   - Installs TLDR.md to the 8 standard coding-agent locations (claude, gemini,
-    codex, opencode, factory, pi, grok, and a repo-root AGENTS.md).
+    codex, opencode, factory, pi, grok, and ~/AGENTS.md).
   - Overwrites an existing rules file (a timestamped .bak is kept first). For a
     NON-destructive, per-agent native install of all 43 supported agents, use
     the full installer instead: `npx --allow-git=root -y github:0p9b/TLDR -- --all`.

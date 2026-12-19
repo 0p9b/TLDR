@@ -51,11 +51,6 @@ function render(file, before, after, { io, note }) {
   return JSON.stringify(after, null, 2) + '\n';
 }
 
-// Never loosen the permissions of a file that already exists.
-function modeFor(file, mode) {
-  try { return (fs.statSync(file).mode & mode) | 0o600; } catch (_) { return mode; }
-}
-
 // `edit(data)` mutates a copy. Returns 'written', 'unchanged', 'broken' or
 // 'not-object'.
 function editConfig(file, edit, { io, note, mode }) {
@@ -66,7 +61,7 @@ function editConfig(file, edit, { io, note, mode }) {
   if (before.state === 'ok' && isDeepStrictEqual(before.data, after)) return 'unchanged';
   io.mkdirp(path.dirname(file));
   if (before.state === 'ok') io.copyFileExcl(file, file + '.bak');
-  io.atomicWrite(file, render(file, before, after, { io, note }), modeFor(file, mode));
+  io.atomicWrite(file, render(file, before, after, { io, note }), mode);
   return 'written';
 }
 
@@ -101,7 +96,7 @@ function pruneConfig(file, { holds, prune, tidy = () => {} }, { io, note, mode }
   if (original.state === 'ok' &&
       isDeepStrictEqual(meaning(original.data), meaning(after)) &&
       isDeepStrictEqual(commentsOf(original.text), comments)) {
-    io.atomicWrite(file, original.text, modeFor(file, mode));
+    io.atomicWrite(file, original.text, mode);
     return 'pruned';
   }
   if (original.state === 'missing' && !comments.length && Object.keys(meaning(after)).length === 0) {
@@ -109,7 +104,7 @@ function pruneConfig(file, { holds, prune, tidy = () => {} }, { io, note, mode }
   }
   // Older installers kept no .bak, so a commented file gets its copy here.
   if (original.state === 'missing' && comments.length) io.copyFileExcl(file, file + '.jsonc.bak');
-  io.atomicWrite(file, render(file, before, after, { io, note }), modeFor(file, mode));
+  io.atomicWrite(file, render(file, before, after, { io, note }), mode);
   return 'pruned';
 }
 

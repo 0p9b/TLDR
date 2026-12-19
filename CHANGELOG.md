@@ -20,6 +20,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - `tldr mode ultra` sets that level. It used to set the default one.
 - `tldr install --only claude` updates an out-of-date plugin, as `tldr status` says. It used to skip it.
 - `install.sh` no longer marks the command files it wrote with `✗`.
+- `tldr status` reports hooks that were installed but are missing. It used to say "up to date", for example when a broken `hooks.json` had stopped the install from adding them.
+- Install and uninstall keep the permissions of your own files. They used to reset rules files to `0644` and tighten some config files to `0600`.
 
 ## [0.22.0] - 2026-12-18
 

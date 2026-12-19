@@ -160,7 +160,9 @@ const native = {
     if (n.hooks) {
       const wired = holdsOurs(readConfig(path.join(dir, n.hooks.file)).data);
       const scripts = ownedState(ctx.entry, fromClone(ctx.repoRoot, AGENT_HOOK_SCRIPTS, scriptsDir(dir)));
-      parts.push(['hooks', !wired ? 'absent' : scripts === 'installed' ? 'installed' : 'stale']);
+      // Hooks this agent was installed with should still be there.
+      const without = ctx.recorded && ctx.entry.flags.withHooks ? 'missing' : 'absent';
+      parts.push(['hooks', !wired ? without : scripts === 'installed' ? 'installed' : 'stale']);
     }
     if (n.piExtension) {
       const state = ownedState(ctx.entry, extensionFiles(ctx, dir));
