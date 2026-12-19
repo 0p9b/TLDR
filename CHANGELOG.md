@@ -4,6 +4,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-19
+
 ### Added
 
 - opencode v2: the plugin loads, switches levels and keeps them, as it does on v1.
@@ -62,5 +64,6 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - Piping the installer's output into a command that stops reading, such as `head`, no longer crashes it.
 - Comments and formatting in JSON and JSONC config files are kept.
 
-[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.22.0...main
+[Unreleased]: https://github.com/0p9b/TLDR/compare/v0.23.0...main
+[0.23.0]: https://github.com/0p9b/TLDR/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/0p9b/TLDR/compare/v0.21.0...v0.22.0

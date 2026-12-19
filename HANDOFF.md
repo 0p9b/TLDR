@@ -2,22 +2,23 @@
 
 ## Status
 
-2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. Since then `main` also covers opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt, and TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
 ## Done
 
-`CHANGELOG.md`, section `0.22.0`, lists what changed.
+`CHANGELOG.md`, sections `0.22.0` and `0.23.0`, lists what changed.
 
 - `3d589e5`: all of it.
 - `a02e3e3`: install commands that work on npm 12.
 - `4a95bbb`: `TLDR.md` is in the npm package, so Hermes and `status` work through `npx`.
 - `21d6486`: `status` compares the Claude plugin by its files, and the first `tldr update` reinstalls.
-- Tag `v0.22.0`: the release. Every piped script and `PINNED_REF` use it.
-- `3f599e4`: `install.sh` no longer ends with false `✗` marks. On `main`, not in a release yet.
-- `8275253`: opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. On `main`, listed under `Unreleased`, not in a release yet.
-- `82ada8e`: `$tldr <level>` switches levels in Codex. Also `Unreleased`.
-- `62f1df0`: `--only claude` updates an out-of-date Claude plugin without `--force`. Also `Unreleased`.
-- `45c5fa7`: `status` reports missing hooks, and installs keep the permissions of your files. Also `Unreleased`.
+- Tag `v0.22.0`: the release of the plan.
+- `3f599e4`: `install.sh` no longer ends with false `✗` marks.
+- `8275253`: opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt.
+- `82ada8e`: `$tldr <level>` switches levels in Codex.
+- `62f1df0`: `--only claude` updates an out-of-date Claude plugin without `--force`.
+- `45c5fa7`: `status` reports missing hooks, and installs keep the permissions of your files.
+- Tag `v0.23.0`: the release of the five commits above. Every piped script and `PINNED_REF` use it.
 
 ## Current state
 
@@ -28,8 +29,7 @@
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `62f1df0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
-| `install.sh` and `install-full.sh` without a clone install `v0.22.0` | externally verified |
-| `install.ps1` without a clone installs `v0.22.0` | shipped |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.23.0` | shipped |
 
 ## Verified and not verified
 
@@ -69,7 +69,6 @@ To release `vX.Y.Z`, after approval:
 ## Gotchas
 
 - A push to `main` reaches `npx --allow-git=root -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
-- The `install.sh` inside tag `v0.22.0` still prints the false `✗` marks. The documented command uses `main`, which does not.
 - `PINNED_REF` and the six hook scripts must name the same version, and it must have every file in `HOOK_FILES`. `v0.21.0` does not.
 - `bin/lib` must load without `src/`.
 - Changing the rules means editing `src/hooks/tldr-ruleset.js`, running `node scripts/build-rules.js`, and regenerating `src/hooks/checksums.sha256`.

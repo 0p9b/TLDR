@@ -27,6 +27,6 @@ if ($PSScriptRoot) {
 # No clone: a pinned version, never a moving branch. Same ref as PINNED_REF in
 # bin/lib/manifest.js. A tarball, because npm 10 cannot run a commit hash from git;
 # npm 12 needs the flag to fetch one.
-$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "v0.22.0" }
+$Ref = if ($env:TLDR_REF) { $env:TLDR_REF } else { "v0.23.0" }
 & npx --allow-remote=root -y "https://codeload.github.com/0p9b/TLDR/tar.gz/$Ref" @Forward
 exit $LASTEXITCODE
