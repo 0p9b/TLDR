@@ -2,8 +2,8 @@
 //
 // Pi has no JSON hook config; extensions are JS modules declared by a package's
 // `pi.extensions` manifest entry. The injection point is `before_agent_start`,
-// which may return `{ systemPrompt }` — that is how the ruleset reaches the
-// model on every turn (Pi has no per-session system-prompt slot).
+// where the ruleset is added to the system prompt on every turn
+// (Pi has no per-session system-prompt slot).
 //
 // The level of each chat and the text for it come from tldr-session.js, shared
 // with the other agents; this file only maps Pi's events onto it.
@@ -74,10 +74,22 @@ export default function tldrExtension(pi) {
     if (level !== 'off') ctx?.ui?.notify?.(`TLDR loaded: ${level}`, 'info');
   });
 
-  // Append, so Pi's own system prompt is never replaced.
+  // Pi builds its prompt from systemPromptOptions. A returned systemPrompt
+  // replaces that whole prompt for the run, which also discards what other
+  // extensions put in `sections`. So the rules go in as a section when Pi
+  // offers one, and are appended to the prompt on a Pi that does not.
   pi.on('before_agent_start', async (event, ctx) => {
     const before = event?.systemPrompt || '';
-    const text = session.system({ sessionId: idOf(ctx), systemPrompt: before });
+    const options = event?.systemPromptOptions;
+    const mine = options?.sections?.tldr;
+    // Our own section is not a rules file's copy of the rules.
+    const text = session.system({ sessionId: idOf(ctx), systemPrompt: mine ? before.replace(mine, '') : before });
+    if (options) {
+      const sections = { ...(options.sections || {}) };
+      if (text) sections.tldr = text; else delete sections.tldr;
+      options.sections = sections;
+      return;
+    }
     if (text) return { systemPrompt: before ? `${before}\n\n${text}` : text };
   });
 }

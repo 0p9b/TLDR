@@ -113,8 +113,10 @@ Pi has no JSON hook config — extensions are JS modules declared by a package
 manifest (`pi.extensions`). `src/plugins/tldr-pi/` installs to
 `~/.pi/agent/extensions/tldr/` and is registered by shelling out to
 `pi install <dir>` (and `pi remove` on uninstall) so Pi's `settings.json`
-package list is never hand-edited. Injection is `before_agent_start` returning
-`{ systemPrompt }`, appended to Pi's own prompt.
+package list is never hand-edited. Injection is `before_agent_start`, which sets
+`event.systemPromptOptions.sections.tldr` and returns nothing, so sections that
+other extensions set survive. On a Pi without `systemPromptOptions` the handler
+returns `{ systemPrompt }` with the rules appended.
 
 Cursor, Antigravity and ZCode only have a chat-start hook, so switching levels mid-chat there
 relies on the `/tldr` skill.

@@ -119,3 +119,27 @@ test('skips injection when the prompt already carries the same level (AGENTS.md 
   const other = await reg.on.before_agent_start({ systemPrompt: 'BASE\nTLDR MODE ACTIVE — level: some-other-level' });
   assert.match(other.systemPrompt, new RegExp(header));
 });
+
+test('with systemPromptOptions the rules go in a section and no prompt is returned', async () => {
+  const { default: ext } = await import(extUrl);
+  const reg = load(ext);
+  const options = { sections: { skills: 'KEPT' } };
+  assert.equal(await reg.on.before_agent_start({ systemPrompt: 'BASE', systemPromptOptions: options }), undefined);
+  assert.match(options.sections.tldr, /^TLDR MODE ACTIVE/);
+  assert.equal(options.sections.skills, 'KEPT', "another extension's section survives");
+
+  // The next turn's prompt holds our own section: that is not a rules file's copy.
+  const next = { sections: { tldr: options.sections.tldr } };
+  await reg.on.before_agent_start({ systemPrompt: `BASE\n<tldr>\n${options.sections.tldr}\n</tldr>`, systemPromptOptions: next });
+  assert.match(next.sections.tldr, /^TLDR MODE ACTIVE/, 'still there on the second turn');
+
+  // A rules file with the same level: nothing to add.
+  const copy = { sections: {} };
+  await reg.on.before_agent_start({ systemPrompt: `BASE\n${options.sections.tldr}`, systemPromptOptions: copy });
+  assert.equal('tldr' in copy.sections, false);
+
+  await reg.on.input({ text: 'stop tldr' });
+  const off = { sections: { tldr: options.sections.tldr } };
+  await reg.on.before_agent_start({ systemPrompt: 'BASE', systemPromptOptions: off });
+  assert.equal('tldr' in off.sections, false, 'the section goes when TLDR is off');
+});

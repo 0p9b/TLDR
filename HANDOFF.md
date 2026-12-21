@@ -4,6 +4,8 @@
 
 2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
+2026-12-20: `main` has one unreleased fix. The Pi extension adds the rules as a prompt section and no longer replaces the system prompt. `CHANGELOG.md`, section `Unreleased`, describes the fix.
+
 ## Done
 
 `CHANGELOG.md`, sections `0.22.0` to `0.24.0`, lists what changed.
@@ -24,6 +26,7 @@
 - `e28c3e6`: four levels only, and the rewritten docs, website text and issue templates.
 - `docs/README.md` is the documentation index, and `handoffs/` holds dated session handoffs.
 - Tag `v0.24.0`: the release of `e28c3e6`. Every piped script and `PINNED_REF` use it.
+- The commit that adds this line: the Pi extension sets `event.systemPromptOptions.sections.tldr` (`src/plugins/tldr-pi/index.js`), with a test in `tests/installer/pi-extension.test.mjs`.
 
 ## Current state
 
@@ -34,6 +37,7 @@
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
+| The unreleased Pi extension fix is in `~/.pi/agent/extensions/tldr/index.js` on both Macs, copied by hand | externally verified |
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
 
 ## Verified and not verified
@@ -50,8 +54,11 @@ Verified:
 - On both Macs, `/tldr ultra` in Claude Code and Pi-Bolt, and `stop tldr` in Claude Code, changed the level of that chat. So did a level switch in opencode.
 - On both Macs, the two TLDR hooks in Codex are approved. In a real chat, `$tldr ultra` (`tldr ultra` on `studio`) and `stop tldr` changed the level.
 - On both Macs, in a temporary `HOME`: a broken `hooks.json` is kept, a repeated install changes nothing, eight chats switched at once all get the new level, bad input and a 2 MB prompt do not fail, and uninstall leaves no TLDR file, only the `.bak` copies of files you already had and a few empty folders.
+- On 2026-12-20, for the Pi extension fix, on both Macs in Pi-Bolt 1.5.0: the provider request holds the rules once and keeps the `skill-index` section of another extension. On `studio`: `/tldr off` removes the rules from the next request, and a resumed chat keeps that level.
 
 Not verified:
+
+- The Pi extension fix on plain Pi, and on a Pi without `systemPromptOptions`. Only the test covers the fallback.
 
 - The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
 - The piped `.ps1` scripts from GitHub on Windows.
@@ -75,6 +82,9 @@ To release `vX.Y.Z`, after approval:
 
 ## Gotchas
 
+- Until the Pi extension fix is released, the piped scripts and `tldr update` install `v0.24.0`, which writes the old `index.js` back to `~/.pi/agent/extensions/tldr/`. To keep the fix on the maintainer's Macs, copy the file: `cp src/plugins/tldr-pi/index.js ~/.pi/agent/extensions/tldr/index.js`.
+- On the maintainer's Macs, `~/.pi/agent/AGENTS.md` was removed on purpose on 2026-12-20, because `~/AGENTS.md` is the only instruction file there. `node bin/install.js status` therefore reports Pi as `needs an update`, and an install for `pi` writes the file back.
+- In Pi, returning `{ systemPrompt }` from `before_agent_start` replaces the whole prompt and discards the sections of other extensions. Change `event.systemPromptOptions.sections` instead.
 - A push to `main` reaches `npx --allow-git=root -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
 - `PINNED_REF` and the six hook scripts must name the same version, and it must have every file in `HOOK_FILES`. `v0.21.0` does not.
 - `bin/lib` must load without `src/`.

@@ -4,6 +4,10 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- Pi and Pi-Bolt: the rules are added as a prompt section and no longer replace the whole system prompt. Replacing it discarded the sections that other extensions set, so an extension that shortens the skill list had no effect while TLDR was on. On a Pi without prompt sections the rules are appended as before.
+
 ## [0.24.0] - 2026-12-19
 
 ### Removed
