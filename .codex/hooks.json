@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'TLDR MODE ACTIVE (full). Answer first, in the fewest words that are still correct. No filler. Keep safety warnings. Code, commits and tool use stay normal. Say stop tldr or normal mode to turn it off.'",
+            "command": "echo 'TLDR MODE ACTIVE (ultra). Answer first, in bare fragments, one word when enough. No filler. Keep safety warnings. Code, commits and tool use stay normal. Say stop tldr or normal mode to turn it off.'",
             "timeout": 5,
             "statusMessage": "Loading tldr mode"
           }

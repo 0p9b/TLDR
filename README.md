@@ -56,8 +56,8 @@ Four things stay as they are at every level:
 | Type | Replies |
 |---|---|
 | `/tldr lite` | Complete sentences, without anything you don't need |
-| `/tldr full` | At most two short sentences or fragments. This is the default. |
-| `/tldr ultra` | Bare fragments. One word when one word is enough. |
+| `/tldr full` | At most two short sentences or fragments. |
+| `/tldr ultra` | Bare fragments. One word when one word is enough. This is the default. |
 | `/tldr off` | Normal replies. Saying "stop tldr" does the same. |
 
 In Codex, type `$tldr` instead of `/tldr`. A level lasts for the whole chat and does not change your other chats.
@@ -65,14 +65,14 @@ In Codex, type `$tldr` instead of `/tldr`. A level lasts for the whole chat and 
 To start every new chat at another level, create `~/.config/tldr/config.json`:
 
 ```json
-{ "defaultMode": "ultra" }
+{ "defaultMode": "full" }
 ```
 
 The install guide covers [a default for one repository and the order of precedence](docs/INSTALL.md#set-the-default-level).
 
 ## Does it work?
 
-Yes, for prose. We compared TLDR at the default level with the plain instruction "Answer concisely." on 32 questions in Claude Code.
+Yes, for prose. We compared TLDR at `full` with the plain instruction "Answer concisely." on 32 questions in Claude Code.
 
 | Model | Output tokens per reply | Change |
 |---|---|---|
@@ -101,7 +101,7 @@ curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s
 
 Add `--with-hermes` to merge the prompt into `~/.hermes/SOUL.md` too.
 
-[`TLDR.md`](TLDR.md) is that prompt (1,132 bytes). You can also paste it into any agent's system prompt or rules file.
+[`TLDR.md`](TLDR.md) is that prompt (1,144 bytes). You can also paste it into any agent's system prompt or rules file.
 
 ## Check, update, uninstall
 

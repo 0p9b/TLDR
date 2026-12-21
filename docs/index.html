@@ -355,7 +355,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
         <p>Needs Node 18 or newer. It adds to the rules files you already have and never replaces them. The installer sends no telemetry.</p></div>
       <div role="tabpanel" id="p1" aria-labelledby="t1"><div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --</code><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s --">Copy<span class="sr"> command</span></button></div>
         <p class="stop">This replaces the rules files you already have, such as ~/.claude/CLAUDE.md, and keeps a dated .bak copy beside each one.</p>
-        <p>No Node needed. It writes one 1,132-byte prompt to eight agent folders and adds the <code>/tldr</code> command. To keep your own rules in place, use the full installer.</p></div>
+        <p>No Node needed. It writes one 1,144-byte prompt to eight agent folders and adds the <code>/tldr</code> command. To keep your own rules in place, use the full installer.</p></div>
       <div role="tabpanel" id="p2" aria-labelledby="t2"><div class="cmd"><code>/plugin marketplace add 0p9b/TLDR</code><button class="copy" type="button" data-copy="/plugin marketplace add 0p9b/TLDR">Copy<span class="sr"> command</span></button></div><div class="cmd"><code>/plugin install tldr@tldr</code><button class="copy" type="button" data-copy="/plugin install tldr@tldr">Copy<span class="sr"> command</span></button></div>
         <p>Run both inside Claude Code. The plugin brings the skill, the slash command and the hooks.</p></div>
       <div role="tabpanel" id="p3" aria-labelledby="t3"><div class="cmd"><code>irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 | iex</code><button class="copy" type="button" data-copy="irm https://raw.githubusercontent.com/0p9b/TLDR/main/install.ps1 | iex">Copy<span class="sr"> command</span></button></div>
@@ -445,7 +445,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
   var SAY = [
     ['A normal reply, greeting included.', 'stop tldr'],
     ['Complete sentences, without the padding.', '/tldr lite'],
-    ['Two short sentences at most, plus any warning. This is the default.', '/tldr full'],
+    ['Two short sentences at most, plus any warning.', '/tldr full'],
     ['Bare fragments, plus any warning.', '/tldr ultra']
   ];
   SETS.forEach(function (s) {

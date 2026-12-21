@@ -19,7 +19,7 @@ A warning about a destructive, irreversible or security-sensitive action is neve
 ## How to invoke
 
 ```text
-/tldr          your default level (full, unless you changed it)
+/tldr          your default level (ultra, unless you changed it)
 /tldr lite
 /tldr full
 /tldr ultra

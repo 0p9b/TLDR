@@ -87,7 +87,7 @@ for (const prov of NATIVE) {
         const text = fs.readFileSync(rules, 'utf8');
         assert.ok(text.includes(BEGIN) && text.includes(END), `${prov.id}: markers missing`);
         assert.ok(text.indexOf(BEGIN) < text.indexOf(END), `${prov.id}: markers out of order`);
-        assert.match(text, /TLDR MODE ACTIVE — level: full/, `${prov.id}: ruleset body missing`);
+        assert.match(text, /TLDR MODE ACTIVE — level: ultra/, `${prov.id}: ruleset body missing`);
       } else {
         assert.equal(fs.existsSync(rulesFor(home, prov)), false, `${prov.id}: skill-only agent must not create AGENTS.md`);
       }
@@ -152,6 +152,51 @@ for (const prov of NATIVE) {
     }
   });
 }
+
+test('Pi reuses explicit fleet home rules without creating a local duplicate', () => {
+  const home = freshHome();
+  const global = path.join(home, 'AGENTS.md');
+  const local = path.join(home, '.pi', 'agent', 'AGENTS.md');
+  const block = '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n<!-- tldr:end fleet-default -->\n';
+  try {
+    const shared = path.join(home, 'shared-agents.md');
+    fs.writeFileSync(shared, block);
+    if (process.platform === 'win32') fs.copyFileSync(shared, global);
+    else fs.symlinkSync(shared, global);
+    for (const args of [['--dry-run'], [], ['--force']]) {
+      const result = runInstaller(['--only', 'pi', '--no-hooks', ...args], home);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(fs.existsSync(local), false);
+      assert.equal(fs.readFileSync(global, 'utf8'), block);
+      assert.equal(fs.readFileSync(shared, 'utf8'), block);
+      if (process.platform !== 'win32') assert.equal(fs.readlinkSync(global), shared);
+    }
+    assert.ok(fs.existsSync(path.join(path.dirname(local), 'skills', 'tldr', 'SKILL.md')));
+    const status = runInstaller(['status', '--only', 'pi'], home);
+    assert.equal(status.status, 0, status.stderr);
+    assert.match(status.stdout, /home rules/);
+    fs.writeFileSync(local, '# Local user instructions\n');
+    assert.equal(runInstaller(['--only', 'pi', '--no-hooks'], home).status, 0);
+    assert.equal(fs.readFileSync(local, 'utf8'), '# Local user instructions\n');
+    assert.equal(runInstaller(['--only', 'pi', '--uninstall'], home).status, 0);
+    assert.equal(fs.readFileSync(global, 'utf8'), block);
+    assert.equal(fs.readFileSync(local, 'utf8'), '# Local user instructions\n');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('Pi falls back to local rules for an incomplete home block', () => {
+  const home = freshHome();
+  try {
+    fs.writeFileSync(path.join(home, 'AGENTS.md'), '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n');
+    const result = runInstaller(['--only', 'pi', '--no-hooks'], home);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(fs.readFileSync(path.join(home, '.pi', 'agent', 'AGENTS.md'), 'utf8'), /level: ultra/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
 
 test('dsh: DSH_HOME relocates the install and uninstall target', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-dsh-home-'));

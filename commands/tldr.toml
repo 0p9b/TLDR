@@ -4,14 +4,14 @@ The user ran /tldr with: "{{args}}"
 
 - A level name: use that level from now on.
 - `off`: stop using these rules and say so in a few words.
-- Nothing: use `full` and reply only "TLDR on."
+- Nothing: use `ultra` and reply only "TLDR on."
 - Anything else: answer it under the rules below.
 
 Levels:
 
 - `lite`: Give the answer first, in complete sentences with normal grammar. Cut everything the user does not need.
-- `full` (default): Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
-- `ultra`: Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
+- `full`: Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
+- `ultra` (default): Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
 
 Rules at every level:
 

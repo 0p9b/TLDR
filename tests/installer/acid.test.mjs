@@ -197,7 +197,7 @@ test('FIX3: reinstall refreshes a stale fenced block; identical is a no-op', () 
     const refreshed = fs.readFileSync(agents, 'utf8');
     // Pre-fix: "already contains" ⇒ block never updated ⇒ stale line survives.
     assert.ok(!refreshed.includes('STALE OLD RULESET'), 'stale ruleset survived the upgrade');
-    assert.ok(refreshed.includes('TLDR MODE ACTIVE — level: full'), 'current ruleset not written');
+    assert.ok(refreshed.includes('TLDR MODE ACTIVE — level: ultra'), 'current ruleset not written');
     assert.ok(refreshed.includes('ABOVE USER') && refreshed.includes('BELOW USER'), 'surrounding user text lost');
     assert.equal(countOf(refreshed, BEGIN), 1, 'block was duplicated instead of replaced');
 

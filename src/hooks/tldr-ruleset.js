@@ -35,7 +35,7 @@ const STYLES = {
 };
 
 const LEVELS = Object.keys(STYLES);
-const DEFAULT_LEVEL = 'full';
+const DEFAULT_LEVEL = 'ultra';
 const SWITCH = '/tldr lite|full|ultra|off';
 
 const styleOf = (level) => {
@@ -93,7 +93,7 @@ const command = (args) => [
 const TAGLINE = 'Verdict first. Filler never. Short replies that stay technically exact.';
 const SKILL_DESCRIPTION = [
   'Answers verdict-first, in the fewest words that are still correct, and keeps safety warnings.',
-  'Levels: lite, full (default), ultra.',
+  `Levels: ${LEVELS.map((level) => level === DEFAULT_LEVEL ? `${level} (default)` : level).join(', ')}.`,
   'Use when the user says "tldr mode", "talk TLDR", "verdict first", "no filler", asks for shorter replies, or invokes /tldr.',
 ];
 

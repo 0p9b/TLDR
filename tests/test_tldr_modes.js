@@ -113,13 +113,13 @@ for (const [prompt, want] of [['/tldr', CLEAR], ['activate tldr', null]]) {
   }
 }
 
-// removed mode as default: bare /tldr and NL activation fall back to full.
+// Removed modes fall back to ultra for a bare command or natural activation.
 process.env.TLDR_DEFAULT_MODE = 'review';
 for (const prompt of ['/tldr', 'activate tldr']) {
   try {
-    assert.deepStrictEqual(parseModeChange(prompt), SET('full'));
+    assert.deepStrictEqual(parseModeChange(prompt), SET('ultra'));
     passed++;
-    console.log(`  ✓ default=review ${JSON.stringify(prompt)} -> full`);
+    console.log(`  ✓ default=review ${JSON.stringify(prompt)} -> ultra`);
   } catch (e) {
     failed++;
     console.error(`  ✗ default=review ${JSON.stringify(prompt)}\n    ${e.message}`);

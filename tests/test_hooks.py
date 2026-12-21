@@ -43,7 +43,7 @@ class HookScriptTests(unittest.TestCase):
             result = self.run_cmd(["node", "src/hooks/tldr-activate.js"], home)
 
             self.assertNotIn("STATUSLINE SETUP NEEDED", result.stdout)
-            self.assertEqual((claude_dir / ".tldr-active").read_text(), "full")
+            self.assertEqual((claude_dir / ".tldr-active").read_text(), "ultra")
 
 
 if __name__ == "__main__":

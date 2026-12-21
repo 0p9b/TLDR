@@ -170,14 +170,29 @@ write_standard_path() {
   printf 'INSTALLED %s\n' "$target"
 }
 
+uses_fleet_home_rules() {
+  [ -f "$HOME/AGENTS.md" ] && awk '
+    { sub(/\r$/, "") }
+    /^<!-- tldr:begin fleet-default -->$/ { block = 1; level = 0; next }
+    /^TLDR MODE ACTIVE — level: (lite|full|ultra)$/ && block { level = 1; next }
+    /^<!-- tldr:end fleet-default -->$/ {
+      if (block && level) found = 1
+      block = 0
+    }
+    END { exit !found }
+  ' "$HOME/AGENTS.md"
+}
+
 install_standard_locations() {
   write_standard_path "$HOME/.claude/CLAUDE.md"
   write_standard_path "$HOME/.gemini/AGENTS.md"
   write_standard_path "$HOME/.codex/AGENTS.md"
-  write_standard_path "$HOME/AGENTS.md"
+  if ! uses_fleet_home_rules; then
+    write_standard_path "$HOME/AGENTS.md"
+    write_standard_path "$HOME/.pi/agent/AGENTS.md"
+  fi
   write_standard_path "$HOME/.config/opencode/AGENTS.md"
   write_standard_path "$HOME/.factory/AGENTS.md"
-  write_standard_path "$HOME/.pi/agent/AGENTS.md"
   write_standard_path "$HOME/.grok/AGENTS.md"
 }
 
@@ -352,10 +367,14 @@ printf '\nVerification:\n'
 verify_path "$HOME/.claude/CLAUDE.md"
 verify_path "$HOME/.gemini/AGENTS.md"
 verify_path "$HOME/.codex/AGENTS.md"
-verify_path "$HOME/AGENTS.md"
+if uses_fleet_home_rules; then
+  printf 'KEPT    %s (fleet TLDR rules)\n' "$HOME/AGENTS.md"
+else
+  verify_path "$HOME/AGENTS.md"
+  verify_path "$HOME/.pi/agent/AGENTS.md"
+fi
 verify_path "$HOME/.config/opencode/AGENTS.md"
 verify_path "$HOME/.factory/AGENTS.md"
-verify_path "$HOME/.pi/agent/AGENTS.md"
 verify_path "$HOME/.grok/AGENTS.md"
 
 # Every command file ends like its source. Cursor's has no frontmatter.

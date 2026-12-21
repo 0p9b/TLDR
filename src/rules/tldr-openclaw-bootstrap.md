@@ -1,7 +1,7 @@
 <!-- tldr-begin -->
 ## TLDR mode (always on)
 
-Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
+Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
 
 All rules and levels are in this workspace's skill: `skills/tldr/SKILL.md`.
 

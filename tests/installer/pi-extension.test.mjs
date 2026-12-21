@@ -101,13 +101,12 @@ test('loading without the shared modules fails loudly', async () => {
 test('session_start writes the flag so it matches the injected mode', async () => {
   const { default: ext } = await import(extUrl);
   const flag = path.join(flagDir, '.tldr-active');
-  fs.writeFileSync(flag, 'ultra');
+  fs.writeFileSync(flag, 'full');
   const reg = load(ext);
   await reg.on.session_start({}, { ui: { notify() {} } });
   const out = await reg.on.before_agent_start({ systemPrompt: '' });
-  const injectedFull = /TLDR MODE ACTIVE/.test(out?.systemPrompt || '');
-  assert.equal(injectedFull, true);
-  assert.equal(fs.readFileSync(flag, 'utf8'), 'full');
+  assert.match(out.systemPrompt, /TLDR MODE ACTIVE — level: ultra/);
+  assert.equal(fs.readFileSync(flag, 'utf8'), 'ultra');
 });
 
 

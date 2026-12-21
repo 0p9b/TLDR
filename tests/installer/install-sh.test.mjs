@@ -35,6 +35,19 @@ test('a second run changes nothing', (t) => {
   assert.deepEqual(s.snapshot(), before);
 });
 
+test('the prompt-only installer preserves explicit fleet home rules', (t) => {
+  const s = sandbox(t);
+  const homeRules = '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n<!-- tldr:end fleet-default -->\n';
+  s.write('AGENTS.md', homeRules);
+  for (const args of [['--dry-run'], []]) {
+    const result = s.sh('install.sh', ...args);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /✗|\.pi\/agent\/AGENTS\.md/);
+    assert.equal(s.read('AGENTS.md'), homeRules);
+    assert.equal(fs.existsSync(s.p('.pi/agent/AGENTS.md')), false);
+  }
+});
+
 test('the check at the end finds every file it wrote', (t) => {
   const r = sandbox(t).sh('install.sh', '--with-hermes');
   const paths = (word) => r.stdout.split('\n').filter(l => l.startsWith(word)).map(l => l.slice(word.length + 1)).sort();

@@ -42,7 +42,7 @@ class ModeTrackerTests(unittest.TestCase):
 
     def send(self, prompt):
         # Fully isolate default-mode resolution: no env override, an empty HOME
-        # and config dir so getDefaultMode() falls through to "full".
+        # and config dir so getDefaultMode() falls through to "ultra".
         env = os.environ.copy()
         env.pop("TLDR_DEFAULT_MODE", None)
         env.pop("XDG_CONFIG_HOME", None)
@@ -89,19 +89,19 @@ class ModeTrackerTests(unittest.TestCase):
 
     def test_activate_tldr_activates(self):
         self.send("activate tldr")
-        self.assertEqual(self.flag_value(), "full")
+        self.assertEqual(self.flag_value(), "ultra")
 
     def test_turn_on_tldr_mode_activates(self):
         self.send("turn on tldr mode")
-        self.assertEqual(self.flag_value(), "full")
+        self.assertEqual(self.flag_value(), "ultra")
 
     def test_talk_like_tldr_activates(self):
         self.send("talk like tldr")
-        self.assertEqual(self.flag_value(), "full")
+        self.assertEqual(self.flag_value(), "ultra")
 
     def test_bare_tldr_mode_activates(self):
         self.send("tldr mode")
-        self.assertEqual(self.flag_value(), "full")
+        self.assertEqual(self.flag_value(), "ultra")
 
     # ── slash commands ───────────────────────────────────────────────────
 

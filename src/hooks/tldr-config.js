@@ -3,18 +3,19 @@
 //
 // Resolution order for default mode:
 //   1. TLDR_DEFAULT_MODE environment variable
-//   2. Config file defaultMode field:
+//   2. Nearest project .tldr/config.json or .tldr.json defaultMode
+//   3. User config defaultMode field:
 //      - $XDG_CONFIG_HOME/tldr/config.json (any platform, if set)
 //      - ~/.config/tldr/config.json (macOS / Linux fallback)
 //      - %APPDATA%\\tldr\\config.json (Windows fallback)
-//   3. 'full'
+//   4. Built-in default (ultra)
 
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const { LEVELS } = require('./tldr-ruleset');
+const { DEFAULT_LEVEL, LEVELS } = require('./tldr-ruleset');
 
 const VALID_MODES = ['off', ...LEVELS];
 
@@ -196,7 +197,7 @@ function getDefaultMode() {
   const userMode = readModeFromConfigFile(getConfigPath());
   if (userMode) return userMode;
 
-  return 'full';
+  return DEFAULT_LEVEL;
 }
 
 // Symlink-safe flag file write.

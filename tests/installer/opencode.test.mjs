@@ -111,7 +111,7 @@ test('opencode fresh install drops plugin, commands, agents, skills, AGENTS.md, 
     }
     assert.ok(fs.existsSync(path.join(ocDir, 'AGENTS.md')), 'AGENTS.md missing');
     const agentsBody = fs.readFileSync(path.join(ocDir, 'AGENTS.md'), 'utf8');
-    assert.match(agentsBody, /TLDR MODE ACTIVE — level: full/);
+    assert.match(agentsBody, /TLDR MODE ACTIVE — level: ultra/);
     // Block must be wrapped in begin/end markers so uninstall can isolate it
     // from user-authored content above and below.
     assert.match(agentsBody, /<!-- tldr-begin -->/);
@@ -145,7 +145,7 @@ test('opencode idempotent install does not duplicate plugin entries', () => {
 
     // AGENTS.md should not have the ruleset duplicated either.
     const agentsMd = fs.readFileSync(path.join(xdg, 'opencode', 'AGENTS.md'), 'utf8');
-    const sentinelCount = (agentsMd.match(/TLDR MODE ACTIVE — level: full/g) || []).length;
+    const sentinelCount = (agentsMd.match(/TLDR MODE ACTIVE — level: ultra/g) || []).length;
     assert.equal(sentinelCount, 1, `expected 1 sentinel, got ${sentinelCount}`);
   } finally {
     fs.rmSync(xdg, { recursive: true, force: true });
@@ -207,7 +207,7 @@ test('opencode uninstall strips fenced AGENTS.md block, preserving user prefix a
     const after = fs.readFileSync(agentsMd, 'utf8');
     assert.doesNotMatch(after, /<!-- tldr-begin -->/, 'TLDR block should be stripped');
     assert.doesNotMatch(after, /<!-- tldr-end -->/, 'TLDR end marker should be stripped');
-    assert.doesNotMatch(after, /TLDR MODE ACTIVE — level: full/, 'TLDR body should be stripped');
+    assert.doesNotMatch(after, /TLDR MODE ACTIVE — level: ultra/, 'TLDR body should be stripped');
     assert.match(after, /# my project/, 'user prefix should survive');
     assert.match(after, /use 2-space indent/, 'user prefix body should survive');
     assert.match(after, /## extra/, 'user suffix should survive');
@@ -280,7 +280,7 @@ test('opencode uninstall removes plugin dir, command/agent/skill files, prunes o
 });
 
 // ── 5. Plugin smoke: load installed plugin.js, fire fake hooks ────────────
-test('opencode plugin handles /tldr ultra and stop tldr via chat.message + system.transform', async () => {
+test('opencode plugin handles /tldr full and stop tldr via chat.message + system.transform', async () => {
   const xdg = freshTmpDir();
   const shimDir = shimOpencode();
   try {
@@ -300,17 +300,17 @@ test('opencode plugin handles /tldr ultra and stop tldr via chat.message + syste
 
     // Factory-time write covers the one-shot `opencode run` race: the flag
     // is asserted before any event dispatch is wired.
-    assert.equal(fs.readFileSync(flagPath, 'utf8'), 'full', 'factory-time flag write missing');
+    assert.equal(fs.readFileSync(flagPath, 'utf8'), 'ultra', 'factory-time flag write missing');
 
-    // Slash command activates ultra (chat.message carries message parts).
-    await handlers['chat.message']({}, { parts: [{ type: 'text', text: '/tldr ultra' }] });
-    assert.equal(fs.readFileSync(flagPath, 'utf8'), 'ultra');
+    // Slash command switches from the default to full.
+    await handlers['chat.message']({}, { parts: [{ type: 'text', text: '/tldr full' }] });
+    assert.equal(fs.readFileSync(flagPath, 'utf8'), 'full');
 
     // Reinforcement is injected into the outgoing system prompt.
     const out1 = { system: [] };
     await handlers['experimental.chat.system.transform']({}, out1);
     assert.equal(out1.system.length, 1, 'expected reinforcement in system prompt');
-    assert.match(out1.system[0], /^TLDR MODE ACTIVE — level: ultra/);
+    assert.match(out1.system[0], /^TLDR MODE ACTIVE — level: full/);
 
     // Expanded command template: the TUI replaces "/tldr <level>" with the
     // command body before chat.message fires. The level must be recovered
@@ -333,7 +333,7 @@ test('opencode plugin handles /tldr ultra and stop tldr via chat.message + syste
 
     // session.created is dispatched through the single `event` handler.
     await handlers.event({ event: { type: 'session.created' } });
-    assert.equal(fs.readFileSync(flagPath, 'utf8'), 'full');
+    assert.equal(fs.readFileSync(flagPath, 'utf8'), 'ultra');
   } finally {
     fs.rmSync(xdg, { recursive: true, force: true });
     fs.rmSync(shimDir, { recursive: true, force: true });

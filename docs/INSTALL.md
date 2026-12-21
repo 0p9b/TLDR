@@ -156,21 +156,21 @@ Put options after `--` when you use `npx`, for example `npx --allow-git=root -y 
 
 ## Set the default level
 
-A new chat starts at `full` unless you choose another level. TLDR uses the first of these that is set:
+A new chat starts at `ultra` unless you choose another level. TLDR uses the first valid setting in this order:
 
 1. The `TLDR_DEFAULT_MODE` environment variable.
-2. `.tldr/config.json` in the current folder or the nearest folder above it. Commit it to give a repository its own default.
+2. `.tldr/config.json` or `.tldr.json` in the current folder or the nearest folder above it. In the same folder, `.tldr/config.json` takes precedence. Commit it to give a repository its own default.
 3. Your own config file: `~/.config/tldr/config.json`, or `%APPDATA%\tldr\config.json` on Windows. If `XDG_CONFIG_HOME` is set, TLDR looks in `$XDG_CONFIG_HOME/tldr/` instead.
 
 Both files have the same content:
 
 ```json
-{ "defaultMode": "ultra" }
+{ "defaultMode": "full" }
 ```
 
 Use `off`, `lite`, `full` or `ultra`. With `off`, TLDR waits until you type `/tldr`.
 
-Agents with a hook, plugin or extension that sets the level follow this setting: Claude Code, Codex, Grok, Cursor, Antigravity, ZCode, opencode and Pi. The others start at `full`.
+Agents with a hook, plugin or extension that sets the level follow this setting: Claude Code, Codex, Grok, Cursor, Antigravity, ZCode, opencode and Pi. Agents that use only the bundled prompt or skill default to `ultra`.
 
 ## Turn TLDR on for every chat by hand
 
@@ -184,6 +184,10 @@ An agent that gets only the skill can still start every chat with TLDR. Copy the
 
 If the file already exists, add the rules at the end.
 
+### Use only your home instructions in Pi
+
+If your Pi or Pi-Bolt setup reads `~/AGENTS.md`, put the contents of `src/rules/tldr-activate.md` between `<!-- tldr:begin fleet-default -->` and `<!-- tldr:end fleet-default -->` in that file. Keep the `TLDR MODE ACTIVE` line inside the block. The installer then uses your home rules without creating or editing `~/.pi/agent/AGENTS.md`. It still installs the skill and extension. If you already have a Pi-local file, preserve any unique rules before archiving it. The full installer never edits the home file. The current prompt-only installer also skips both Pi instruction paths when it finds this block.
+
 ## Check the install
 
 1. Run `status`. It changes nothing.
@@ -194,9 +198,9 @@ If the file already exists, add the rules at the end.
 
 	It lists each agent that has TLDR, whether it is current, and the agents that don't have TLDR yet.
 
-2. Start a new chat and ask "What are closures in JavaScript?" The answer comes first, in one or two short sentences.
+2. Start a new chat and ask "What are closures in JavaScript?" At `ultra`, TLDR asks for a verdict-first fragment.
 
-3. Type `/tldr ultra` and ask again. The reply gets shorter.
+3. Type `/tldr full` and ask again. TLDR now asks for up to two sentences or fragments.
 
 Each chat keeps its own level, so a change in one chat does not affect another. A resumed chat keeps its level. Claude Code stores the levels in `~/.claude/.tldr-sessions/`, and the last level used in any chat in `~/.claude/.tldr-active`.
 
