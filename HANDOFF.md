@@ -76,7 +76,6 @@ Not verified:
 
 ## Open user gates
 
-- Approve the changed TLDR hook in Codex with `/hooks`, once for both Macs.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
