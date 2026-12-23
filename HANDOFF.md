@@ -62,22 +62,21 @@ Verified:
 - On 2026-12-23, for `b4fdc71`: `npm test` passed on both Macs with `HERMES_HOME` set to a decoy, and changed neither the decoy nor `~/.hermes`. GitHub CI passed.
 - On 2026-12-23, one React question in Claude Code took 114 to 129 words with the old `ultra` rules and 38 to 42 with the new ones. This is a spot check, not an eval.
 - On both Macs, Claude Code and Pi-Bolt kept the data-loss warning for a destructive git command, and Claude Code still gave a long answer when asked for detail.
+- On 2026-12-23, Antigravity on `air` gave a short answer to the React question and kept the data-loss warning for the git command.
 
 Not verified:
 
-- Antigravity replies on `air`: `agy` is signed out there.
 - A steady reply length in Vibe. Most replies had 7 to 35 words, but two had 87 and 132.
 - The Pi extension fix on plain Pi, and on a Pi without `systemPromptOptions`. Only the test covers the fallback.
 
 - The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
 - The piped `.ps1` scripts from GitHub on Windows. Neither Mac has `pwsh` for the PowerShell runtime tests.
 - A live model evaluation of the new default. The dry run estimated $9.60 for the complete matrix; existing benchmarks are for `full`.
-- Real agents other than those eight and Antigravity on `studio`. Their files and hooks are tested, not their behaviour.
+- Real agents other than those eight and Antigravity. Their files and hooks are tested, not their behaviour.
 
 ## Open user gates
 
 - Approve the changed TLDR hook in Codex with `/hooks`, once for both Macs.
-- Run `agy` on `air` and sign in.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
