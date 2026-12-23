@@ -4,7 +4,7 @@
 
 2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
-Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. See `CHANGELOG.md`.
+Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. See `CHANGELOG.md`.
 
 ## Done
 
@@ -27,6 +27,7 @@ Unreleased: `ultra` is the default for new chats and bundled rules. Existing lev
 - `docs/README.md` is the documentation index, and `handoffs/` holds dated session handoffs.
 - Tag `v0.24.0`: the release of `e28c3e6`. Every piped script and `PINNED_REF` use it.
 - `6fd8dfe`: the Pi extension sets `event.systemPromptOptions.sections.tldr` rather than replacing the system prompt. `tests/installer/pi-extension.test.mjs` covers both paths.
+- `b4fdc71`: the `ultra` length cap, the shorter skill description, and `npm test` without `HERMES_HOME`.
 
 ## Current state
 
@@ -37,7 +38,8 @@ Unreleased: `ultra` is the default for new chats and bundled rules. Existing lev
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
-| `ultra` default and Pi home-rule support in the source tree | written |
+| `ultra` default, `ultra` length cap and Pi home-rule support | shipped on `main`, not in a release |
+| The nine agents that `status` lists, Antigravity included, have the `b4fdc71` rules on both Macs | externally verified |
 | Pi-Bolt uses `~/AGENTS.md` and does not have a Pi-local `AGENTS.md` on either Mac | externally verified |
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
 
@@ -57,18 +59,25 @@ Verified:
 - On both Macs, in a temporary `HOME`: a broken `hooks.json` is kept, a repeated install changes nothing, eight chats switched at once all get the new level, bad input and a 2 MB prompt do not fail, and uninstall leaves no TLDR file, only the `.bak` copies of files you already had and a few empty folders.
 - This change: `npm test` ran on Studio and Air. The installed defaults, hook startup and command dispatch were checked on both Macs without sending a model request.
 - On 2026-12-20, for the Pi extension fix, on both Macs in Pi-Bolt 1.5.0: the provider request holds the rules once and keeps the `skill-index` section of another extension. On `studio`: `/tldr off` removes the rules from the next request, and a resumed chat keeps that level.
+- On 2026-12-23, for `b4fdc71`: `npm test` passed on both Macs with `HERMES_HOME` set to a decoy, and changed neither the decoy nor `~/.hermes`. GitHub CI passed.
+- On 2026-12-23, one React question in Claude Code took 114 to 129 words with the old `ultra` rules and 38 to 42 with the new ones. This is a spot check, not an eval.
+- On both Macs, Claude Code and Pi-Bolt kept the data-loss warning for a destructive git command, and Claude Code still gave a long answer when asked for detail.
 
 Not verified:
 
+- Antigravity replies on `air`: `agy` is signed out there.
+- A steady reply length in Vibe. Most replies had 7 to 35 words, but two had 87 and 132.
 - The Pi extension fix on plain Pi, and on a Pi without `systemPromptOptions`. Only the test covers the fallback.
 
 - The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
 - The piped `.ps1` scripts from GitHub on Windows. Neither Mac has `pwsh` for the PowerShell runtime tests.
 - A live model evaluation of the new default. The dry run estimated $9.60 for the complete matrix; existing benchmarks are for `full`.
-- Real agents other than those eight. Their files and hooks are tested, not their behaviour.
+- Real agents other than those eight and Antigravity on `studio`. Their files and hooks are tested, not their behaviour.
 
 ## Open user gates
 
+- Approve the changed TLDR hook in Codex with `/hooks`, once for both Macs.
+- Run `agy` on `air` and sign in.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
@@ -85,6 +94,8 @@ To release `vX.Y.Z`, after approval:
 
 ## Gotchas
 
+- A Hermes shell exports `HERMES_HOME`. Before `b4fdc71`, `npm test` in such a shell removed TLDR from the real Hermes home. `tests/run-all.mjs` now drops the variable. A test file run on its own does not have that guard: use `env -u HERMES_HOME`.
+- Pi-Bolt on the maintainer's Macs loads its own copy of the rules. After a rules change, copy `tldr-config.js` and `tldr-ruleset.js` from `src/hooks/` to `~/dev/pi-extensions/modules/tldr/lib/`.
 - The pinned `v0.24.0` scripts predate the Pi home-rule support and can recreate the Pi-local file. Until the next release, use `node bin/install.js --only pi --non-interactive` from the updated checkout. See [Use only your home instructions in Pi](docs/INSTALL.md#use-only-your-home-instructions-in-pi).
 - In Pi, returning `{ systemPrompt }` from `before_agent_start` replaces the whole prompt and discards the sections of other extensions. Change `event.systemPromptOptions.sections` instead.
 - A push to `main` reaches `npx --allow-git=root -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
