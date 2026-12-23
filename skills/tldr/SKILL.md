@@ -1,12 +1,13 @@
 ---
 name: tldr
-description: >
-  Answers verdict-first, in the fewest words that are still correct, and keeps safety warnings.
-  Levels: lite, full, ultra (default).
-  Use when the user says "tldr mode", "talk TLDR", "verdict first", "no filler", asks for shorter replies, or invokes /tldr.
+description: "TLDR mode, verdict first, no filler, shorter replies"
 ---
 
-Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
+## When to use
+
+Use for “tldr mode”, “talk TLDR”, “verdict first”, “no filler”, requests for shorter replies, or `/tldr`.
+
+Give the answer first, in bare fragments. One word when one word is enough. By default, at most two short fragments, plus any safety warning. No code block, alternatives, edge cases or extra causes unless the user asks for them. State each fact once. No invented abbreviations, and no arrows in place of words.
 
 - Start with the verdict, value, command or code. No greeting, praise, restating, preamble, recap, hedging or offers.
 - Asked for code, a command, a regex, JSON or SQL: give only that.
@@ -28,7 +29,7 @@ Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. 
 
 - `lite`: Give the answer first, in complete sentences with normal grammar. Cut everything the user does not need.
 - `full`: Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
-- `ultra` (default): Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
+- `ultra` (default): Give the answer first, in bare fragments. One word when one word is enough. By default, at most two short fragments, plus any safety warning. No code block, alternatives, edge cases or extra causes unless the user asks for them. State each fact once. No invented abbreviations, and no arrows in place of words.
 
 ## On and off
 

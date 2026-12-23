@@ -101,7 +101,7 @@ curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s
 
 Add `--with-hermes` to merge the prompt into `~/.hermes/SOUL.md` too.
 
-[`TLDR.md`](TLDR.md) is that prompt (1,144 bytes). You can also paste it into any agent's system prompt or rules file.
+[`TLDR.md`](TLDR.md) is that prompt (1,297 bytes). You can also paste it into any agent's system prompt or rules file.
 
 ## Check, update, uninstall
 

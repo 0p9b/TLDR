@@ -29,8 +29,8 @@ const STYLES = {
     brief: 'Answer first, in the fewest words that are still correct. No filler.',
   },
   ultra: {
-    style: 'Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.',
-    brief: 'Answer first, in bare fragments, one word when enough. No filler.',
+    style: 'Give the answer first, in bare fragments. One word when one word is enough. By default, at most two short fragments, plus any safety warning. No code block, alternatives, edge cases or extra causes unless the user asks for them. State each fact once. No invented abbreviations, and no arrows in place of words.',
+    brief: 'Answer first, in bare fragments, one word when enough, at most two by default. No unasked code, alternatives or edge cases. No filler.',
   },
 };
 
@@ -91,11 +91,8 @@ const command = (args) => [
 ].join('\n\n');
 
 const TAGLINE = 'Verdict first. Filler never. Short replies that stay technically exact.';
-const SKILL_DESCRIPTION = [
-  'Answers verdict-first, in the fewest words that are still correct, and keeps safety warnings.',
-  `Levels: ${LEVELS.map((level) => level === DEFAULT_LEVEL ? `${level} (default)` : level).join(', ')}.`,
-  'Use when the user says "tldr mode", "talk TLDR", "verdict first", "no filler", asks for shorter replies, or invokes /tldr.',
-];
+const SKILL_DESCRIPTION = 'TLDR mode, verdict first, no filler, shorter replies';
+const SKILL_WHEN = 'Use for “tldr mode”, “talk TLDR”, “verdict first”, “no filler”, requests for shorter replies, or `/tldr`.';
 
 const FORMS = {
   // Injected by hooks and extensions.
@@ -111,7 +108,9 @@ const FORMS = {
   // skills/tldr/SKILL.md. A skill has to carry every level: in agents without
   // hooks it is the only thing that can switch.
   skill: () => [
-    ['---', 'name: tldr', 'description: >', ...SKILL_DESCRIPTION.map((line) => `  ${line}`), '---'].join('\n'),
+    ['---', 'name: tldr', `description: ${JSON.stringify(SKILL_DESCRIPTION)}`, '---'].join('\n'),
+    '## When to use',
+    SKILL_WHEN,
     body(DEFAULT_LEVEL),
     '## Levels',
     `\`${SWITCH}\` switches. The level replaces the first paragraph above and holds until it is changed.`,

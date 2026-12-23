@@ -1,7 +1,7 @@
 <!-- tldr-begin -->
 ## TLDR mode (always on)
 
-Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
+Give the answer first, in bare fragments. One word when one word is enough. By default, at most two short fragments, plus any safety warning. No code block, alternatives, edge cases or extra causes unless the user asks for them. State each fact once. No invented abbreviations, and no arrows in place of words.
 
 All rules and levels are in this workspace's skill: `skills/tldr/SKILL.md`.
 

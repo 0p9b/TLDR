@@ -22,6 +22,9 @@ const runs = [
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'tldr-tests-'));
 process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
 const env = { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch };
+// Hermes exports this to its shells. Left set, installer tests would change the
+// real Hermes home instead of their sandbox.
+delete env.HERMES_HOME;
 
 for (const [cmd, args] of runs) {
   console.log(`\n== ${cmd} ${args[args.length - 1]}`);

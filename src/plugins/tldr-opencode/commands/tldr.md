@@ -13,7 +13,7 @@ Levels:
 
 - `lite`: Give the answer first, in complete sentences with normal grammar. Cut everything the user does not need.
 - `full`: Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.
-- `ultra` (default): Give the answer first, in bare fragments. One word when one word is enough. State each fact once. No invented abbreviations, and no arrows in place of words.
+- `ultra` (default): Give the answer first, in bare fragments. One word when one word is enough. By default, at most two short fragments, plus any safety warning. No code block, alternatives, edge cases or extra causes unless the user asks for them. State each fact once. No invented abbreviations, and no arrows in place of words.
 
 Rules at every level:
 
