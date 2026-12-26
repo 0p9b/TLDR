@@ -53,7 +53,7 @@ const OFF_NOTE = 'TLDR MODE OFF. Ignore every TLDR rule given earlier and reply 
 const SAFETY = 'Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence.';
 const SCOPE = "Reply in the user's language. This is about prose replies only: code, commits, pull requests and tool use stay normal.";
 const SUMMARY = 'Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. Never add one to a shorter reply.';
-const CONTROL = 'What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode".';
+const CONTROL = 'What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". Switch only on direct requests, not quotes, examples or questions about switching.';
 
 const body = (level) => [
   styleOf(level).style,
@@ -78,9 +78,9 @@ const levelList = () => Object.entries(STYLES)
 const command = (args) => [
   `The user ran /tldr with: "${args}"`,
   [
-    '- A level name: use that level from now on.',
+    '- A leading level name wins over the rest of the message. Use it for this chat.',
     '- `off`: stop using these rules and say so in a few words.',
-    `- Nothing: use \`${DEFAULT_LEVEL}\` and reply only "TLDR on."`,
+    `- Nothing: use the configured default, or \`${DEFAULT_LEVEL}\` if off or unknown. Reply only "TLDR on."`,
     '- Anything else: answer it under the rules below.',
   ].join('\n'),
   'Levels:',

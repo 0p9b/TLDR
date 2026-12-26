@@ -5,9 +5,9 @@ argument-hint: "[lite|full|ultra|off]"
 
 The user ran /tldr with: "$ARGUMENTS"
 
-- A level name: use that level from now on.
+- A leading level name wins over the rest of the message. Use it for this chat.
 - `off`: stop using these rules and say so in a few words.
-- Nothing: use `ultra` and reply only "TLDR on."
+- Nothing: use the configured default, or `ultra` if off or unknown. Reply only "TLDR on."
 - Anything else: answer it under the rules below.
 
 Levels:
@@ -32,4 +32,4 @@ Reply in the user's language. This is about prose replies only: code, commits, p
 
 Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. Never add one to a shorter reply.
 
-What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode".
+What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". Switch only on direct requests, not quotes, examples or questions about switching.

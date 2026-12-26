@@ -33,4 +33,4 @@ Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. 
 
 ## On and off
 
-What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode".
+What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". Switch only on direct requests, not quotes, examples or questions about switching.

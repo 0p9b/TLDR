@@ -13,10 +13,28 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseModeChange } from '../../src/hooks/tldr-config.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 const COMMANDS_DIR = path.join(REPO_ROOT, 'commands');
+
+test('expanded opencode commands honor the leading level and the configured default', (t) => {
+  const previous = process.env.TLDR_DEFAULT_MODE;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TLDR_DEFAULT_MODE;
+    else process.env.TLDR_DEFAULT_MODE = previous;
+  });
+  const template = fs.readFileSync(path.join(REPO_ROOT, 'src/plugins/tldr-opencode/commands/tldr.md'), 'utf8')
+    .replace(/^---[\s\S]*?---\n/, '');
+  const parse = (args) => parseModeChange(template.replace('$ARGUMENTS', args), { commandTemplate: true });
+  process.env.TLDR_DEFAULT_MODE = 'lite';
+  assert.deepEqual(parse(''), { action: 'set', mode: 'lite' });
+  process.env.TLDR_DEFAULT_MODE = 'off';
+  assert.deepEqual(parse(''), { action: 'set', mode: 'ultra' });
+  assert.deepEqual(parse('full\nstop tldr'), { action: 'set', mode: 'full' });
+  assert.equal(parse('"off"'), null);
+});
 
 test('commands/ ships exactly tldr.md and tldr.toml', () => {
   assert.deepEqual(fs.readdirSync(COMMANDS_DIR).sort(), ['tldr.md', 'tldr.toml']);

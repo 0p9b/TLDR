@@ -42,79 +42,67 @@ const CLEAR = { action: 'clear' };
 function argToChange(arg) {
   if (!arg) {
     const mode = getDefaultMode();
-    return mode === 'off' ? CLEAR : SET(mode);
+    return SET(mode === 'off' ? DEFAULT_LEVEL : mode);
   }
   if (arg === 'off' || arg === 'stop' || arg === 'disable') return CLEAR;
   if (VALID_MODES.includes(arg)) return SET(arg);
   return null;
 }
 
-// The one prompt -> mode-change parser, shared by the Claude hook, the opencode
-// plugin and the Pi extension. Returns {action:'set', mode}, {action:'clear'},
-// or null when the prompt doesn't change state. Deactivation wins over any
-// activation in the same prompt.
-//
-// Agent quirks are opt-in:
-//   unwrapQuotes    opencode's non-interactive `run` wraps the message in
-//                   literal quotes ("/tldr ultra")
-//   commandTemplate opencode replaces a typed "/tldr <level>" with the command
-//                   file's body (`The user ran /tldr with: "<level>"`) before the
-//                   plugin sees it; that body also contains "stop tldr" and
-//                   "normal mode", so the template is recognised first
-//
-// TLDR must be what the user wants stopped, at the start of a sentence or
-// clause: "stop tldr" and "ok, turn tldr off", but not "stop after one reply,
-// the tldr install is slow" or "how do I disable tldr in Claude settings?".
-const CLAUSE = String.raw`(?:^|[.!?;:,\n]\s{0,8}|\b(?:please|just|now|and|then|ok|okay|hey|(?:can|could|would) you|i want (?:you )?to)\s+)`;
-const PHRASE_END = String.raw`(?=\s*(?:$|[.!?;:,\n)]|(?:please|now|and|then|for|thanks|from)\b))`;
-const TLDR_OFF = [
-  String.raw`${CLAUSE}(?:stop|disable|deactivate|turn off)\s+(?:using\s+|talking like\s+)?(?:the\s+)?tldr(?:\s+mode)?${PHRASE_END}`,
-  String.raw`${CLAUSE}(?:turn|switch)\s+(?:the\s+)?tldr(?:\s+mode)?\s+off${PHRASE_END}`,
-  String.raw`^tldr(?:\s+mode)?[,:]?\s+(?:please\s+)?(?:off|stop)\s*[.!]*$`,
-  String.raw`^(?:(?:back|switch|go|return) to )?normal mode${PHRASE_END}`,
-].map(s => new RegExp(s));
+// Match a direct request rather than searching prose or code for trigger words.
+function naturalChange(prompt) {
+  let request = prompt.replace(/\s+/g, ' ')
+    // Allow feedback followed by a polite request: "Too short. Please stop TLDR."
+    .replace(/^(?:that|this|it|your|too) [a-z0-9 ',-]+[.!] (?=please )/, '')
+    .replace(/^(?:ok|okay|hey)[,!]? /, '');
+  const polite = /^(?:(?:can|could|would) you|please) /.test(request);
+  request = request.replace(/^(?:(?:can|could|would) you|i want (?:you )?to) /, '')
+    .replace(/^(?:please|just|now),? /, '');
+  if (polite) request = request.replace(/\?$/, '');
 
-function parseModeChange(promptRaw, { unwrapQuotes = false, commandTemplate = false } = {}) {
-  let prompt = String(promptRaw || '').trim();
-  if (unwrapQuotes) {
-    const wrapped = /^(["'`])([\s\S]*)\1$/.exec(prompt);
-    if (wrapped) prompt = wrapped[2].trim();
+  // A second task may follow a command. Don't guess between competing levels.
+  const tail = /[,;] | (?:and|then) /.exec(request);
+  if (tail) {
+    if (/\b(?:or|tldr|normal mode)\b/.test(request.slice(tail.index))) return null;
+    request = request.slice(0, tail.index);
   }
-  prompt = prompt.toLowerCase();
+  request = request.replace(/[.!]$/, '').replace(/ (?:please|now|thanks|for this chat|from now on)$/, '');
+
+  if (/^(?:stop|disable|deactivate|turn off) (?:using |talking like )?(?:the )?tldr(?: mode)?$/.test(request) ||
+      /^(?:turn|switch) (?:the )?tldr(?: mode)? off$/.test(request) ||
+      /^tldr(?: mode)?[,:]? (?:please )?(?:off|stop)$/.test(request) ||
+      /^(?:(?:back|switch|go|return) to )?normal mode$/.test(request)) return CLEAR;
+
+  if (/^(?:activate|enable|turn on|start|talk like) (?:the )?tldr(?: mode)?$/.test(request) ||
+      /^(?:(?:turn|switch) (?:the )?)?tldr(?: mode)? on$/.test(request) ||
+      request === 'tldr mode') return argToChange('');
+  return null;
+}
+
+// Shared by the hooks, opencode and Pi. A leading command takes precedence
+// over natural-language examples in its arguments. Unknown levels do nothing.
+function parseModeChange(promptRaw, { unwrapQuotes = false, commandTemplate = false } = {}) {
+  let prompt = String(promptRaw || '').trim().toLowerCase();
   if (!prompt) return null;
 
+  // Only opencode opts in: `run` adds literal quotes, and the TUI sends the
+  // expanded command template, which itself mentions "stop tldr".
+  if (unwrapQuotes) {
+    const wrapped = /^(["'])([\s\S]*)\1$/.exec(prompt);
+    if (wrapped) prompt = wrapped[2].trim();
+  }
   if (commandTemplate) {
-    const tpl = /^the user ran \/tldr with: "\s*([^\s"]*)/.exec(prompt);
-    if (tpl) return argToChange(tpl[1]);
+    const tpl = /^the user ran \/tldr with: "([\s\S]*?)"(?:\r?\n|$)/.exec(prompt);
+    if (tpl) prompt = `/tldr ${tpl[1]}`.trim();
   }
 
-  let change = null;
-
-  // Natural-language activation ("activate TLDR", "talk like tldr").
-  // "tldr" must be the object of the verb ("start tldr", "activate tldr mode"),
-  // not a modifier inside a longer request ("start the tldr docs review").
-  if ((/\b(activate|enable|turn on|start|talk like)\s+(the\s+)?tldr(\s+mode)?\s*[.!?]*(\s+please)?\s*$/.test(prompt) ||
-       /^(tldr\s+mode|tldr\s+on)\b/.test(prompt) ||
-       /\btldr\s+mode\s+(on|please)\b/.test(prompt)) &&
-      !/\b(stop|disable|turn off|deactivate)\b/.test(prompt)) {
-    const mode = getDefaultMode();
-    if (mode !== 'off') change = SET(mode);
-  }
+  // Codex calls a skill with "$tldr"; marketplace commands use "/tldr:tldr".
+  const command = /^(?:\/tldr(?::tldr)?|\$tldr)(?:\s+(\S+)|$)/.exec(prompt);
+  if (command) return argToChange(command[1]?.replace(/^([a-z]+)[,;]$/, '$1'));
 
   // "tldr ultra" or "tldr mode ultra", as the whole message.
   const named = /^tldr(?:\s+mode)?\s+([a-z-]+)\s*[.!]*$/.exec(prompt);
-  if (named) change = argToChange(named[1]) || change;
-
-  // Codex rejects unknown slash commands and calls a skill with "$tldr ultra".
-  if (/^[/$]tldr/.test(prompt)) {
-    const parts = prompt.split(/\s+/);
-    // Marketplace installs namespace commands: "/tldr:tldr ultra".
-    const cmd = parts[0].replace(/^\/tldr:/, '/');
-    if (cmd === '/tldr' || cmd === '$tldr') change = argToChange(parts[1] || '') || change;
-  }
-
-  if (TLDR_OFF.some(re => re.test(prompt))) change = CLEAR;
-  return change;
+  return (named && argToChange(named[1])) || naturalChange(prompt);
 }
 
 // Where the mode flag (.tldr-active) lives for the current agent. One chain
@@ -144,7 +132,7 @@ function getConfigPath() {
   return path.join(getConfigDir(), 'config.json');
 }
 
-function findRepoConfigPath(start) {
+function* repoConfigPaths(start) {
   try {
     let dir = path.resolve(start || process.cwd());
     const candidates = ['.tldr/config.json', '.tldr.json'];
@@ -154,50 +142,58 @@ function findRepoConfigPath(start) {
         try {
           const st = fs.lstatSync(p);
           if (st.isSymbolicLink() || !st.isFile()) continue;
-          return p;
+          yield p;
         } catch (e) {
-          // not present
+          if (e.code !== 'ENOENT') debugSkipped(p);
         }
       }
       const parent = path.dirname(dir);
-      if (parent === dir) return null;
+      if (parent === dir) break;
       dir = parent;
     }
   } catch (e) {
     // cwd/fs failure → no repo config
   }
+}
+
+function findRepoConfigPath(start) {
+  return repoConfigPaths(start).next().value || null;
+}
+
+function debugSkipped(source) {
+  if (process.env.TLDR_DEBUG === '1') {
+    process.stderr.write(`[tldr] skipping invalid or unreadable default mode in ${source}\n`);
+  }
+}
+
+function validMode(value, source) {
+  const mode = typeof value === 'string' && value.toLowerCase();
+  if (VALID_MODES.includes(mode)) return mode;
+  debugSkipped(source);
   return null;
 }
 
 function readModeFromConfigFile(configPath) {
   try {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    if (config && config.defaultMode &&
-        VALID_MODES.includes(String(config.defaultMode).toLowerCase())) {
-      return String(config.defaultMode).toLowerCase();
-    }
+    return validMode(config?.defaultMode, configPath);
   } catch (e) {
-    // fall through
+    if (e.code !== 'ENOENT') debugSkipped(configPath);
+    return null;
   }
-  return null;
 }
 
 function getDefaultMode() {
   const envMode = process.env.TLDR_DEFAULT_MODE;
-  if (envMode && VALID_MODES.includes(String(envMode).toLowerCase())) {
-    return String(envMode).toLowerCase();
+  if (envMode) {
+    const mode = validMode(envMode, 'TLDR_DEFAULT_MODE');
+    if (mode) return mode;
   }
-
-  const repoConfigPath = findRepoConfigPath(process.cwd());
-  if (repoConfigPath) {
-    const repoMode = readModeFromConfigFile(repoConfigPath);
-    if (repoMode) return repoMode;
+  for (const file of repoConfigPaths()) {
+    const mode = readModeFromConfigFile(file);
+    if (mode) return mode;
   }
-
-  const userMode = readModeFromConfigFile(getConfigPath());
-  if (userMode) return userMode;
-
-  return DEFAULT_LEVEL;
+  return readModeFromConfigFile(getConfigPath()) || DEFAULT_LEVEL;
 }
 
 // Symlink-safe flag file write.

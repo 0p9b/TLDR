@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const assert = require('assert');
+const { spawnSync } = require('child_process');
 
 // Isolate from the host's real user config: point XDG_CONFIG_HOME at a tmp dir
 // before requiring the module so getConfigPath() never reads the developer's
@@ -73,6 +74,43 @@ test('.tldr/config.json wins over .tldr.json at same level', (tmp) => {
     JSON.stringify({ defaultMode: 'ultra' }));
   process.chdir(tmp);
   assert.strictEqual(getDefaultMode(), 'lite');
+});
+
+test('malformed .tldr/config.json does not hide a valid sibling .tldr.json', (tmp) => {
+  fs.mkdirSync(path.join(tmp, '.tldr'));
+  fs.writeFileSync(path.join(tmp, '.tldr', 'config.json'), '{broken');
+  fs.writeFileSync(path.join(tmp, '.tldr.json'), '{"defaultMode":"lite"}');
+  process.chdir(tmp);
+  assert.strictEqual(getDefaultMode(), 'lite');
+});
+
+test('invalid types and unknown levels do not hide a valid parent setting', (tmp) => {
+  const nested = path.join(tmp, 'child');
+  fs.mkdirSync(nested);
+  fs.writeFileSync(path.join(tmp, '.tldr.json'), '{"defaultMode":"FULL"}');
+  process.chdir(nested);
+  for (const defaultMode of [['off'], false, 1, {}, null, 'unknown']) {
+    fs.writeFileSync('.tldr.json', JSON.stringify({ defaultMode }));
+    assert.strictEqual(getDefaultMode(), 'full', JSON.stringify(defaultMode));
+  }
+});
+
+test('only debug mode reports skipped settings, without printing their contents', (tmp) => {
+  fs.writeFileSync(path.join(tmp, '.tldr.json'), '{"defaultMode":"private-value"}');
+  const file = require.resolve('../src/hooks/tldr-config');
+  for (const debug of ['0', '1']) {
+    const result = spawnSync(process.execPath, ['-e', 'console.log(require(process.argv[1]).getDefaultMode())', file], {
+      cwd: tmp, encoding: 'utf8', env: { ...process.env, TLDR_DEFAULT_MODE: 'invalid', TLDR_DEBUG: debug },
+    });
+    assert.strictEqual(result.status, 0);
+    assert.strictEqual(result.stdout.trim(), 'ultra');
+    if (debug === '0') assert.strictEqual(result.stderr, '');
+    else {
+      assert.match(result.stderr, /TLDR_DEFAULT_MODE/);
+      assert.match(result.stderr, /\.tldr\.json/);
+      assert.doesNotMatch(result.stderr, /private-value/);
+    }
+  }
 });
 
 test('walks up from nested cwd to find repo config', (tmp) => {

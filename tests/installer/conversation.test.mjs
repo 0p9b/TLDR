@@ -96,7 +96,7 @@ const AGENTS = {
     return {
       start: (chat, source) => (source === 'compact' ? null : on.session_start({ reason: source === 'startup' ? 'new' : source }, ctx(chat))),
       async say(chat, text) {
-        if (text.startsWith('/tldr ')) await command(text.slice(6), ctx(chat));
+        if (text === '/tldr' || text.startsWith('/tldr ')) await command(text.slice(6), ctx(chat));
         else await on.input({ text, source: 'interactive' }, ctx(chat));
         const out = await on.before_agent_start({ systemPrompt: 'You are Pi.' }, ctx(chat));
         return levelIn(out ? out.systemPrompt : '');
@@ -130,6 +130,7 @@ for (const [name, open] of Object.entries(AGENTS)) {
     assert.equal(await agent.say('one', 'go on'), 'ultra', 'and does not change the first');
 
     assert.equal(await agent.say('one', 'stop tldr'), 'off');
+    assert.equal(await agent.say('one', 'TLDR mode is broken'), 'off', 'mentioning the mode does not turn it back on');
     assert.equal(await agent.say('one', 'go on'), 'off');
     assert.equal(await agent.say('two', 'go on'), 'full', 'off in one chat only');
 
@@ -142,5 +143,14 @@ for (const [name, open] of Object.entries(AGENTS)) {
     // Only opencode v2 says which chat started a subagent this way; v1 and Pi
     // are covered in their own tests.
     if (agent.request) assert.equal(await agent.request('sub-two'), 'lite', "a subagent takes its parent's level");
+
+    process.env.TLDR_DEFAULT_MODE = 'off';
+    await agent.start('three', 'startup');
+    assert.equal(await agent.say('three', 'How do I activate TLDR?'), 'off');
+    assert.equal(await agent.say('three', '/tldr'), 'ultra');
+    assert.equal(await agent.say('three', 'Example: stop tldr'), 'ultra');
+    await agent.start('four', 'startup');
+    assert.equal(await agent.say('four', 'hello'), 'off', 'activation did not change the default');
+    assert.equal(await agent.say('four', 'Can you activate TLDR?'), 'ultra');
   });
 }

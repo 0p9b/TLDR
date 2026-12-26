@@ -15,6 +15,9 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - `npm test` ignores `HERMES_HOME`. Run from a Hermes shell, the installer tests could remove TLDR from the real Hermes home.
 - The full and prompt-only installers no longer create a second Pi rules file when `~/AGENTS.md` contains an explicit fleet TLDR block.
 - Pi and Pi-Bolt: the rules are added as a prompt section and no longer replace the whole system prompt. Replacing it discarded the sections that other extensions set, so an extension that shortens the skill list had no effect while TLDR was on. On a Pi without prompt sections the rules are appended as before.
+- With the default set to `off`, `/tldr`, `$tldr` and direct requests to turn TLDR on now select `ultra` for this chat only.
+- Questions about switching, quoted examples and typos like `tldr mode ful` no longer change levels. A leading command such as `/tldr lite` wins over the rest of the message.
+- Invalid settings no longer hide a valid default in another file or parent folder. Set `TLDR_DEBUG=1` to see which settings TLDR skipped.
 
 ## [0.24.0] - 2026-12-19
 

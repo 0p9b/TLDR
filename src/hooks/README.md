@@ -23,7 +23,7 @@ Antigravity and ZCode get the same scripts in their own folders.
 ## Levels
 
 - A new chat starts at your default level. A resumed or compacted chat keeps its own.
-- `/tldr ultra` in one chat does not change another.
+- `/tldr` uses the [configured level](../../docs/INSTALL.md#set-the-default-level), or `ultra` if the default is `off`. It changes only this chat.
 - Cursor, Antigravity and ZCode only run a hook when a chat starts. There, the
   `/tldr` skill changes the level, for that chat.
 
@@ -79,7 +79,7 @@ fi
 ```
 
 Badge examples:
-- `/tldr` → `[TLDR]`
+- `/tldr full` → `[TLDR]`
 - `/tldr ultra` → `[TLDR:ULTRA]`
 
 ## Uninstall

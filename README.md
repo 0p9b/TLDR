@@ -60,7 +60,7 @@ Four things stay as they are at every level:
 | `/tldr ultra` | Bare fragments. One word when one word is enough. This is the default. |
 | `/tldr off` | Normal replies. Saying "stop tldr" does the same. |
 
-In Codex, type `$tldr` instead of `/tldr`. A level lasts for the whole chat and does not change your other chats.
+In Codex, type `$tldr` instead of `/tldr`. A bare command uses your default level, or `ultra` if the default is `off`. Changing the level affects only this chat.
 
 To start every new chat at another level, create `~/.config/tldr/config.json`:
 
@@ -101,7 +101,7 @@ curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s
 
 Add `--with-hermes` to merge the prompt into `~/.hermes/SOUL.md` too.
 
-[`TLDR.md`](TLDR.md) is that prompt (1,297 bytes). You can also paste it into any agent's system prompt or rules file.
+The command above downloads the prompt from the pinned release. In this checkout, [`TLDR.md`](TLDR.md) is that prompt (1,380 bytes). You can also paste it into any agent's system prompt or rules file.
 
 ## Check, update, uninstall
 

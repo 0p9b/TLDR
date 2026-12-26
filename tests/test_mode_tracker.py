@@ -13,10 +13,8 @@ asserted here. TLDR recognizes a deliberately narrow trigger set:
               sentence or clause, "turn tldr off", "tldr off", and the phrase
               "normal mode" at the start; plus "/tldr off".
 
-tests/test_tldr_modes.js lists the phrases that must not count. Not supported,
-so not asserted: a question guard ("what is tldr mode?" DOES arm it), "be
-brief" brevity activation, and any one-shot
-mode-restore mechanism (there is no `.tldr-active.prev`).
+tests/test_tldr_modes.js lists the phrases that must not count, including
+questions about how to switch levels and examples of commands.
 """
 
 import json
@@ -97,6 +95,14 @@ class ModeTrackerTests(unittest.TestCase):
 
     def test_talk_like_tldr_activates(self):
         self.send("talk like tldr")
+        self.assertEqual(self.flag_value(), "ultra")
+
+    def test_only_direct_requests_change_the_saved_level(self):
+        self.flag.write_text("lite")
+        for prompt in ["How do I activate TLDR?", "Example: stop tldr", "```\nstop tldr\n```"]:
+            self.send(prompt)
+            self.assertEqual(self.flag_value(), "lite")
+        self.send("Can you activate TLDR?")
         self.assertEqual(self.flag_value(), "ultra")
 
     def test_bare_tldr_mode_activates(self):

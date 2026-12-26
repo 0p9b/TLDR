@@ -6,6 +6,8 @@
 
 Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. See `CHANGELOG.md`.
 
+Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
+
 ## Done
 
 `CHANGELOG.md`, sections `0.22.0` to `0.24.0`, lists what changed.
@@ -28,13 +30,15 @@ Unreleased: `ultra` is the default for new chats and bundled rules. Existing lev
 - Tag `v0.24.0`: the release of `e28c3e6`. Every piped script and `PINNED_REF` use it.
 - `6fd8dfe`: the Pi extension sets `event.systemPromptOptions.sections.tldr` rather than replacing the system prompt. `tests/installer/pi-extension.test.mjs` covers both paths.
 - `b4fdc71`: the `ultra` length cap, the shorter skill description, and `npm test` without `HERMES_HOME`.
+- Since `fd09e1f`: `src/hooks/tldr-config.js:42` handles bare activation, line 53 direct requests, line 84 command precedence and line 186 default resolution. Updated the shared instructions in `src/hooks/tldr-ruleset.js:56` and line 78, regenerated the rules and refreshed the hook checksums.
 
 ## Current state
 
 | Claim | Label |
 |---|---|
+| Chat-only activation, direct requests, command precedence and fallback to the next valid setting | shipped on `main`, not in a release |
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
-| `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, so it has these changes | externally verified |
+| `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, not local changes | externally verified for earlier revisions |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
@@ -45,7 +49,13 @@ Unreleased: `ultra` is the default for new chats and bundled rules. Existing lev
 
 ## Verified and not verified
 
-Verified:
+Verified for the activation and configuration changes:
+
+- `npm test` ran offline with a temporary home on Node 26.13.0. 535 tests passed. Seven PowerShell tests skipped locally because `pwsh` was unavailable. Checksums of 28 agent files in the real home stayed unchanged.
+- Generated rules, hook checksums, Markdown links and both statusline examples passed.
+- A 2 MB fenced example left the level unchanged. A leading `/tldr lite` still took effect. Repeated on/off requests and 24 concurrent chats kept the expected levels.
+
+Verified for earlier revisions:
 
 - `npm test` on macOS with Node 22, 24 and 26, and in GitHub CI with the PowerShell tests.
 - From GitHub, in a temporary `HOME`, with npm 10, 11 and 12: the piped `install.sh`, `tldr-install.sh` and `uninstall.sh`, and `npx` install, `status` and uninstall for Codex.
@@ -66,6 +76,7 @@ Verified:
 
 Not verified:
 
+- The activation and configuration changes were tested in sandboxes, not in live agents or paid evals.
 - A steady reply length in Vibe. Most replies had 7 to 35 words, but two had 87 and 132.
 - The Pi extension fix on plain Pi, and on a Pi without `systemPromptOptions`. Only the test covers the fallback.
 
@@ -76,9 +87,12 @@ Not verified:
 
 ## Open user gates
 
+- A release needs separate approval. Keep `PINNED_REF` at `v0.24.0` until then.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
+
+For a local recheck, run `node scripts/build-rules.js --check`, `npm test` and `git diff --check`. Keep temporary test folders outside the documentation scan. `tests/check-md-links.py` scans every Markdown file under the checkout except those in `.git`.
 
 To refresh the agents on a Mac after a change: `git pull --ff-only`, then `node bin/install.js --only <id> --non-interactive` for each agent that `node bin/install.js status` reports as out of date.
 
@@ -92,6 +106,7 @@ To release `vX.Y.Z`, after approval:
 
 ## Gotchas
 
+- `docs/index.html` describes the benchmark as the default level and quotes an outdated prompt size. The benchmark used `full`, not `ultra`. The piped installer reads the pinned release, not this checkout.
 - A Hermes shell exports `HERMES_HOME`. Before `b4fdc71`, `npm test` in such a shell removed TLDR from the real Hermes home. `tests/run-all.mjs` now drops the variable. A test file run on its own does not have that guard: use `env -u HERMES_HOME`.
 - Pi-Bolt on the maintainer's Macs loads its own copy of the rules. After a rules change, copy `tldr-config.js` and `tldr-ruleset.js` from `src/hooks/` to `~/dev/pi-extensions/modules/tldr/lib/`.
 - The pinned `v0.24.0` scripts predate the Pi home-rule support and can recreate the Pi-local file. Until the next release, use `node bin/install.js --only pi --non-interactive` from the updated checkout. See [Use only your home instructions in Pi](docs/INSTALL.md#use-only-your-home-instructions-in-pi).

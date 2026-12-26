@@ -16,4 +16,4 @@ Reply in the user's language. This is about prose replies only: code, commits, p
 
 Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. Never add one to a shorter reply.
 
-What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". `/tldr lite|full|ultra|off` changes the level. A newer TLDR level message replaces this one.
+What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". Switch only on direct requests, not quotes, examples or questions about switching. `/tldr lite|full|ultra|off` changes the level. A newer TLDR level message replaces this one.

@@ -168,9 +168,11 @@ Both files have the same content:
 { "defaultMode": "full" }
 ```
 
-Use `off`, `lite`, `full` or `ultra`. With `off`, TLDR waits until you type `/tldr`.
+Use a string: `off`, `lite`, `full` or `ultra`. Invalid settings are skipped. For example, if `.tldr/config.json` is malformed, TLDR tries `.tldr.json` in the same folder before searching parent folders. Set `TLDR_DEBUG=1` to see skipped settings on stderr.
 
 Agents with a hook, plugin or extension that sets the level follow this setting: Claude Code, Codex, Grok, Cursor, Antigravity, ZCode, opencode and Pi. Agents that use only the bundled prompt or skill default to `ultra`.
+
+With `off`, new chats start without TLDR. In agents that track prompts, `/tldr` (`$tldr` in Codex) or “Can you activate TLDR?” uses your configured level, or `ultra` if it is `off`. This does not change the next chat. A leading command such as `/tldr lite` takes precedence over the rest of the message. Quoted examples and questions like “How do I activate TLDR?” do not switch levels.
 
 ## Turn TLDR on for every chat by hand
 
