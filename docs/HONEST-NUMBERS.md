@@ -12,7 +12,7 @@ does not compress your input, your context, your files or tool results.
 ## Measured on 2026-12-18
 
 Compared with a plain "Answer concisely.", not with no prompt at all. 32
-single-turn questions, no tools, the default `full` level.
+single-turn questions, no tools, at the `full` level.
 
 | Model | Output tokens per reply | Change | Correct answers |
 |---|---|---|---|

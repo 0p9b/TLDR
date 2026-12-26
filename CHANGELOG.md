@@ -18,6 +18,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - With the default set to `off`, `/tldr`, `$tldr` and direct requests to turn TLDR on now select `ultra` for this chat only.
 - Questions about switching, quoted examples and typos like `tldr mode ful` no longer change levels. A leading command such as `/tldr lite` wins over the rest of the message.
 - Invalid settings no longer hide a valid default in another file or parent folder. Set `TLDR_DEBUG=1` to see which settings TLDR skipped.
+- `docs/index.html` and `docs/HONEST-NUMBERS.md` now state that the benchmark used `full` instead of calling it the default level, and the website no longer quotes an outdated prompt byte size.
 
 ## [0.24.0] - 2026-12-19
 

@@ -43,17 +43,19 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
 | `ultra` default, `ultra` length cap and Pi home-rule support | shipped on `main`, not in a release |
-| The nine agents that `status` lists, Antigravity included, have the `b4fdc71` rules on both Macs | externally verified |
+| The nine agents that `status` lists, Antigravity included, have the `b4fdc71` rules on both Macs | externally verified for `b4fdc71`; on `studio`, eight are up to date with `48925f8` and Claude Code is disabled at `b4fdc71` (stale) |
 | Pi-Bolt uses `~/AGENTS.md` and does not have a Pi-local `AGENTS.md` on either Mac | externally verified |
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
 
 ## Verified and not verified
 
-Verified for the activation and configuration changes:
+Verified for the activation and configuration changes (`48925f8`):
 
-- `npm test` ran offline with a temporary home on Node 26.13.0. 535 tests passed. Seven PowerShell tests skipped locally because `pwsh` was unavailable. Checksums of 28 agent files in the real home stayed unchanged.
-- Generated rules, hook checksums, Markdown links and both statusline examples passed.
-- A 2 MB fenced example left the level unchanged. A leading `/tldr lite` still took effect. Repeated on/off requests and 24 concurrent chats kept the expected levels.
+- `npm test` ran offline with a temporary home on Node 26.13.0. 535 tests passed. Seven PowerShell tests skipped locally because `pwsh` was unavailable. Checksums of 15 agent files on `studio` (and 28 in the prior run) stayed unchanged.
+- GitHub CI run `51985523472` on `48925f8` passed (`363/363` JS and PowerShell tests across Node 20, 22 and 24, `0` skipped, and `gates`). `pages-build-deployment` for `48925f8` also passed.
+- Generated rules, shell syntax (`bash -n`), hook checksums, `docs/index.html` asset refs (23), `npm pack --dry-run` hygiene (73 files), secret smoke scan, CLI dry-run, and Markdown links passed.
+- A 2 MB fenced example left the level unchanged. A leading `/tldr lite` still took effect over a 2 MB tail. Null/empty/wrong-type/punctuation boundary inputs, symlink and malformed config fallback, a 70-deep directory past the 64-parent limit, malformed hook JSON stdin, repeated on/off requests, and 24 concurrent chats kept the expected levels.
+- `opencode` and Pi-Bolt on `studio` hold the `48925f8` copies of `tldr-config.js` and `tldr-ruleset.js`.
 
 Verified for earlier revisions:
 
@@ -106,7 +108,8 @@ To release `vX.Y.Z`, after approval:
 
 ## Gotchas
 
-- `docs/index.html` describes the benchmark as the default level and quotes an outdated prompt size. The benchmark used `full`, not `ultra`. The piped installer reads the pinned release, not this checkout.
+- The piped installer reads the pinned release (`v0.24.0`), not this checkout.
+- On `studio`, `~/.claude/settings.json` has `"tldr@tldr": false` and the cached Claude Code plugin is `b4fdc7151737` (stale). Do not re-enable it unless asked.
 - A Hermes shell exports `HERMES_HOME`. Before `b4fdc71`, `npm test` in such a shell removed TLDR from the real Hermes home. `tests/run-all.mjs` now drops the variable. A test file run on its own does not have that guard: use `env -u HERMES_HOME`.
 - Pi-Bolt on the maintainer's Macs loads its own copy of the rules. After a rules change, copy `tldr-config.js` and `tldr-ruleset.js` from `src/hooks/` to `~/dev/pi-extensions/modules/tldr/lib/`.
 - The pinned `v0.24.0` scripts predate the Pi home-rule support and can recreate the Pi-local file. Until the next release, use `node bin/install.js --only pi --non-interactive` from the updated checkout. See [Use only your home instructions in Pi](docs/INSTALL.md#use-only-your-home-instructions-in-pi).
