@@ -76,7 +76,7 @@ Add `--dry-run` to see the paths first. Add `--with-hermes` to merge the prompt 
 
 ## Supported agents
 
-TLDR supports 43 agents. To install for one agent, pass its id:
+TLDR supports 45 agents. To install for one agent, pass its id:
 
 ```bash
 npx --allow-git=root -y github:0p9b/TLDR -- --only codex
@@ -93,6 +93,8 @@ For several, separate the ids with commas: `--only claude,codex,gemini`.
 | opencode | `opencode` | Plugin, `/tldr` command, skill, and rules in `~/.config/opencode/AGENTS.md` |
 | Codex CLI | `codex` | Hooks, skill, and rules in `~/.codex/AGENTS.md` |
 | Pi Coding Agent | `pi` | Extension, skill, and rules in `~/.pi/agent/AGENTS.md` |
+| Feynman | `feynman` | Skill, and rules in `~/.feynman/agent/AGENTS.md` |
+| Pi Roam | `pi-roam` | Skill, and rules in `~/.config/pi/AGENTS.md` |
 | Grok Build CLI | `grok` | Hooks, skill, and rules in `~/.grok/AGENTS.md` |
 | Google Antigravity | `antigravity` | Hook, skill, and rules in `~/.gemini/config/AGENTS.md` |
 | ZCode | `zcode` | Hook, skill, and rules in `~/.zcode/AGENTS.md` |
@@ -107,11 +109,12 @@ For several, separate the ids with commas: `--only claude,codex,gemini`.
 | Lite Agent | `lite-agent` | Skill, and rules in `~/.lite-agent/AGENTS.md` |
 | A0 Lite | `a0lite` | Skill, and rules in `~/.a0lite/config/.a0lite/AGENTS.md` |
 
-Three agents need a note:
+A few agents need a note:
 
 - **Codex** ignores new hooks until you trust them. Run `/hooks` in Codex once and approve the TLDR ones. Use `$tldr` there instead of `/tldr`.
 - **Cursor, Antigravity and ZCode** run the hook only when a chat starts. `/tldr ultra` still changes the level, through the skill.
 - **Pi-Bolt** uses the same folder as Pi, so `pi` covers both.
+- **Feynman and Pi Roam** bundle Pi's runtime but read different folders: `~/.feynman/agent` and `~/.config/pi`.
 
 ### On when you type `/tldr`
 
@@ -188,7 +191,7 @@ If the file already exists, add the rules at the end.
 
 ### Use only your home instructions in Pi
 
-If your Pi or Pi-Bolt setup reads `~/AGENTS.md`, put the contents of `src/rules/tldr-activate.md` between `<!-- tldr:begin fleet-default -->` and `<!-- tldr:end fleet-default -->` in that file. Keep the `TLDR MODE ACTIVE` line inside the block. The installer then uses your home rules without creating or editing `~/.pi/agent/AGENTS.md`. It still installs the skill and extension. If you already have a Pi-local file, preserve any unique rules before archiving it. The full installer never edits the home file. The current prompt-only installer also skips both Pi instruction paths when it finds this block.
+If your Pi, Pi-Bolt, Feynman or Pi Roam setup reads `~/AGENTS.md`, put the full contents of `src/rules/tldr-activate.md` between `<!-- tldr:begin fleet-default -->` and `<!-- tldr:end fleet-default -->` in that file. The block must match the current ruleset; a level marker alone is not enough. The installer then uses your home rules without creating or editing the agent's local rules file (`~/.pi/agent/AGENTS.md`, `~/.feynman/agent/AGENTS.md` or `~/.config/pi/AGENTS.md`). It still installs the skill and extension. If you already have a local rules file, preserve any unique rules before archiving it. The full installer never edits the home file. The current prompt-only installer also skips both Pi instruction paths when it finds this complete block.
 
 ## Check the install
 

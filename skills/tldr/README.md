@@ -11,8 +11,8 @@ Makes replies short: the answer comes first, and only what you need follows. It 
 | Level | Replies |
 |-------|---------|
 | `lite` | Complete sentences, without anything you don't need. |
-| `full` | Default. At most two short sentences or fragments. |
-| `ultra` | Bare fragments. One word when one is enough. |
+| `full` | At most two short sentences or fragments. |
+| `ultra` | Default. Bare fragments. One word when one is enough. |
 
 A warning about a destructive, irreversible or security-sensitive action is never left out, at any level.
 

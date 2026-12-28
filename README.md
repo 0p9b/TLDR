@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/0p9b/TLDR/releases/latest"><img src="https://img.shields.io/github/v/release/0p9b/TLDR?style=flat&color=yellow" alt="Latest release" /></a>
     <a href="https://github.com/0p9b/TLDR/actions"><img src="https://img.shields.io/github/check-runs/0p9b/TLDR/main?style=flat&label=tests" alt="Test status" /></a>
-    <a href="docs/INSTALL.md#supported-agents"><img src="https://img.shields.io/badge/agents-43-2c2a26?style=flat" alt="43 supported agents" /></a>
+    <a href="docs/INSTALL.md#supported-agents"><img src="https://img.shields.io/badge/agents-45-2c2a26?style=flat" alt="45 supported agents" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/0p9b/TLDR?style=flat" alt="MIT license" /></a>
   </p>
   <p>
@@ -27,7 +27,7 @@ npx --allow-git=root -y github:0p9b/TLDR
 
 The installer finds the coding agents on your machine and sets up each one. It adds to the rules files you already have and never replaces them. Add `-- --dry-run` to see what it would do first.
 
-Then start a new chat. Claude Code, Codex, Gemini and 15 more agents use TLDR from the first message. In the others, type `/tldr` once per chat.
+Then start a new chat. Claude Code, Codex, Gemini and 17 more agents use TLDR from the first message. In the others, type `/tldr` once per chat.
 
 For one agent, Windows, or an install without Node, see [other ways to install](#other-ways-to-install).
 

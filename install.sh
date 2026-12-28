@@ -15,7 +15,7 @@ Behavior:
   - Installs TLDR.md to the 8 standard coding-agent locations (claude, gemini,
     codex, opencode, factory, pi, grok, and ~/AGENTS.md).
   - Overwrites an existing rules file (a timestamped .bak is kept first). For a
-    NON-destructive, per-agent native install of all 43 supported agents, use
+    NON-destructive, per-agent native install of all 45 supported agents, use
     the full installer instead: `npx --allow-git=root -y github:0p9b/TLDR -- --all`.
   - Also installs /tldr command to supported agents' command dirs (claude, opencode, factory, cursor).
   - --with-hermes updates ~/.hermes/SOUL.md too (prompt merge only).
@@ -68,18 +68,22 @@ if [ -f "${BASH_SOURCE[0]:-}" ]; then
   LOCAL_PROMPT="${SCRIPT_DIR}/${PROMPT_NAME}"
   LOCAL_COMMAND="${SCRIPT_DIR}/commands/tldr.md"
   LOCAL_SKILL="${SCRIPT_DIR}/skills/tldr/SKILL.md"
+  LOCAL_RULESET="${SCRIPT_DIR}/src/rules/tldr-activate.md"
 else
   SCRIPT_DIR=""
   LOCAL_PROMPT=""
   LOCAL_COMMAND=""
   LOCAL_SKILL=""
+  LOCAL_RULESET=""
 fi
 TMP_PROMPT=""
 TMP_COMMAND=""
 TMP_SKILL=""
+TMP_RULESET=""
 PROMPT_PATH=""
 COMMAND_PATH=""
 SKILL_PATH=""
+RULESET_PATH=""
 
 cleanup() {
   if [ -n "$TMP_PROMPT" ] && [ -f "$TMP_PROMPT" ]; then
@@ -90,6 +94,9 @@ cleanup() {
   fi
   if [ -n "$TMP_SKILL" ] && [ -f "$TMP_SKILL" ]; then
     rm -f "$TMP_SKILL"
+  fi
+  if [ -n "$TMP_RULESET" ] && [ -f "$TMP_RULESET" ]; then
+    rm -f "$TMP_RULESET"
   fi
 }
 trap cleanup EXIT
@@ -119,6 +126,26 @@ resolve_prompt() {
   TMP_PROMPT="$(mktemp)"
   PROMPT_PATH="$TMP_PROMPT"
   download_file "${RAW_BASE}/${PROMPT_NAME}" "$PROMPT_PATH"
+}
+
+resolve_ruleset() {
+  if [ -n "$LOCAL_RULESET" ] && [ -f "$LOCAL_RULESET" ]; then
+    RULESET_PATH="$LOCAL_RULESET"
+    return
+  fi
+
+  TMP_RULESET="$(mktemp)"
+  set +e
+  download_file "${RAW_BASE}/src/rules/tldr-activate.md" "$TMP_RULESET" > /dev/null 2>&1
+  ret=$?
+  set -e
+  if [ $ret -eq 0 ]; then
+    RULESET_PATH="$TMP_RULESET"
+  else
+    rm -f "$TMP_RULESET"
+    TMP_RULESET=""
+    RULESET_PATH=""
+  fi
 }
 
 resolve_command() {
@@ -171,12 +198,43 @@ write_standard_path() {
 }
 
 uses_fleet_home_rules() {
-  [ -f "$HOME/AGENTS.md" ] && awk '
+  [ -f "$HOME/AGENTS.md" ] || return 1
+  if [ -n "$RULESET_PATH" ] && [ -f "$RULESET_PATH" ]; then
+    awk -v rules="$RULESET_PATH" '
+      function norm(s) { sub(/\r$/, "", s); return s }
+      BEGIN {
+        while ((getline line < rules) > 0) want[++n] = norm(line)
+        close(rules)
+      }
+      {
+        $0 = norm($0)
+        if ($0 == "<!-- tldr:begin fleet-default -->") { block = 1; m = 0; next }
+        if ($0 == "<!-- tldr:end fleet-default -->") {
+          if (block && m == n) {
+            ok = 1
+            for (i = 1; i <= n; i++) if (got[i] != want[i]) ok = 0
+            if (ok) found = 1
+          }
+          block = 0
+          next
+        }
+        if (block) got[++m] = $0
+      }
+      END { exit !found }
+    ' "$HOME/AGENTS.md"
+    return
+  fi
+  # If the ruleset could not be fetched, still require the whole ruleset's
+  # key lines inside the block rather than trusting the marker alone.
+  awk '
     { sub(/\r$/, "") }
-    /^<!-- tldr:begin fleet-default -->$/ { block = 1; level = 0; next }
+    /^<!-- tldr:begin fleet-default -->$/ { block = 1; level = 0; verdict = 0; safety = 0; control = 0; next }
     /^TLDR MODE ACTIVE — level: (lite|full|ultra)$/ && block { level = 1; next }
+    /^Start with the verdict, value, command or code\./ && block { verdict = 1; next }
+    /^Never leave out a warning about a destructive, irreversible or security-sensitive action\./ && block { safety = 1; next }
+    /^What the user asks for wins over these rules\./ && block { control = 1; next }
     /^<!-- tldr:end fleet-default -->$/ {
-      if (block && level) found = 1
+      if (block && level && verdict && safety && control) found = 1
       block = 0
     }
     END { exit !found }
@@ -350,6 +408,7 @@ write_command() {
 resolve_prompt
 resolve_command
 resolve_skill
+resolve_ruleset
 install_standard_locations
 install_commands
 install_skill

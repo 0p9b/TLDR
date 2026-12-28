@@ -9,6 +9,8 @@
 // Verified surfaces (from on-machine recon):
 //   codex       → ~/.codex/AGENTS.md              + ~/.codex/skills/
 //   pi          → ~/.pi/agent/AGENTS.md           + ~/.pi/agent/skills/
+//   feynman     → ~/.feynman/agent/AGENTS.md      + ~/.feynman/agent/skills/
+//   pi-roam     → ~/.config/pi/AGENTS.md          + ~/.config/pi/skills/
 //   grok        → ~/.grok/AGENTS.md               + ~/.grok/skills/
 //   antigravity → ~/.gemini/config/AGENTS.md      + ~/.gemini/config/skills/
 //   omp         → ~/.omp/agent/AGENTS.md          + ~/.omp/agent/skills/
@@ -29,12 +31,18 @@ const INSTALLER = path.join(REPO_ROOT, 'bin', 'install.js');
 // Must match the fenced-block markers in bin/install.js.
 const BEGIN = '<!-- tldr-begin -->';
 const END = '<!-- tldr-end -->';
+const FLEET_BEGIN = '<!-- tldr:begin fleet-default -->';
+const FLEET_END = '<!-- tldr:end fleet-default -->';
+const RULESET = fs.readFileSync(path.join(REPO_ROOT, 'src', 'rules', 'tldr-activate.md'), 'utf8').trim();
+const FLEET_BLOCK = `${FLEET_BEGIN}\n${RULESET}\n${FLEET_END}\n`;
 
 // Provider id → native dir (relative to HOME) and whether it has a global
 // always-on rules file (cursor is skill-only).
 const NATIVE = [
   { id: 'codex', sub: ['.codex'], rules: true },
   { id: 'pi', sub: ['.pi', 'agent'], rules: true },
+  { id: 'feynman', sub: ['.feynman', 'agent'], rules: true },
+  { id: 'pi-roam', sub: ['.config', 'pi'], rules: true },
   { id: 'grok', sub: ['.grok'], rules: true },
   { id: 'antigravity', sub: ['.gemini', 'config'], rules: true },
   { id: 'omp', sub: ['.omp', 'agent'], rules: true },
@@ -157,7 +165,7 @@ test('Pi reuses explicit fleet home rules without creating a local duplicate', (
   const home = freshHome();
   const global = path.join(home, 'AGENTS.md');
   const local = path.join(home, '.pi', 'agent', 'AGENTS.md');
-  const block = '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n<!-- tldr:end fleet-default -->\n';
+  const block = FLEET_BLOCK;
   try {
     const shared = path.join(home, 'shared-agents.md');
     fs.writeFileSync(shared, block);
@@ -186,13 +194,51 @@ test('Pi reuses explicit fleet home rules without creating a local duplicate', (
   }
 });
 
+test('Feynman and Pi Roam reuse fleet home rules too', () => {
+  const home = freshHome();
+  try {
+    fs.writeFileSync(path.join(home, 'AGENTS.md'), FLEET_BLOCK);
+    for (const [id, local] of [
+      ['feynman', path.join(home, '.feynman', 'agent', 'AGENTS.md')],
+      ['pi-roam', path.join(home, '.config', 'pi', 'AGENTS.md')],
+    ]) {
+      const result = runInstaller(['--only', id, '--no-hooks'], home);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(fs.existsSync(local), false, `${id} wrote a duplicate local rules file`);
+      assert.ok(fs.existsSync(path.join(path.dirname(local), 'skills', 'tldr', 'SKILL.md')));
+      const status = runInstaller(['status', '--only', id], home);
+      assert.equal(status.status, 0, status.stderr);
+      assert.match(status.stdout, /home rules/);
+    }
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('Pi falls back to local rules for an incomplete home block', () => {
   const home = freshHome();
   try {
-    fs.writeFileSync(path.join(home, 'AGENTS.md'), '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n');
+    fs.writeFileSync(path.join(home, 'AGENTS.md'), `${FLEET_BEGIN}\nTLDR MODE ACTIVE — level: ultra\n`);
     const result = runInstaller(['--only', 'pi', '--no-hooks'], home);
     assert.equal(result.status, 0, result.stderr);
     assert.match(fs.readFileSync(path.join(home, '.pi', 'agent', 'AGENTS.md'), 'utf8'), /level: ultra/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('Pi does not trust a closed fleet block that carries only the marker', () => {
+  const home = freshHome();
+  try {
+    const partial = `${FLEET_BEGIN}\nTLDR MODE ACTIVE — level: ultra\n${FLEET_END}\n`;
+    fs.writeFileSync(path.join(home, 'AGENTS.md'), partial);
+    const result = runInstaller(['--only', 'pi', '--no-hooks'], home);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(fs.readFileSync(path.join(home, '.pi', 'agent', 'AGENTS.md'), 'utf8'), /level: ultra/);
+    assert.equal(fs.readFileSync(path.join(home, 'AGENTS.md'), 'utf8'), partial);
+    const status = runInstaller(['status', '--only', 'pi'], home);
+    assert.equal(status.status, 0, status.stderr);
+    assert.doesNotMatch(status.stdout, /home rules/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

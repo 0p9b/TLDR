@@ -54,8 +54,8 @@ def arm_text(spec: str) -> tuple[str, str]:
     form, _, level = name.partition(":")
     if form not in ("rules", "prompt", "block"):
         raise SystemExit(f"unknown arm: {name} (use none, concise, rules[:level], prompt, block, or name=file)")
-    js = "process.stdout.write(require('./src/hooks/tldr-ruleset').render({form:process.argv[1],level:process.argv[2]}))"
-    out = subprocess.run(["node", "-e", js, form, level or "full"], cwd=ROOT, capture_output=True, text=True, check=True)
+    js = "process.stdout.write(require('./src/hooks/tldr-ruleset').render({form:process.argv[1],level:process.argv[2]||undefined}))"
+    out = subprocess.run(["node", "-e", js, form, level], cwd=ROOT, capture_output=True, text=True, check=True)
     return name, out.stdout.strip()
 
 

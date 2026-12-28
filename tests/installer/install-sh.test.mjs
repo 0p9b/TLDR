@@ -37,7 +37,8 @@ test('a second run changes nothing', (t) => {
 
 test('the prompt-only installer preserves explicit fleet home rules', (t) => {
   const s = sandbox(t);
-  const homeRules = '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n<!-- tldr:end fleet-default -->\n';
+  const ruleset = fs.readFileSync(path.join(ROOT, 'src/rules/tldr-activate.md'), 'utf8').trim();
+  const homeRules = `<!-- tldr:begin fleet-default -->\n${ruleset}\n<!-- tldr:end fleet-default -->\n`;
   s.write('AGENTS.md', homeRules);
   for (const args of [['--dry-run'], []]) {
     const result = s.sh('install.sh', ...args);
@@ -46,6 +47,15 @@ test('the prompt-only installer preserves explicit fleet home rules', (t) => {
     assert.equal(s.read('AGENTS.md'), homeRules);
     assert.equal(fs.existsSync(s.p('.pi/agent/AGENTS.md')), false);
   }
+});
+
+test('the prompt-only installer does not trust a marker-only fleet block', (t) => {
+  const s = sandbox(t);
+  s.write('AGENTS.md', '<!-- tldr:begin fleet-default -->\nTLDR MODE ACTIVE — level: ultra\n<!-- tldr:end fleet-default -->\n');
+  const result = s.sh('install.sh');
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(fs.existsSync(s.p('.pi/agent/AGENTS.md')));
+  assert.match(s.read('AGENTS.md'), /## Prime directive/);
 });
 
 test('the check at the end finds every file it wrote', (t) => {

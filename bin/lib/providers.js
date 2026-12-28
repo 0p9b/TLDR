@@ -12,6 +12,7 @@ const { expandHome } = require('./paths');
 //   - `command:<bin>` — bin on PATH. Most reliable signal.
 //   - `vscode-ext:<needle>` / `cursor-ext:<needle>` — extension dir name match.
 //   - `jetbrains-plugin:<needle>` — JetBrains plugin dir match.
+//   - `macapp:<name>` — macOS app bundle in /Applications or ~/Applications.
 //   - `dir:<path>` / `file:<path>` — kept ONLY for agents that ship no CLI
 //      and no extension marker (true dir-only signal).
 //
@@ -27,7 +28,11 @@ const PROVIDERS = [
   { id: 'openclaw',   label: 'OpenClaw',            mech: 'workspace skill + SOUL.md',     detect: 'command:openclaw||dir:$HOME/.openclaw/workspace' },
   { id: 'hermes',     label: 'Hermes Agent',        mech: 'native hermes SOUL.md + productivity skills',   detect: 'command:hermes' },
   { id: 'codex',      label: 'Codex CLI',           mech: 'native AGENTS.md + skill',       detect: 'command:codex',           native: { dir: '$HOME/.codex',    rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks.json', style: 'claude', trust: 'run /hooks in Codex to trust the new TLDR hooks (Codex skips untrusted hooks)' } } },
-  { id: 'pi',         label: 'Pi Coding Agent',     mech: 'native AGENTS.md + skill',       detect: 'command:pi||command:pi-bolt',              native: { dir: '$HOME/.pi/agent', rules: 'AGENTS.md', skills: 'skills', piExtension: true } },
+  { id: 'pi',         label: 'Pi Coding Agent',     mech: 'native AGENTS.md + skill',       detect: 'command:pi||command:pi-bolt',              native: { dir: '$HOME/.pi/agent', rules: 'AGENTS.md', skills: 'skills', piExtension: true, piHomeRules: true } },
+  // Feynman bundles Pi's runtime and points it at ~/.feynman/agent.
+  { id: 'feynman',    label: 'Feynman',             mech: 'native AGENTS.md + skill',       detect: 'command:feynman||dir:$HOME/.feynman/agent', native: { dir: '$HOME/.feynman/agent', rules: 'AGENTS.md', skills: 'skills', piHomeRules: true } },
+  // Pi Roam is a Mac app (no CLI) that reads ~/.config/pi once per machine.
+  { id: 'pi-roam',    label: 'Pi Roam',             mech: 'native AGENTS.md + skill',       detect: 'macapp:Pi Roam||dir:$HOME/.config/pi',     native: { dir: '$HOME/.config/pi', rules: 'AGENTS.md', skills: 'skills', piHomeRules: true } },
   { id: 'grok',       label: 'Grok Build CLI',      mech: 'native AGENTS.md + skill',       detect: 'command:grok',            native: { dir: '$HOME/.grok',     rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks/tldr.json', style: 'claude' } } },
   // oh-my-pi (omp): loads a user-scope AGENTS.md and auto-discovers skills from
   // <agentDir>/skills. Default agent dir is ~/.omp/agent; it becomes

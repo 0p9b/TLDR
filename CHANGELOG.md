@@ -4,6 +4,10 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Feynman (`--only feynman`) and Pi Roam (`--only pi-roam`): native rules and the `tldr` skill, for 45 agents in total.
+
 ### Changed
 
 - New chats and bundled rules default to `ultra`. Existing configuration and per-chat level choices still take precedence.
@@ -19,6 +23,9 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 - Questions about switching, quoted examples and typos like `tldr mode ful` no longer change levels. A leading command such as `/tldr lite` wins over the rest of the message.
 - Invalid settings no longer hide a valid default in another file or parent folder. Set `TLDR_DEBUG=1` to see which settings TLDR skipped.
 - `docs/index.html` and `docs/HONEST-NUMBERS.md` now state that the benchmark used `full` instead of calling it the default level, and the website no longer quotes an outdated prompt byte size.
+- The website demo now starts at `ultra`, and `skills/tldr/README.md` marks `ultra` as the default.
+- `evals/eval.py` uses the ruleset's default level for the `rules` arm instead of hardcoding `full`.
+- The full and prompt-only installers now require the complete fleet TLDR block in `~/AGENTS.md`, not just its level marker, before reusing Pi's home rules.
 
 ## [0.24.0] - 2026-12-19
 

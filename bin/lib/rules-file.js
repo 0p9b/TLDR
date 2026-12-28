@@ -105,4 +105,4 @@ function fencedState(file, begin, end, body) {
 
 const rulesetState = (agentsMd, repoRoot) => fencedState(agentsMd, BEGIN, END, rulesetBody(repoRoot));
 
-module.exports = { writeFencedRuleset, stripFencedFile, stripFencedRuleset, fencedState, rulesetState, BEGIN, END, SENTINEL };
+module.exports = { writeFencedRuleset, stripFencedFile, stripFencedRuleset, fencedState, rulesetState, rulesetBody, BEGIN, END, SENTINEL };

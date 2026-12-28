@@ -8,7 +8,6 @@ const path = require('path');
 const { STYLES, holdsOurs } = require('./agent-hooks');
 const { fromClone, writeScripts } = require('./hook-scripts');
 const { clearState } = require('./install-claude');
-const { findFencedBlocks } = require('./fenced');
 const { editConfig, pruneConfig, readConfig } = require('./json-config');
 const { filesUnder, ownedState, putOwned, removeDir, removeRetired } = require('./owned-files');
 const { expandHome } = require('./paths');
@@ -23,13 +22,14 @@ const nativeDir = (n) => expandHome((n.env && process.env[n.env]) || n.dir);
 const rulesFile = (n, dir) => (n.rules === null ? null : path.join(dir, n.rules || 'AGENTS.md'));
 
 // An explicit user-owned TLDR block in Pi's home instructions takes priority.
-// The installer never writes to that file, even when it is a symlink.
-function piUsesHomeRules(n) {
-  if (!n.piExtension) return false;
-  let text;
-  try { text = fs.readFileSync(expandHome('$HOME/AGENTS.md'), 'utf8'); } catch (_) { return false; }
-  return findFencedBlocks(text, '<!-- tldr:begin fleet-default -->', '<!-- tldr:end fleet-default -->')
-    .some(({ begin, end }) => /^TLDR MODE ACTIVE — level: (lite|full|ultra)\r?$/m.test(text.slice(begin, end)));
+// Pi, Pi-Bolt, Feynman and Pi Roam read the home file as a parent context file.
+// The installer never writes to that file, even when it is a symlink. The
+// block must carry the full current ruleset, not just the level marker.
+const FLEET_BEGIN = '<!-- tldr:begin fleet-default -->';
+const FLEET_END = '<!-- tldr:end fleet-default -->';
+function piUsesHomeRules(n, repoRoot) {
+  if (!n.piHomeRules || !repoRoot) return false;
+  return RULES.fencedState(expandHome('$HOME/AGENTS.md'), FLEET_BEGIN, FLEET_END, RULES.rulesetBody(repoRoot)) === 'installed';
 }
 
 const skillFiles = (ctx, n, dir) => SKILL_DIRS.flatMap(name =>
@@ -129,8 +129,8 @@ const native = {
     const rules = rulesFile(n, dir);
     putOwned(ctx, skillFiles(ctx, n, dir));
     removeRetired(ctx, retiredSkills(n, dir));
-    if (piUsesHomeRules(n)) {
-      note('  using TLDR rules in ~/AGENTS.md; Pi-local rules left alone');
+    if (piUsesHomeRules(n, ctx.repoRoot)) {
+      note('  using TLDR rules in ~/AGENTS.md; local rules left alone');
     } else if (rules) {
       RULES.writeFencedRuleset(rules, ctx.repoRoot, { io, force: opts.force, note });
     } else {
@@ -170,7 +170,7 @@ const native = {
   status(ctx, prov, dir) {
     const n = prov.native;
     const parts = [['skill', ownedState(ctx.entry, skillFiles(ctx, n, dir))]];
-    if (piUsesHomeRules(n)) parts.push(['home rules', 'installed']);
+    if (piUsesHomeRules(n, ctx.repoRoot)) parts.push(['home rules', 'installed']);
     else if (rulesFile(n, dir)) parts.push(['rules', RULES.rulesetState(rulesFile(n, dir), ctx.repoRoot)]);
     if (n.hooks) {
       const wired = holdsOurs(readConfig(path.join(dir, n.hooks.file)).data);

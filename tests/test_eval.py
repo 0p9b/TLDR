@@ -47,6 +47,18 @@ class Parsing(unittest.TestCase):
                 ev.parse_verdict(bad, 2)
 
 
+class Arms(unittest.TestCase):
+    def test_rules_arm_uses_the_ruleset_default_level(self):
+        name, text = ev.arm_text("rules")
+        self.assertEqual(name, "rules")
+        self.assertIn("TLDR MODE ACTIVE — level: ultra", text)
+        self.assertNotIn("level: full", text)
+
+    def test_explicit_rules_level_still_wins(self):
+        _, text = ev.arm_text("rules:full")
+        self.assertIn("TLDR MODE ACTIVE — level: full", text)
+
+
 class Scoring(unittest.TestCase):
     def test_json_in_a_fence_counts(self):
         p = {"json": {"a": 1}}
