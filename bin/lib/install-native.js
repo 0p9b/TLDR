@@ -18,8 +18,49 @@ const { AGENT_HOOK_SCRIPTS, RETIRED_SKILL_DIRS, SKILL_DIRS } = require('./manife
 const nativeDir = (n) => expandHome((n.env && process.env[n.env]) || n.dir);
 
 // `rules: null`: the agent has no global rules file (cursor-agent reads only
-// per-project ones).
-const rulesFile = (n, dir) => (n.rules === null ? null : path.join(dir, n.rules || 'AGENTS.md'));
+// per-project ones). A `rules` value that is absolute or starts with $HOME
+// points outside the agent's own dir (Warp reads ~/.agents/AGENTS.md).
+const rulesFile = (n, dir) => {
+  if (n.rules === null) return null;
+  const r = n.rules || 'AGENTS.md';
+  return path.isAbsolute(r) || r.startsWith('$HOME') ? expandHome(r) : path.join(dir, r);
+};
+
+// `skillsDir`: absolute skills folder when it is not <dir>/<skills>
+// (Kilo: ~/.kilo/skills; Goose and Warp: the shared ~/.agents/skills).
+const skillRoot = (n, dir) => (n.skillsDir ? expandHome(n.skillsDir) : path.join(dir, n.skills || 'skills'));
+
+// `rulesMode: 'file'`: the agent loads standalone rule files from a folder
+// (for example <dir>/rules/tldr.md) instead of one AGENTS.md. The file holds
+// the ruleset alone, so it belongs to TLDR and is removed on uninstall.
+function writeRuleFile(file, repoRoot, { io, note }) {
+  const body = RULES.rulesetBody(repoRoot);
+  let existing = null;
+  try { existing = fs.readFileSync(file, 'utf8'); } catch (_) { /* new file */ }
+  if (existing === body) {
+    note(`  ${file} already contains the current TLDR ruleset`);
+    return;
+  }
+  io.atomicWrite(file, body, 0o644);
+  io.report(existing === null ? `  installed: ${file}` : `  refreshed TLDR ruleset in ${file}`);
+}
+
+function ruleFileState(file, repoRoot) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return 'absent'; }
+  return text === RULES.rulesetBody(repoRoot) ? 'installed' : 'stale';
+}
+
+function removeRuleFile(ctx, file) {
+  const { io, note } = ctx;
+  if (!fs.existsSync(file)) return false;
+  const gone = io.unlink(file);
+  if (gone) {
+    note(`  removed ${file}`);
+    io.rmdirIfEmpty(path.dirname(file));
+  }
+  return gone;
+}
 
 // An explicit user-owned TLDR block in Pi's home instructions takes priority.
 // Pi, Pi-Bolt, Feynman and Pi Roam read the home file as a parent context file.
@@ -33,8 +74,8 @@ function piUsesHomeRules(n, repoRoot) {
 }
 
 const skillFiles = (ctx, n, dir) => SKILL_DIRS.flatMap(name =>
-  filesUnder(path.join(ctx.repoRoot, 'skills', name), path.join(dir, n.skills || 'skills', name)));
-const retiredSkills = (n, dir) => RETIRED_SKILL_DIRS.map(name => path.join(dir, n.skills || 'skills', name));
+  filesUnder(path.join(ctx.repoRoot, 'skills', name), path.join(skillRoot(n, dir), name)));
+const retiredSkills = (n, dir) => RETIRED_SKILL_DIRS.map(name => path.join(skillRoot(n, dir), name));
 // A folder of our own, so nothing here can collide with another tool's hooks.
 const scriptsDir = (dir) => path.join(dir, 'hooks', 'tldr');
 const extensionDir = (dir) => path.join(dir, 'extensions', 'tldr');
@@ -131,6 +172,8 @@ const native = {
     removeRetired(ctx, retiredSkills(n, dir));
     if (piUsesHomeRules(n, ctx.repoRoot)) {
       note('  using TLDR rules in ~/AGENTS.md; local rules left alone');
+    } else if (rules && n.rulesMode === 'file') {
+      writeRuleFile(rules, ctx.repoRoot, { io, note });
     } else if (rules) {
       RULES.writeFencedRuleset(rules, ctx.repoRoot, { io, force: opts.force, note });
     } else {
@@ -150,8 +193,9 @@ const native = {
     const n = prov.native;
     const rules = rulesFile(n, dir);
     const did = [];
-    if (rules) did.push(RULES.stripFencedRuleset(rules, { io, note }));
-    for (const name of SKILL_DIRS) did.push(removeDir(ctx, path.join(dir, n.skills || 'skills', name)));
+    if (rules && n.rulesMode === 'file') did.push(removeRuleFile(ctx, rules));
+    else if (rules) did.push(RULES.stripFencedRuleset(rules, { io, note }));
+    for (const name of SKILL_DIRS) did.push(removeDir(ctx, path.join(skillRoot(n, dir), name)));
     did.push(removeRetired(ctx, retiredSkills(n, dir)));
     if (n.hooks) did.push(uninstallAgentHooks(ctx, n.hooks, dir));
     if (n.piExtension && fs.existsSync(extensionDir(dir))) {
@@ -171,6 +215,7 @@ const native = {
     const n = prov.native;
     const parts = [['skill', ownedState(ctx.entry, skillFiles(ctx, n, dir))]];
     if (piUsesHomeRules(n, ctx.repoRoot)) parts.push(['home rules', 'installed']);
+    else if (rulesFile(n, dir) && n.rulesMode === 'file') parts.push(['rules', ruleFileState(rulesFile(n, dir), ctx.repoRoot)]);
     else if (rulesFile(n, dir)) parts.push(['rules', RULES.rulesetState(rulesFile(n, dir), ctx.repoRoot)]);
     if (n.hooks) {
       const wired = holdsOurs(readConfig(path.join(dir, n.hooks.file)).data);

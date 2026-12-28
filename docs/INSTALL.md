@@ -108,33 +108,46 @@ For several, separate the ids with commas: `--only claude,codex,gemini`.
 | Mistral Vibe | `mistral` | Skill, and rules in `~/.vibe/AGENTS.md` |
 | Lite Agent | `lite-agent` | Skill, and rules in `~/.lite-agent/AGENTS.md` |
 | A0 Lite | `a0lite` | Skill, and rules in `~/.a0lite/config/.a0lite/AGENTS.md` |
+| GitHub Copilot | `copilot` | Hook, skill, and rules in `~/.copilot/copilot-instructions.md` |
+| Continue | `continue` | Hook, skill, and rules in `~/.continue/rules/tldr.md` |
+| Kilo Code | `kilo` | Skill, and rules in `~/.config/kilo/AGENTS.md` |
+| Roo Code | `roo` | Skill, and rules in `~/.roo/rules/tldr.md` |
+| Augment Code | `augment` | Skill, and rules in `~/.augment/rules/tldr.md` |
+| Sourcegraph Amp | `amp` | Skill, and rules in `~/.config/amp/AGENTS.md` |
+| IBM Bob | `bob` | Hook, skill, and rules in `~/.bob/rules/tldr.md` |
+| Crush | `crush` | Skill, and rules in `~/.config/crush/CRUSH.md` |
+| Devin (terminal) | `devin` | Hook, skill, and rules in `~/.config/devin/AGENTS.md` |
+| Droid (Factory) | `droid` | Hook, skill, and rules in `~/.factory/AGENTS.md` |
+| ForgeCode | `forgecode` | Skill, and rules in `~/.forge/AGENTS.md` |
+| Block Goose | `goose` | Skill, and rules in `~/.config/goose/AGENTS.md` |
+| iFlow CLI | `iflow` | Skill, and rules in `~/.iflow/IFLOW.md` |
+| Kiro CLI | `kiro` | Skill, and rules in `~/.kiro/steering/tldr.md` |
+| Qwen Code | `qwen` | Hook, skill, and rules in `~/.qwen/QWEN.md` |
+| Atlassian Rovo Dev | `rovodev` | Skill, and rules in `~/.rovodev/AGENTS.md` |
+| Tabnine CLI | `tabnine` | Skill, and rules in `~/.tabnine/agent/TABNINE.md` |
+| Trae | `trae` | Hook, skill, and rules in `~/.trae/user_rules` |
+| Warp | `warp` | Skill, and rules in `~/.agents/AGENTS.md` |
+| JetBrains Junie | `junie` | Skill, and rules in `~/.junie/AGENTS.md` |
+| Qoder | `qoder` | Hook, skill, and rules in `~/.qoder/AGENTS.md` |
 
 A few agents need a note:
 
 - **Codex** ignores new hooks until you trust them. Run `/hooks` in Codex once and approve the TLDR ones. Use `$tldr` there instead of `/tldr`.
-- **Cursor, Antigravity and ZCode** run the hook only when a chat starts. `/tldr ultra` still changes the level, through the skill.
+- **Cursor, Antigravity, ZCode and Copilot** run the hook only when a chat starts. `/tldr ultra` still changes the level, through the skill.
 - **Pi-Bolt** uses the same folder as Pi, so `pi` covers both.
 - **Feynman and Pi Roam** bundle Pi's runtime but read different folders: `~/.feynman/agent` and `~/.config/pi`.
+- **Goose and Warp** share the skills folder `~/.agents/skills`; Warp also reads `~/.agents/AGENTS.md`.
 
 ### On when you type `/tldr`
 
-These agents get the skill through [`npx skills`](https://github.com/vercel-labs/skills). Type `/tldr` once in each chat, or [turn it on for every chat by hand](#turn-tldr-on-for-every-chat-by-hand).
+These agents have no user-level rules file the installer can write, or their rule paths are not verified, so they get the skill through [`npx skills`](https://github.com/vercel-labs/skills). Type `/tldr` once in each chat, or [turn it on for every chat by hand](#turn-tldr-on-for-every-chat-by-hand).
 
-| Agent | Id | Agent | Id |
-|---|---|---|---|
-| Aider Desk | `aider-desk` | Kilo Code | `kilo` |
-| Atlassian Rovo Dev | `rovodev` | Kiro CLI | `kiro` |
-| Augment Code | `augment` | OpenHands | `openhands` |
-| Block Goose | `goose` | Qwen Code | `qwen` |
-| Continue | `continue` | Replit Agent | `replit` |
-| Crush | `crush` | Roo Code | `roo` |
-| Devin (terminal) | `devin` | Sourcegraph Amp | `amp` |
-| Droid (Factory) | `droid` | Tabnine CLI | `tabnine` |
-| ForgeCode | `forgecode` | Trae | `trae` |
-| IBM Bob | `bob` | Warp | `warp` |
-| iFlow CLI | `iflow` | Windsurf | `windsurf` |
-
-The installer cannot detect three more agents reliably, so it sets them up only when you name them: GitHub Copilot (`--only copilot`), JetBrains Junie (`--only junie`) and Qoder (`--only qoder`).
+| Agent | Id |
+|---|---|
+| Aider Desk | `aider-desk` |
+| OpenHands | `openhands` |
+| Replit Agent | `replit` |
+| Windsurf | `windsurf` |
 
 For an agent that is not listed, paste [`TLDR.md`](../TLDR.md) into its system prompt or rules file.
 
@@ -173,7 +186,7 @@ Both files have the same content:
 
 Use a string: `off`, `lite`, `full` or `ultra`. Invalid settings are skipped. For example, if `.tldr/config.json` is malformed, TLDR tries `.tldr.json` in the same folder before searching parent folders. Set `TLDR_DEBUG=1` to see skipped settings on stderr.
 
-Agents with a hook, plugin or extension that sets the level follow this setting: Claude Code, Codex, Grok, Cursor, Antigravity, ZCode, opencode and Pi. Agents that use only the bundled prompt or skill default to `ultra`.
+Agents with a hook, plugin or extension that sets the level follow this setting: Claude Code, Codex, Grok, Cursor, Antigravity, ZCode, Copilot, Devin, Qoder, Qwen, Droid, Trae, Bob, Continue, opencode and Pi. Agents that use only the bundled prompt or skill default to `ultra`.
 
 With `off`, new chats start without TLDR. In agents that track prompts, `/tldr` (`$tldr` in Codex) or “Can you activate TLDR?” uses your configured level, or `ultra` if it is `off`. This does not change the next chat. A leading command such as `/tldr lite` takes precedence over the rest of the message. Quoted examples and questions like “How do I activate TLDR?” do not switch levels.
 
@@ -184,7 +197,6 @@ An agent that gets only the skill can still start every chat with TLDR. Copy the
 | Agent | Copy [`src/rules/tldr-activate.md`](../src/rules/tldr-activate.md) to |
 |---|---|
 | Windsurf | `.windsurf/rules/tldr.md` |
-| GitHub Copilot | `.github/copilot-instructions.md` |
 | Any agent that reads `AGENTS.md` | The end of `AGENTS.md` |
 
 If the file already exists, add the rules at the end.

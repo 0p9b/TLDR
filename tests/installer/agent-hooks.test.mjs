@@ -174,11 +174,13 @@ test('isOurs only matches TLDR hook scripts', () => {
 });
 
 // ── STYLES adapters: install and uninstall share one build/prune pair ──────
-for (const style of ['claude', 'cursor', 'antigravity']) {
+for (const style of ['claude', 'claude-json', 'qwen', 'trae', 'droid', 'copilot', 'cursor', 'antigravity']) {
   test(`STYLES.${style}: build then prune removes only our entries`, () => {
     const foreign = style === 'antigravity'
       ? { other: { PreInvocation: [{ type: 'command', command: 'node /other.mjs' }] } }
-      : { hooks: { sessionStart: [{ command: 'node /other.mjs' }], SessionStart: [{ hooks: [{ type: 'command', command: 'node /other.mjs' }] }] } };
+      : style === 'droid'
+        ? { SessionStart: [{ hooks: [{ type: 'command', command: 'node /other.mjs' }] }] }
+        : { hooks: { sessionStart: [{ command: 'node /other.mjs' }], SessionStart: [{ hooks: [{ type: 'command', command: 'node /other.mjs' }] }] } };
     const built = H.STYLES[style].build(JSON.parse(JSON.stringify(foreign)), { activate: ACT, tracker: TRK });
     assert.ok(JSON.stringify(built).includes('tldr-activate.js'), 'our hook was added');
     const pruned = H.STYLES[style].prune(built);
@@ -187,11 +189,48 @@ for (const style of ['claude', 'cursor', 'antigravity']) {
   });
 }
 
+test('qwen: hook timeouts are milliseconds, not seconds', () => {
+  const out = H.STYLES.qwen.build({}, { activate: ACT, tracker: TRK });
+  assert.equal(out.hooks.SessionStart[0].hooks[0].timeout, 10000);
+  assert.equal(out.hooks.UserPromptSubmit[0].hooks[0].timeout, 10000);
+});
+
+test('trae: adds version 1 and prune drops it with the hooks block', () => {
+  const out = H.STYLES.trae.build({}, { activate: ACT, tracker: TRK });
+  assert.equal(out.version, 1);
+  assert.ok(out.hooks.SessionStart && out.hooks.UserPromptSubmit);
+  assert.deepEqual(H.STYLES.trae.prune(out), {});
+});
+
+test('droid: hooks.json root is the event map, not wrapped in hooks', () => {
+  const out = H.STYLES.droid.build({}, { activate: ACT, tracker: TRK });
+  assert.equal(out.hooks, undefined);
+  assert.equal(out.SessionStart[0].hooks[0].command, ACT);
+  assert.equal(out.UserPromptSubmit[0].hooks[0].command, TRK);
+  assert.deepEqual(H.STYLES.droid.prune(out), {});
+  assert.throws(() => H.buildDroidStyle([], ACT, TRK));
+});
+
+test('copilot: version 1, flat sessionStart only', () => {
+  let out = H.STYLES.copilot.build({}, { activate: ACT });
+  out = H.STYLES.copilot.build(out, { activate: ACT });
+  assert.equal(out.version, 1);
+  assert.equal(out.hooks.sessionStart.length, 1);
+  assert.deepEqual(out.hooks.sessionStart[0], { type: 'command', command: ACT, timeout: 10 });
+  assert.equal(out.hooks.UserPromptSubmit, undefined, 'no prompt hook for copilot');
+  assert.deepEqual(H.STYLES.copilot.prune(out), {});
+});
+
 test('STYLES.format: only non-claude styles pass --format to the activate hook', () => {
   assert.equal(H.STYLES.claude.format, undefined);
   assert.equal(H.STYLES.cursor.format, 'cursor');
   assert.equal(H.STYLES.antigravity.format, 'antigravity');
   assert.equal(H.STYLES.zcode.format, 'cursor');
+  assert.equal(H.STYLES['claude-json'].format, 'hook-specific');
+  assert.equal(H.STYLES.qwen.format, 'hook-specific');
+  assert.equal(H.STYLES.trae.format, 'hook-specific');
+  assert.equal(H.STYLES.droid.format, 'hook-specific');
+  assert.equal(H.STYLES.copilot.format, 'copilot');
 });
 
 test('every STYLES.format is a real envelope in tldr-activate (the two cannot drift)', () => {

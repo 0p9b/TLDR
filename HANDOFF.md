@@ -4,7 +4,7 @@
 
 2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
-Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. See `CHANGELOG.md`.
+Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. 21 formerly skill-only agents now get native rules and the skill (Continue, Roo, Augment, Bob and Kiro via `rulesMode: 'file'`; Kilo, Goose and Warp via `skillsDir`); eight of them also get hooks (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles). The `file:` detect clause works, and no provider is `soft` any more. See `CHANGELOG.md`.
 
 Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
 

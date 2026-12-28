@@ -110,13 +110,13 @@ test('gemini: skips when the extension is there, otherwise installs from the rep
 });
 
 test('npx skills: add is scoped to one agent, and a non-zero exit is a failure', async () => {
-  const a = adapter('copilot');
+  const a = adapter('windsurf');
   await a.install();
   assert.equal(a.calls.length, 1);
   assert.match(a.calls[0], /^npx -y skills add 0p9b\/TLDR -a \S+ -s \* -g --yes$/);
-  assert.deepEqual(a.results.installed, ['copilot']);
+  assert.deepEqual(a.results.installed, ['windsurf']);
 
-  const b = adapter('copilot', { run: () => ({ status: 1 }) });
+  const b = adapter('windsurf', { run: () => ({ status: 1 }) });
   await b.install();
-  assert.equal(b.results.failed[0][0], 'copilot');
+  assert.equal(b.results.failed[0][0], 'windsurf');
 });

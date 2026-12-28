@@ -2,12 +2,16 @@
 
 // Hook-file writers for the non-Claude agents.
 //
-// Every agent below has a real hook system, but three different schemas:
+// Every agent below has a real hook system, in a few different schemas:
 //
-//   codex / grok   Claude-shaped: event -> [{ matcher?, hooks: [handler] }]
+//   claude-shaped  event -> [{ matcher?, hooks: [handler] }]
 //                  handler = { type: 'command', command, timeout, statusMessage }
+//                  Used by codex, grok, devin, qoder (claude-json), bob and
+//                  continue (claude), qwen (timeout in ms), trae (version: 1).
+//                  droid uses the same event map, but at the root of hooks.json.
 //   cursor         { version: 1, hooks: { event: [{ command, timeout }] } }
 //                  flat handler list, camelCase events, no `type`
+//   copilot        { version: 1, hooks: { sessionStart: [{ type, command, timeout }] } }
 //   antigravity    { "<hook-name>": { event: [...] } } — PreInvocation/Stop are
 //                  FLAT handler lists; PreToolUse/PostToolUse use the grouped
 //                  matcher form. Only PreInvocation can inject context.
@@ -43,19 +47,50 @@ function pruneFlat(list) {
   return list.filter(h => !isOurs(h && h.command));
 }
 
-// ── Claude-shaped: Codex, Grok ────────────────────────────────────────────
-function buildClaudeStyle(existing, activateCmd, trackerCmd) {
+// ── Claude-shaped: Codex, Grok, Devin, Qoder, Bob, Continue, Qwen, Trae ───
+function buildClaudeStyle(existing, activateCmd, trackerCmd, { timeout = 10 } = {}) {
   const out = (existing && typeof existing === 'object') ? existing : {};
   const hooks = (out.hooks && typeof out.hooks === 'object') ? out.hooks : {};
 
   hooks.SessionStart = pruneGrouped(hooks.SessionStart).concat([{
     matcher: 'startup|resume|clear|compact',
-    hooks: [{ type: 'command', command: activateCmd, timeout: 10, statusMessage: 'Loading TLDR mode' }],
+    hooks: [{ type: 'command', command: activateCmd, timeout, statusMessage: 'Loading TLDR mode' }],
   }]);
 
   hooks.UserPromptSubmit = pruneGrouped(hooks.UserPromptSubmit).concat([{
-    hooks: [{ type: 'command', command: trackerCmd, timeout: 10, statusMessage: 'Tracking TLDR mode' }],
+    hooks: [{ type: 'command', command: trackerCmd, timeout, statusMessage: 'Tracking TLDR mode' }],
   }]);
+
+  out.hooks = hooks;
+  return out;
+}
+
+// Trae's ~/.trae/hooks.json is Claude-shaped with a top-level `version: 1`.
+function buildTraeStyle(existing, activateCmd, trackerCmd) {
+  const out = buildClaudeStyle(existing, activateCmd, trackerCmd);
+  out.version = 1;
+  return out;
+}
+
+// Droid's ~/.factory/hooks.json IS the event map (no wrapping `hooks` key).
+function buildDroidStyle(existing, activateCmd, trackerCmd) {
+  if (existing !== undefined && existing !== null && !isObj(existing)) {
+    throw new Error('droid hooks root is not a JSON object');
+  }
+  return buildClaudeStyle({ hooks: existing || {} }, activateCmd, trackerCmd).hooks;
+}
+
+// ── Copilot CLI: version 1, flat handlers, camelCase events ───────────────
+function buildCopilotStyle(existing, activateCmd) {
+  const out = (existing && typeof existing === 'object') ? existing : {};
+  out.version = 1;
+  const hooks = (out.hooks && typeof out.hooks === 'object') ? out.hooks : {};
+
+  // SessionStart only; userPromptTransformed replaces the prompt instead of
+  // adding context, so mode toggles stay on the /tldr skill.
+  hooks.sessionStart = pruneFlat(hooks.sessionStart).concat([
+    { type: 'command', command: activateCmd, timeout: 10 },
+  ]);
 
   out.hooks = hooks;
   return out;
@@ -136,10 +171,46 @@ function holdsOurs(v) {
   return isOurs(v.command) || Object.values(v).some(holdsOurs);
 }
 
+// Empty `hooks` and a `version: 1` we added mean nothing on their own.
+function tidyVersionedHooks(cfg) {
+  if (isObj(cfg.hooks) && !Object.keys(cfg.hooks).length) delete cfg.hooks;
+  if (cfg.version === 1) delete cfg.version;
+  return cfg;
+}
+
 const STYLES = {
   claude: {
     build: (existing, c) => buildClaudeStyle(existing, c.activate, c.tracker),
     prune: (cfg) => pruneEvents(cfg, pruneGrouped),
+  },
+  // Claude-shaped schema whose host reads context from hookSpecificOutput.
+  'claude-json': {
+    format: 'hook-specific',
+    build: (existing, c) => buildClaudeStyle(existing, c.activate, c.tracker),
+    prune: (cfg) => pruneEvents(cfg, pruneGrouped),
+  },
+  // Qwen's hook `timeout` is MILLISECONDS (default 60000), not seconds.
+  qwen: {
+    format: 'hook-specific',
+    build: (existing, c) => buildClaudeStyle(existing, c.activate, c.tracker, { timeout: 10000 }),
+    prune: (cfg) => pruneEvents(cfg, pruneGrouped),
+  },
+  trae: {
+    format: 'hook-specific',
+    build: (existing, c) => buildTraeStyle(existing, c.activate, c.tracker),
+    prune: (cfg) => { pruneEvents(cfg, pruneGrouped); return tidyVersionedHooks(cfg); },
+    tidy: tidyVersionedHooks,
+  },
+  droid: {
+    format: 'hook-specific',
+    build: (existing, c) => buildDroidStyle(existing, c.activate, c.tracker),
+    prune: (cfg) => { pruneEvents({ hooks: cfg }, pruneGrouped); return cfg; },
+  },
+  copilot: {
+    format: 'copilot',
+    build: (existing, c) => buildCopilotStyle(existing, c.activate),
+    prune: (cfg) => { pruneEvents(cfg, pruneFlat); return tidyVersionedHooks(cfg); },
+    tidy: tidyVersionedHooks,
   },
   cursor: {
     format: 'cursor',
@@ -198,4 +269,7 @@ module.exports = {
   buildCursorStyle,
   buildAntigravityStyle,
   buildZcodeStyle,
+  buildTraeStyle,
+  buildDroidStyle,
+  buildCopilotStyle,
 };

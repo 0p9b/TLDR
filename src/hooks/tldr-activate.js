@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// TLDR — session start hook (Claude Code, Codex, Grok, Cursor, Antigravity, ZCode)
+// TLDR — session start hook (Claude Code, Codex, Grok, Cursor, Antigravity,
+// ZCode, Devin, Qoder, Qwen, Droid, Trae, Bob, Continue, Copilot)
 //
 // Prints the rules for the chat's level, in the envelope the agent expects.
 // run({argv, env, input}) is the testable interface: it returns the exact
@@ -12,12 +13,18 @@ const { readInput, sessionIdOf } = require('./tldr-hook-input');
 
 // Each agent wants session-start context in a different envelope.
 const ENVELOPES = {
-  // Claude / Codex / Grok: raw stdout becomes added context
+  // Claude / Codex / Grok / Bob / Continue: raw stdout becomes added context
   text: (text) => text || 'OK',
   // Cursor / ZCode sessionStart
   cursor: (text) => JSON.stringify({ additional_context: text }),
   // Antigravity PreInvocation
   antigravity: (text) => JSON.stringify({ injectSteps: [{ ephemeralMessage: text }] }),
+  // Devin / Qoder / Qwen / Droid / Trae: Claude-protocol JSON
+  'hook-specific': (text) => JSON.stringify({
+    hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text || 'OK' },
+  }),
+  // GitHub Copilot CLI sessionStart
+  copilot: (text) => JSON.stringify({ additionalContext: text || 'OK' }),
 };
 
 function run({ argv = process.argv, env = process.env, input = {} } = {}) {

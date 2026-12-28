@@ -37,7 +37,9 @@ const RULESET = fs.readFileSync(path.join(REPO_ROOT, 'src', 'rules', 'tldr-activ
 const FLEET_BLOCK = `${FLEET_BEGIN}\n${RULESET}\n${FLEET_END}\n`;
 
 // Provider id → native dir (relative to HOME) and whether it has a global
-// always-on rules file (cursor is skill-only).
+// always-on rules file (cursor is skill-only). `mode: 'file'` is a standalone
+// rule file TLDR owns; `rulesPath` is a rules file outside the agent dir;
+// `skillsSub` is a skills folder outside the agent dir.
 const NATIVE = [
   { id: 'codex', sub: ['.codex'], rules: true },
   { id: 'pi', sub: ['.pi', 'agent'], rules: true },
@@ -51,6 +53,27 @@ const NATIVE = [
   { id: 'zcode', sub: ['.zcode'], rules: true },
   { id: 'cline', sub: ['.cline'], rules: true, file: 'CLINE.md' },
   { id: 'cursor', sub: ['.cursor'], rules: false },
+  { id: 'amp', sub: ['.config', 'amp'], rules: true },
+  { id: 'copilot', sub: ['.copilot'], rules: true, file: 'copilot-instructions.md' },
+  { id: 'crush', sub: ['.config', 'crush'], rules: true, file: 'CRUSH.md' },
+  { id: 'devin', sub: ['.config', 'devin'], rules: true },
+  { id: 'droid', sub: ['.factory'], rules: true },
+  { id: 'forgecode', sub: ['.forge'], rules: true },
+  { id: 'goose', sub: ['.config', 'goose'], rules: true, skillsSub: ['.agents', 'skills'] },
+  { id: 'iflow', sub: ['.iflow'], rules: true, file: 'IFLOW.md' },
+  { id: 'junie', sub: ['.junie'], rules: true },
+  { id: 'qoder', sub: ['.qoder'], rules: true },
+  { id: 'qwen', sub: ['.qwen'], rules: true, file: 'QWEN.md' },
+  { id: 'rovodev', sub: ['.rovodev'], rules: true },
+  { id: 'tabnine', sub: ['.tabnine', 'agent'], rules: true, file: 'TABNINE.md' },
+  { id: 'trae', sub: ['.trae'], rules: true, file: 'user_rules' },
+  { id: 'warp', sub: ['.warp'], rules: true, rulesPath: ['.agents', 'AGENTS.md'], skillsSub: ['.agents', 'skills'] },
+  { id: 'continue', sub: ['.continue'], rules: true, file: 'rules/tldr.md', mode: 'file' },
+  { id: 'kilo', sub: ['.config', 'kilo'], rules: true, skillsSub: ['.kilo', 'skills'] },
+  { id: 'roo', sub: ['.roo'], rules: true, file: 'rules/tldr.md', mode: 'file' },
+  { id: 'augment', sub: ['.augment'], rules: true, file: 'rules/tldr.md', mode: 'file' },
+  { id: 'bob', sub: ['.bob'], rules: true, file: 'rules/tldr.md', mode: 'file' },
+  { id: 'kiro', sub: ['.kiro'], rules: true, file: 'steering/tldr.md', mode: 'file' },
 ];
 
 function freshHome() {
@@ -74,12 +97,14 @@ function runInstaller(args, home) {
 }
 
 const dirFor = (home, prov) => path.join(home, ...prov.sub);
-const rulesFor = (home, prov) => path.join(dirFor(home, prov), prov.file || 'AGENTS.md');
-const skillFor = (home, prov) => path.join(dirFor(home, prov), 'skills', 'tldr', 'SKILL.md');
+const rulesFor = (home, prov) => (prov.rulesPath
+  ? path.join(home, ...prov.rulesPath)
+  : path.join(dirFor(home, prov), prov.file || 'AGENTS.md'));
+const skillFor = (home, prov) => path.join(home, ...(prov.skillsSub || [...prov.sub, 'skills']), 'tldr', 'SKILL.md');
 const countMarkers = (text, needle) => text.split(needle).length - 1;
 
 for (const prov of NATIVE) {
-  test(`${prov.id}: fresh install writes ${prov.rules ? 'fenced AGENTS.md + ' : ''}skills/tldr/`, () => {
+  test(`${prov.id}: fresh install writes ${prov.rules ? (prov.mode === 'file' ? 'rule file + ' : 'fenced AGENTS.md + ') : ''}skills/tldr/`, () => {
     const home = freshHome();
     try {
       const r = runInstaller(['--only', prov.id], home);
@@ -89,7 +114,13 @@ for (const prov of NATIVE) {
       assert.ok(fs.existsSync(skill), `${prov.id}: skills/tldr/SKILL.md not copied`);
       assert.match(fs.readFileSync(skill, 'utf8'), /name:\s*tldr/, `${prov.id}: SKILL.md frontmatter missing`);
 
-      if (prov.rules) {
+      if (prov.rules && prov.mode === 'file') {
+        const rules = rulesFor(home, prov);
+        assert.ok(fs.existsSync(rules), `${prov.id}: rule file not created`);
+        const text = fs.readFileSync(rules, 'utf8');
+        assert.ok(!text.includes(BEGIN), `${prov.id}: standalone rule file must not carry fenced markers`);
+        assert.match(text, /TLDR MODE ACTIVE — level: ultra/, `${prov.id}: ruleset body missing`);
+      } else if (prov.rules) {
         const rules = rulesFor(home, prov);
         assert.ok(fs.existsSync(rules), `${prov.id}: AGENTS.md not created`);
         const text = fs.readFileSync(rules, 'utf8');
@@ -113,18 +144,24 @@ for (const prov of NATIVE) {
       assert.notEqual(runInstaller(['--only', prov.id], home).status, 2);
       const second = fs.readFileSync(probe, 'utf8');
       assert.equal(second, first, `${prov.id}: re-install mutated ${path.basename(probe)}`);
-      if (prov.rules) assert.equal(countMarkers(second, BEGIN), 1, `${prov.id}: begin marker duplicated`);
+      if (prov.rules && prov.mode !== 'file') assert.equal(countMarkers(second, BEGIN), 1, `${prov.id}: begin marker duplicated`);
     } finally {
       fs.rmSync(home, { recursive: true, force: true });
     }
   });
 
-  test(`${prov.id}: uninstall removes the skill${prov.rules ? ' + strips the block, preserving user content' : ''}`, () => {
+  test(`${prov.id}: uninstall removes the skill${prov.rules ? (prov.mode === 'file' ? ' + the rule file, preserving user rules' : ' + strips the block, preserving user content') : ''}`, () => {
     const home = freshHome();
     try {
       const dir = dirFor(home, prov);
       fs.mkdirSync(dir, { recursive: true });
-      if (prov.rules) {
+      if (prov.rules && prov.mode === 'file') {
+        const sibling = path.join(path.dirname(rulesFor(home, prov)), 'mine.md');
+        fs.mkdirSync(path.dirname(sibling), { recursive: true });
+        fs.writeFileSync(sibling, 'keep me\n');
+        fs.writeFileSync(rulesFor(home, prov), 'TLDR MODE ACTIVE — level: ultra\n');
+      } else if (prov.rules) {
+        fs.mkdirSync(path.dirname(rulesFor(home, prov)), { recursive: true });
         const above = '# My own global rules\n\nkeep this above.\n';
         const below = '## My footer\n\nkeep this below.\n';
         const block = `${BEGIN}\nTLDR MODE ACTIVE — level: full: verdict first.\n${END}\n`;
@@ -137,7 +174,10 @@ for (const prov of NATIVE) {
       assert.notEqual(r.status, 2, `argv error: ${r.stderr}`);
 
       assert.equal(fs.existsSync(skillFor(home, prov)), false, `${prov.id}: skill not removed`);
-      if (prov.rules) {
+      if (prov.rules && prov.mode === 'file') {
+        assert.equal(fs.existsSync(rulesFor(home, prov)), false, `${prov.id}: rule file survived`);
+        assert.equal(fs.readFileSync(path.join(path.dirname(rulesFor(home, prov)), 'mine.md'), 'utf8'), 'keep me\n', `${prov.id}: user rule lost`);
+      } else if (prov.rules) {
         const text = fs.readFileSync(rulesFor(home, prov), 'utf8');
         assert.equal(countMarkers(text, BEGIN), 0, `${prov.id}: begin marker survived`);
         assert.ok(text.includes('keep this above.'), `${prov.id}: user content above destroyed`);

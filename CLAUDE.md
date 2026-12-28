@@ -56,9 +56,9 @@ TLDR/
 
 Supported full-installer providers include Claude, Gemini, Codex, Pi Coding Agent, Feynman, Pi Roam, Grok Build CLI, oh-my-pi, Cursor, Windsurf, Cline, Continue, Kilo, Roo, Augment, opencode, OpenClaw, Hermes Agent, Copilot, Aider Desk, Amp, Bob, Crush, Devin, Droid/Factory, ForgeCode, Goose, iFlow, Kiro, Mistral, OpenHands, Qwen, Rovo Dev, Tabnine, Trae, Warp, Replit, Junie, Qoder, Antigravity, Prime Agent, dsh, ZCode, Lite Agent, and A0 Lite (45 total; `node bin/install.js --list`).
 
-Native (no-npx, self-contained) providers install a fenced always-on TLDR ruleset into the agent's global instruction file plus the auto-discovered `tldr` skill (the single `SKILL_DIRS` entry) under `<dir>/skills/`: Claude (plugin + hooks), opencode (`~/.config/opencode/AGENTS.md` + plugin), Hermes (`~/.hermes/SOUL.md`), OpenClaw (workspace `SOUL.md`), **Codex** (`~/.codex/AGENTS.md`), **Pi** (`~/.pi/agent/AGENTS.md`), **Feynman** (`~/.feynman/agent/AGENTS.md`), **Pi Roam** (`~/.config/pi/AGENTS.md`), **Grok** (`~/.grok/AGENTS.md`), **oh-my-pi** (`~/.omp/agent/AGENTS.md`; default agent dir, profile-scoped to `~/.omp/profiles/<name>/agent` when `OMP_PROFILE`/`PI_PROFILE` is set), **Antigravity** (`~/.gemini/config/AGENTS.md`), **Cline** (`~/.cline/CLINE.md`), **Prime Agent** (`~/.prime/agent/AGENTS.md`), **dsh** (`~/.dsh/AGENTS.md`), **ZCode** (`~/.zcode/AGENTS.md`), **Mistral Vibe** (`~/.vibe/AGENTS.md`), **Lite Agent** (`~/.lite-agent/AGENTS.md`), and **A0 Lite** (`~/.a0lite/config/.a0lite/AGENTS.md`). Pi also covers Pi-Bolt, which uses the same folder. **Cursor** installs the native skill suite to `~/.cursor/skills/` but `cursor-agent` has no global rules file, so its always-on activates per-session (`/tldr`). The remaining agents install via `npx skills add 0p9b/TLDR -a <profile> -s '*' -g` (scoped to that agent, user-global).
+Native (no-npx, self-contained) providers install a fenced always-on TLDR ruleset into the agent's global instruction file plus the auto-discovered `tldr` skill (the single `SKILL_DIRS` entry) under `<dir>/skills/`: Claude (plugin + hooks), opencode (`~/.config/opencode/AGENTS.md` + plugin), Hermes (`~/.hermes/SOUL.md`), OpenClaw (workspace `SOUL.md`), **Codex** (`~/.codex/AGENTS.md`), **Pi** (`~/.pi/agent/AGENTS.md`), **Feynman** (`~/.feynman/agent/AGENTS.md`), **Pi Roam** (`~/.config/pi/AGENTS.md`), **Grok** (`~/.grok/AGENTS.md`), **oh-my-pi** (`~/.omp/agent/AGENTS.md`; default agent dir, profile-scoped to `~/.omp/profiles/<name>/agent` when `OMP_PROFILE`/`PI_PROFILE` is set), **Antigravity** (`~/.gemini/config/AGENTS.md`), **Cline** (`~/.cline/CLINE.md`), **Prime Agent** (`~/.prime/agent/AGENTS.md`), **dsh** (`~/.dsh/AGENTS.md`), **ZCode** (`~/.zcode/AGENTS.md`), **Mistral Vibe** (`~/.vibe/AGENTS.md`), **Lite Agent** (`~/.lite-agent/AGENTS.md`), **A0 Lite** (`~/.a0lite/config/.a0lite/AGENTS.md`), **Copilot** (`~/.copilot/copilot-instructions.md`), **Amp** (`~/.config/amp/AGENTS.md`), **Crush** (`~/.config/crush/CRUSH.md`), **Devin** (`~/.config/devin/AGENTS.md`), **Droid** (`~/.factory/AGENTS.md`), **ForgeCode** (`~/.forge/AGENTS.md`), **Goose** (`~/.config/goose/AGENTS.md`), **iFlow** (`~/.iflow/IFLOW.md`), **Qwen** (`~/.qwen/QWEN.md`), **Rovo Dev** (`~/.rovodev/AGENTS.md`), **Tabnine** (`~/.tabnine/agent/TABNINE.md`), **Trae** (`~/.trae/user_rules`), **Warp** (`~/.agents/AGENTS.md`), **Junie** (`~/.junie/AGENTS.md`) and **Qoder** (`~/.qoder/AGENTS.md`). **Continue** (`~/.continue/rules/tldr.md`), **Roo** (`~/.roo/rules/tldr.md`), **Augment** (`~/.augment/rules/tldr.md`), **Bob** (`~/.bob/rules/tldr.md`) and **Kiro** (`~/.kiro/steering/tldr.md`) load every file in a rules folder, so `rulesMode: 'file'` writes a standalone file TLDR owns and removes on uninstall. **Kilo** (`~/.config/kilo/AGENTS.md`) reads skills from `~/.kilo/skills`; **Goose** and **Warp** use the shared `~/.agents/skills` (`skillsDir`). Pi also covers Pi-Bolt, which uses the same folder. **Cursor** installs the native skill suite to `~/.cursor/skills/` but `cursor-agent` has no global rules file, so its always-on activates per-session (`/tldr`). The remaining agents (Aider Desk, OpenHands, Replit Agent, Windsurf) install via `npx skills add 0p9b/TLDR -a <profile> -s '*' -g` (scoped to that agent, user-global).
 
-A native entry may set `env` (dsh: `DSH_HOME`) to relocate its dir; `nativeDir()` in `install-native.js` resolves it for install and uninstall.
+A native entry may set `env` (dsh: `DSH_HOME`) to relocate its dir; `nativeDir()` in `install-native.js` resolves it for install and uninstall. `rules` may be absolute or `$HOME`-prefixed (Warp), `skillsDir` relocates skills, and `rulesMode: 'file'` is the standalone-rule-file mode. No provider is `soft` any more: every one has a command, file or dir probe.
 
 Native provider config is data-driven: a provider gets a `native: { dir, rules, skills }` entry (set `rules: null` for a skill-only agent like cursor) and `installNativeAgentsMd` / the uninstall loop handle it — no new code per agent.
 
@@ -81,7 +81,7 @@ Each chat's level is in `<config dir>/.tldr-sessions/<chat id>`. `.tldr-active` 
 - `providers.js` — every agent: how to detect it and which adapter installs it. Adding an agent is one row.
 - `manifest.js` — the shipped artifact lists and the pinned version for detached installs. Edit lists here only.
 - `install-claude.js` (Claude, Gemini), `install-native.js` (data-driven native agents, Pi extension), `install-opencode.js`, `install-hermes.js`, `openclaw.js`, `install-skills.js` (`npx skills` agents) — the adapters.
-- `claude-hooks.js` / `agent-hooks.js` — hook entries for Claude's `settings.json`, and for the other agents by `STYLES` (`claude`, `cursor`, `antigravity`, `zcode`). `hook-scripts.js` copies the scripts.
+- `claude-hooks.js` / `agent-hooks.js` — hook entries for Claude's `settings.json`, and for the other agents by `STYLES` (`claude`, `claude-json`, `qwen`, `trae`, `droid`, `copilot`, `cursor`, `antigravity`, `zcode`). `hook-scripts.js` copies the scripts.
 - `record.js` — `~/.tldr/install.json`: what was installed where, with file hashes. Update, status and uninstall read it.
 - `json-config.js` — every edit of a user's JSON or JSONC file. `rules-file.js` + `fenced.js` — the fenced block in a user's rules file. `owned-files.js` — our files a user may have edited.
 - `io.js` — `realIO` / `dryIO`. Installers write through `ctx.io`, so dry-run prints `would <op> <path>` from the same code path. Don't add `if (opts.dryRun)` branches.
@@ -97,7 +97,7 @@ dsh exposes a cordis mod/plugin API (profile `package.json` + `cordis.patch.yml`
 
 ## Native-agent hooks
 
-Codex, Cursor, Grok, Antigravity and ZCode ship their own hook systems. `bin/lib/agent-hooks.js`
+Codex, Cursor, Grok, Antigravity, ZCode, Copilot, Devin, Qoder, Qwen, Droid, Trae, Bob and Continue ship their own hook systems. `bin/lib/agent-hooks.js`
 builds each schema; `install-native.js` copies the hook scripts to `<dir>/hooks/tldr/` and
 merges entries into the agent's config. Claude's own scripts live in the same place.
 
@@ -108,6 +108,14 @@ merges entries into the agent's config. Claude's own scripts live in the same pl
 | cursor | `~/.cursor/hooks.json` | `sessionStart` | `{"additional_context": ...}` |
 | antigravity | `~/.gemini/config/hooks.json` | `PreInvocation` | `{"injectSteps":[{"ephemeralMessage":...}]}` |
 | zcode | `~/.zcode/cli/config.json` (`hooks.events`) | `SessionStart` | `{"additional_context": ...}` |
+| copilot | `~/.copilot/hooks/tldr.json` | `sessionStart` | `{"additionalContext": ...}` |
+| devin | `~/.config/devin/config.json` | `SessionStart` + `UserPromptSubmit` | `hookSpecificOutput.additionalContext` |
+| qoder | `~/.qoder/settings.json` | `SessionStart` + `UserPromptSubmit` | `hookSpecificOutput.additionalContext` |
+| qwen | `~/.qwen/settings.json` | `SessionStart` + `UserPromptSubmit` | `hookSpecificOutput.additionalContext` (timeout in ms) |
+| droid | `~/.factory/hooks.json` (root event map) | `SessionStart` + `UserPromptSubmit` | `hookSpecificOutput.additionalContext` |
+| trae | `~/.trae/hooks.json` (`version: 1`) | `SessionStart` + `UserPromptSubmit` | `hookSpecificOutput.additionalContext` |
+| bob | `~/.bob/settings/settings.json` | `SessionStart` + `UserPromptSubmit` | raw stdout (Claude-shaped) |
+| continue | `~/.continue/settings.json` | `SessionStart` + `UserPromptSubmit` | raw stdout (Claude-shaped) |
 
 Pi has no JSON hook config — extensions are JS modules declared by a package
 manifest (`pi.extensions`). `src/plugins/tldr-pi/` installs to
@@ -118,7 +126,7 @@ package list is never hand-edited. Injection is `before_agent_start`, which sets
 other extensions set survive. On a Pi without `systemPromptOptions` the handler
 returns `{ systemPrompt }` with the rules appended.
 
-Cursor, Antigravity and ZCode only have a chat-start hook, so switching levels mid-chat there
+Cursor, Antigravity, ZCode and Copilot only have a chat-start hook, so switching levels mid-chat there
 relies on the `/tldr` skill.
 
 `tldr-activate.js` picks the envelope from `--format=`; both hook scripts take

@@ -33,14 +33,14 @@ const PROVIDERS = [
   { id: 'feynman',    label: 'Feynman',             mech: 'native AGENTS.md + skill',       detect: 'command:feynman||dir:$HOME/.feynman/agent', native: { dir: '$HOME/.feynman/agent', rules: 'AGENTS.md', skills: 'skills', piHomeRules: true } },
   // Pi Roam is a Mac app (no CLI) that reads ~/.config/pi once per machine.
   { id: 'pi-roam',    label: 'Pi Roam',             mech: 'native AGENTS.md + skill',       detect: 'macapp:Pi Roam||dir:$HOME/.config/pi',     native: { dir: '$HOME/.config/pi', rules: 'AGENTS.md', skills: 'skills', piHomeRules: true } },
-  { id: 'grok',       label: 'Grok Build CLI',      mech: 'native AGENTS.md + skill',       detect: 'command:grok',            native: { dir: '$HOME/.grok',     rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks/tldr.json', style: 'claude' } } },
+  { id: 'grok',       label: 'Grok Build CLI',      mech: 'native AGENTS.md + skill',       detect: 'command:grok||dir:$HOME/.grok/build-desktop', native: { dir: '$HOME/.grok',     rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks/tldr.json', style: 'claude' } } },
   // oh-my-pi (omp): loads a user-scope AGENTS.md and auto-discovers skills from
   // <agentDir>/skills. Default agent dir is ~/.omp/agent; it becomes
   // ~/.omp/profiles/<name>/agent only when OMP_PROFILE/PI_PROFILE is set — the
   // installer targets the default (~/.omp/agent).
-  { id: 'omp',        label: 'oh-my-pi',            mech: 'native AGENTS.md + skill',       detect: 'command:omp',             native: { dir: '$HOME/.omp/agent', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'omp',        label: 'oh-my-pi',            mech: 'native AGENTS.md + skill',       detect: 'command:omp||dir:$HOME/.omp/agent', native: { dir: '$HOME/.omp/agent', rules: 'AGENTS.md', skills: 'skills' } },
   // Prime Agent, dsh, ZCode: user-global AGENTS.md + <dir>/skills (ZCode also wires SessionStart in cli/config.json).
-  { id: 'prime',      label: 'Prime Agent',         mech: 'native AGENTS.md + skill',       detect: 'command:prime-agent',     native: { dir: '$HOME/.prime/agent', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'prime',      label: 'Prime Agent',         mech: 'native AGENTS.md + skill',       detect: 'command:prime-agent||dir:$HOME/.prime/agent', native: { dir: '$HOME/.prime/agent', rules: 'AGENTS.md', skills: 'skills' } },
   { id: 'dsh',        label: 'dsh',                 mech: 'native AGENTS.md + skill',       detect: 'dir:$HOME/.dsh',          native: { dir: '$HOME/.dsh', env: 'DSH_HOME', rules: 'AGENTS.md', skills: 'skills' } },
   { id: 'zcode',      label: 'ZCode',               mech: 'native AGENTS.md + skill',       detect: 'dir:$HOME/.zcode',        native: { dir: '$HOME/.zcode', rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'cli/config.json', style: 'zcode' } } },
   // Vibe, Lite Agent and A0 Lite read a user-global AGENTS.md into every session.
@@ -52,47 +52,44 @@ const PROVIDERS = [
   // ship CLI binaries; we drop the dir fallback because the dir lingers after
   // uninstall and false-positives heavily.
   { id: 'cursor',     label: 'Cursor',              mech: 'native skill (per-repo rules)',  detect: 'command:cursor-agent||command:cursor||macapp:Cursor', native: { dir: '$HOME/.cursor', skills: 'skills', rules: null, hooks: { file: 'hooks.json', style: 'cursor' } } },
+  // Windsurf (now Devin Desktop) legacy Cascade rule paths could not be verified; skill-only.
   { id: 'windsurf',   label: 'Windsurf',            mech: 'npx skills add (windsurf)',     detect: 'command:windsurf||macapp:Windsurf', profile: 'windsurf' },
   { id: 'cline',      label: 'Cline',               mech: 'native CLINE.md + skill',        detect: 'vscode-ext:cline',        native: { dir: '$HOME/.cline', rules: 'CLINE.md', skills: 'skills' } },
-  { id: 'continue',   label: 'Continue',            mech: 'npx skills add (continue)',     detect: 'vscode-ext:continue.continue||vscode-ext:continue', profile: 'continue' },
-  { id: 'kilo',       label: 'Kilo Code',           mech: 'npx skills add (kilo)',         detect: 'vscode-ext:kilocode', profile: 'kilo' },
-  { id: 'roo',        label: 'Roo Code',            mech: 'npx skills add (roo)',          detect: 'vscode-ext:roo||vscode-ext:rooveterinaryinc.roo-cline||cursor-ext:roo', profile: 'roo' },
-  { id: 'augment',    label: 'Augment Code',        mech: 'npx skills add (augment)',      detect: 'vscode-ext:augment||jetbrains-plugin:augment', profile: 'augment' },
+  // Continue, Roo, Augment and Kiro load every *.md in a rules folder; the file is ours, so rulesMode: 'file'.
+  { id: 'continue',   label: 'Continue',            mech: 'native rules + skill',           detect: 'vscode-ext:continue.continue||vscode-ext:continue', native: { dir: '$HOME/.continue', rules: 'rules/tldr.md', rulesMode: 'file', skills: 'skills', hooks: { file: 'settings.json', style: 'claude' } } },
+  // Kilo reads rules from ~/.config/kilo but skills from ~/.kilo/skills.
+  { id: 'kilo',       label: 'Kilo Code',           mech: 'native AGENTS.md + skill',       detect: 'vscode-ext:kilocode', native: { dir: '$HOME/.config/kilo', rules: 'AGENTS.md', skillsDir: '$HOME/.kilo/skills' } },
+  { id: 'roo',        label: 'Roo Code',            mech: 'native rules + skill',           detect: 'vscode-ext:roo||vscode-ext:rooveterinaryinc.roo-cline||cursor-ext:roo', native: { dir: '$HOME/.roo', rules: 'rules/tldr.md', rulesMode: 'file', skills: 'skills' } },
+  { id: 'augment',    label: 'Augment Code',        mech: 'native rules + skill',           detect: 'vscode-ext:augment||jetbrains-plugin:augment', native: { dir: '$HOME/.augment', rules: 'rules/tldr.md', rulesMode: 'file', skills: 'skills' } },
 
-  // GitHub Copilot — `gh` (GitHub CLI) is on most dev machines but isn't
-  // Copilot. There's no reliable always-on Copilot probe (subscription state
-  // is auth-gated). Mark soft → opt-in via --only copilot.
-  { id: 'copilot',    label: 'GitHub Copilot',      mech: 'npx skills add (github-copilot)', detect: 'command:copilot', profile: 'github-copilot', soft: true },
+  // GitHub Copilot CLI — `gh` is not Copilot; `copilot` is the Copilot CLI binary.
+  { id: 'copilot',    label: 'GitHub Copilot',      mech: 'native instructions + skill',    detect: 'command:copilot', native: { dir: '$HOME/.copilot', rules: 'copilot-instructions.md', skills: 'skills', hooks: { file: 'hooks/tldr.json', style: 'copilot' } } },
 
-  // CLI agents — require the binary. The `||dir:~/.foo` fallbacks were the
-  // main source of false positives (warp, kiro, junie etc. leave config dirs
-  // behind on uninstall).
+  // CLI agents — the binary is the probe; file/dir fallbacks only where the
+  // agent ships a GUI or a config file of its own.
   { id: 'aider-desk', label: 'Aider Desk',          mech: 'npx skills add (aider-desk)',   detect: 'command:aider', profile: 'aider-desk' },
-  { id: 'amp',        label: 'Sourcegraph Amp',     mech: 'npx skills add (amp)',          detect: 'command:amp',             profile: 'amp' },
-  { id: 'bob',        label: 'IBM Bob',             mech: 'npx skills add (bob)',          detect: 'command:bob', profile: 'bob' },
-  { id: 'crush',      label: 'Crush',               mech: 'npx skills add (crush)',        detect: 'command:crush', profile: 'crush' },
-  { id: 'devin',      label: 'Devin (terminal)',    mech: 'npx skills add (devin)',        detect: 'command:devin', profile: 'devin' },
-  { id: 'droid',      label: 'Droid (Factory)',     mech: 'npx skills add (droid)',        detect: 'command:droid', profile: 'droid' },
-  { id: 'forgecode',  label: 'ForgeCode',           mech: 'npx skills add (forgecode)',    detect: 'command:forge', profile: 'forgecode' },
-  { id: 'goose',      label: 'Block Goose',         mech: 'npx skills add (goose)',        detect: 'command:goose', profile: 'goose' },
-  { id: 'iflow',      label: 'iFlow CLI',           mech: 'npx skills add (iflow-cli)',    detect: 'command:iflow', profile: 'iflow-cli' },
-  { id: 'kiro',       label: 'Kiro CLI',            mech: 'npx skills add (kiro-cli)',     detect: 'command:kiro', profile: 'kiro-cli' },
+  { id: 'amp',        label: 'Sourcegraph Amp',     mech: 'native AGENTS.md + skill',       detect: 'command:amp',             native: { dir: '$HOME/.config/amp', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'bob',        label: 'IBM Bob',             mech: 'native rules + skill',           detect: 'command:bob',             native: { dir: '$HOME/.bob', rules: 'rules/tldr.md', rulesMode: 'file', skills: 'skills', hooks: { file: 'settings/settings.json', style: 'claude' } } },
+  { id: 'crush',      label: 'Crush',               mech: 'native CRUSH.md + skill',        detect: 'command:crush',           native: { dir: '$HOME/.config/crush', rules: 'CRUSH.md', skills: 'skills' } },
+  { id: 'devin',      label: 'Devin (terminal)',    mech: 'native AGENTS.md + skill',       detect: 'command:devin',           native: { dir: '$HOME/.config/devin', rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'config.json', style: 'claude-json' } } },
+  { id: 'droid',      label: 'Droid (Factory)',     mech: 'native AGENTS.md + skill',       detect: 'command:droid',           native: { dir: '$HOME/.factory', rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks.json', style: 'droid' } } },
+  { id: 'forgecode',  label: 'ForgeCode',           mech: 'native AGENTS.md + skill',       detect: 'command:forge',           native: { dir: '$HOME/.forge', rules: 'AGENTS.md', skills: 'skills' } },
+  // Goose and Warp read the shared ~/.agents/skills folder; Warp also indexes ~/.agents/AGENTS.md.
+  { id: 'goose',      label: 'Block Goose',         mech: 'native AGENTS.md + skill',       detect: 'command:goose',           native: { dir: '$HOME/.config/goose', rules: 'AGENTS.md', skillsDir: '$HOME/.agents/skills' } },
+  { id: 'iflow',      label: 'iFlow CLI',           mech: 'native IFLOW.md + skill',        detect: 'command:iflow',           native: { dir: '$HOME/.iflow', rules: 'IFLOW.md', skills: 'skills' } },
+  { id: 'kiro',       label: 'Kiro CLI',            mech: 'native rules + skill',           detect: 'command:kiro-cli||command:kiro', native: { dir: '$HOME/.kiro', rules: 'steering/tldr.md', rulesMode: 'file', skills: 'skills' } },
   { id: 'openhands',  label: 'OpenHands',           mech: 'npx skills add (openhands)',    detect: 'command:openhands', profile: 'openhands' },
-  { id: 'qwen',       label: 'Qwen Code',           mech: 'npx skills add (qwen-code)',    detect: 'command:qwen', profile: 'qwen-code' },
-  { id: 'rovodev',    label: 'Atlassian Rovo Dev',  mech: 'npx skills add (rovodev)',      detect: 'command:rovodev', profile: 'rovodev' },
-  { id: 'tabnine',    label: 'Tabnine CLI',         mech: 'npx skills add (tabnine-cli)',  detect: 'command:tabnine', profile: 'tabnine-cli' },
-  { id: 'trae',       label: 'Trae',                mech: 'npx skills add (trae)',         detect: 'command:trae', profile: 'trae' },
-  { id: 'warp',       label: 'Warp',                mech: 'npx skills add (warp)',         detect: 'command:warp', profile: 'warp' },
+  { id: 'qwen',       label: 'Qwen Code',           mech: 'native QWEN.md + skill',         detect: 'command:qwen',            native: { dir: '$HOME/.qwen', rules: 'QWEN.md', skills: 'skills', hooks: { file: 'settings.json', style: 'qwen' } } },
+  { id: 'rovodev',    label: 'Atlassian Rovo Dev',  mech: 'native AGENTS.md + skill',       detect: 'command:rovodev||command:acli||file:$HOME/.rovodev/config.yml', native: { dir: '$HOME/.rovodev', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'tabnine',    label: 'Tabnine CLI',         mech: 'native TABNINE.md + skill',      detect: 'command:tabnine||file:$HOME/.tabnine/agent/settings.json', native: { dir: '$HOME/.tabnine/agent', rules: 'TABNINE.md', skills: 'skills' } },
+  { id: 'trae',       label: 'Trae',                mech: 'native user_rules + skill',      detect: 'command:trae',            native: { dir: '$HOME/.trae', rules: 'user_rules', skills: 'skills', hooks: { file: 'hooks.json', style: 'trae' } } },
+  { id: 'warp',       label: 'Warp',                mech: 'native AGENTS.md + skill',       detect: 'command:warp||command:oz', native: { dir: '$HOME/.warp', rules: '$HOME/.agents/AGENTS.md', skillsDir: '$HOME/.agents/skills' } },
   { id: 'replit',     label: 'Replit Agent',        mech: 'npx skills add (replit)',       detect: 'command:replit', profile: 'replit' },
 
-  // Soft (opt-in via --only) — no reliable always-on probe.
-  // junie: ships only as a JetBrains plugin; jetbrains-plugin probe walks
-  //   ~/.config/JetBrains looking for "junie" — fires on stale plugin caches.
-  // qoder: dir-only.
-  // antigravity: lives at ~/.gemini/antigravity which is created by the
-  //   gemini CLI on first use — not a reliable signal of antigravity itself.
-  { id: 'junie',      label: 'JetBrains Junie',     mech: 'npx skills add (junie)',        detect: 'jetbrains-plugin:junie', profile: 'junie', soft: true },
-  { id: 'qoder',      label: 'Qoder',               mech: 'npx skills add (qoder)',        detect: 'dir:$HOME/.qoder', profile: 'qoder', soft: true },
+  // Junie and Qoder ship CLI binaries (`junie`, `qoder`); the JetBrains-plugin
+  // probe for junie fired on stale caches and is gone.
+  { id: 'junie',      label: 'JetBrains Junie',     mech: 'native AGENTS.md + skill',       detect: 'command:junie',           native: { dir: '$HOME/.junie', rules: 'AGENTS.md', skills: 'skills' } },
+  { id: 'qoder',      label: 'Qoder',               mech: 'native AGENTS.md + skill',       detect: 'command:qoder||dir:$HOME/.qoder/skills', native: { dir: '$HOME/.qoder', rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'settings.json', style: 'claude-json' } } },
   { id: 'antigravity',label: 'Google Antigravity',  mech: 'native AGENTS.md + skill',       detect: 'command:agy||dir:$HOME/.gemini/antigravity', native: { dir: '$HOME/.gemini/config', rules: 'AGENTS.md', skills: 'skills', hooks: { file: 'hooks.json', style: 'antigravity' } } },
 ];
 
@@ -151,6 +148,7 @@ function detectMatch(spec) {
     switch (kind) {
       case 'command':           ok = hasCmd(val); break;
       case 'dir':               ok = safeStat(val, 'isDirectory'); break;
+      case 'file':              ok = safeStat(val, 'isFile'); break;
       case 'macapp':            ok = macAppPresent(val); break;
       case 'vscode-ext':        ok = vscodeExtPresent(val); break;
       case 'jetbrains-plugin':  ok = jetbrainsPluginPresent(val); break;

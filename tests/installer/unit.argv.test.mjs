@@ -37,8 +37,9 @@ test('--list prints provider matrix', () => {
   assert.match(r.stdout, /\bpi\b/);
   assert.match(r.stdout, /grok\b/);
   assert.match(r.stdout, /\bomp\b/);
-  // a still-soft provider keeps its (soft) tag (antigravity is now native)
-  assert.match(r.stdout, /copilot\b.*\(soft\)/);
+  // every provider now has a real probe; none is soft-only
+  assert.match(r.stdout, /copilot\b/);
+  assert.doesNotMatch(r.stdout, /\(soft\)/);
 });
 
 test('unknown flag exits 2 with error', () => {

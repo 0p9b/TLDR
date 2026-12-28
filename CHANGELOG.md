@@ -7,9 +7,13 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 ### Added
 
 - Feynman (`--only feynman`) and Pi Roam (`--only pi-roam`): native rules and the `tldr` skill, for 45 agents in total.
+- Native always-on rules and the `tldr` skill for 21 more agents that were skill-only: Copilot, Continue, Kilo, Roo, Augment, Amp, Bob, Crush, Devin, Droid, ForgeCode, Goose, iFlow, Kiro, Qwen, Rovo Dev, Tabnine, Trae, Warp, Junie and Qoder. Continue, Roo, Augment, Bob and Kiro get a standalone rule file (`rulesMode: 'file'`); Kilo, Goose and Warp use their own skills folder (`skillsDir`); Warp reads `~/.agents/AGENTS.md`.
+- Session hooks for Copilot, Devin, Qoder, Qwen, Droid, Trae, Bob and Continue (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles in `agent-hooks.js`; `hook-specific` and `copilot` envelopes in `tldr-activate.js`).
+- The documented `file:` detection clause now works in `providers.js`.
 
 ### Changed
 
+- Grok, oh-my-pi, Prime Agent, Qoder, Rovo Dev and Tabnine are detected by an app-owned file or folder as well as their binary. Copilot, Junie and Qoder are no longer `soft`; every agent has a probe.
 - New chats and bundled rules default to `ultra`. Existing configuration and per-chat level choices still take precedence.
 - `ultra` replies are capped at two short fragments by default, plus any safety warning, with no code, alternatives or edge cases unless asked. It had no length limit before, so replies could run longer than at `full`.
 - The `tldr` skill has a shorter description, and its trigger phrases moved into a "When to use" section.

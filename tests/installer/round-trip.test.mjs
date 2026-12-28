@@ -28,10 +28,17 @@ function seed(box, prov) {
   } else if (prov.id === 'openclaw') {
     box.write('.openclaw/workspace/SOUL.md', '# soul, no newline at the end');
   } else {
-    const dir = rel(prov.native.dir);
-    if (prov.native.rules !== null) box.write(path.join(dir, prov.native.rules || 'AGENTS.md'), 'my rules\r\nwith CRLF\r\n');
-    if (prov.native.hooks) box.write(path.join(dir, prov.native.hooks.file), '{ "keep": true }');
-    box.write(path.join(dir, 'skills', 'mine', 'SKILL.md'), 'mine\n');
+    const n = prov.native;
+    const dir = rel(n.dir);
+    const rules = n.rules === null ? null : (path.isAbsolute(n.rules || '') || (n.rules || '').startsWith('$HOME') ? rel(n.rules) : path.join(dir, n.rules || 'AGENTS.md'));
+    if (rules) {
+      // rulesMode 'file': the whole file is ours, so seed a sibling user rule instead.
+      if (n.rulesMode === 'file') box.write(path.join(path.dirname(rules), 'mine.md'), 'my rules\n');
+      else box.write(rules, 'my rules\r\nwith CRLF\r\n');
+    }
+    if (n.hooks) box.write(path.join(dir, n.hooks.file), '{ "keep": true }');
+    const skillsDir = n.skillsDir ? rel(n.skillsDir) : path.join(dir, 'skills');
+    box.write(path.join(skillsDir, 'mine', 'SKILL.md'), 'mine\n');
   }
 }
 
