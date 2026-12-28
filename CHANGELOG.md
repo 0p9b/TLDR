@@ -20,6 +20,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- `status` no longer reports Warp or Goose as installed from the shared `~/.agents/skills` folder when only the other agent is installed.
 - `npm test` ignores `HERMES_HOME`. Run from a Hermes shell, the installer tests could remove TLDR from the real Hermes home.
 - The full and prompt-only installers no longer create a second Pi rules file when `~/AGENTS.md` contains an explicit fleet TLDR block.
 - Pi and Pi-Bolt: the rules are added as a prompt section and no longer replace the whole system prompt. Replacing it discarded the sections that other extensions set, so an extension that shortens the skill list had no effect while TLDR was on. On a Pi without prompt sections the rules are appended as before.

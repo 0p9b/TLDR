@@ -201,6 +201,18 @@ for (const prov of NATIVE) {
   });
 }
 
+test('shared skills dir: a Goose install does not make Warp look installed', () => {
+  const home = freshHome();
+  try {
+    assert.equal(runInstaller(['--only', 'goose'], home).status, 0);
+    const out = runInstaller(['status'], home).stdout;
+    assert.match(out, /Block Goose/);
+    assert.doesNotMatch(out, /Warp/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('Pi reuses explicit fleet home rules without creating a local duplicate', () => {
   const home = freshHome();
   const global = path.join(home, 'AGENTS.md');

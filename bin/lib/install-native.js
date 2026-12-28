@@ -213,6 +213,10 @@ const native = {
 
   status(ctx, prov, dir) {
     const n = prov.native;
+    // A shared skillsDir (Goose and Warp use ~/.agents/skills) means another
+    // agent's install is visible here. Without a record or the agent's own
+    // dir, there is nothing of this agent to report.
+    if (!ctx.recorded && !fs.existsSync(dir)) return [['skill', 'absent']];
     const parts = [['skill', ownedState(ctx.entry, skillFiles(ctx, n, dir))]];
     if (piUsesHomeRules(n, ctx.repoRoot)) parts.push(['home rules', 'installed']);
     else if (rulesFile(n, dir) && n.rulesMode === 'file') parts.push(['rules', ruleFileState(rulesFile(n, dir), ctx.repoRoot)]);

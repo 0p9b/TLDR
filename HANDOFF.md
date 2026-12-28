@@ -42,6 +42,7 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
+| Both Macs run `26715c1` for every harness they have: 15 on `air` (Claude Code, Hermes, Codex, Pi, Feynman, Pi Roam, Grok, dsh, Vibe, Lite Agent, A0 Lite, Antigravity, Qoder, Devin, Goose) and 13 on `studio` (the same minus Qoder, Devin, Goose); rules and hook outputs checked on both | externally verified |
 | `ultra` default, `ultra` length cap and Pi home-rule support | shipped on `main`, not in a release |
 | The nine agents that `status` lists, Antigravity included, have the `b4fdc71` rules on both Macs | externally verified for `b4fdc71`; on `studio`, eight are up to date with `48925f8` and Claude Code is disabled at `b4fdc71` (stale) |
 | Pi-Bolt uses `~/AGENTS.md` and does not have a Pi-local `AGENTS.md` on either Mac | externally verified |
