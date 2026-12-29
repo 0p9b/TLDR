@@ -36,7 +36,7 @@ Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-
 - `687ba19`: the README says TLDR is on from the first message in 41 agents (it said 20), and `evals/eval.py report` with no names reads every run under `evals/runs/`. Checked with `tests/test_eval.py`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py`; `report` gives 1,544 calls on all runs, and prints "No runs yet" with exit 1 when `evals/runs/` is missing or empty.
 - 2026-12-28, the six items of `docs/plans/2026-12-28-10x-followups.md`: `57301ff` (eval report rows per distinct rules text), `033c872` (`tldr config default` and default level in `status`), `883815f` (ACTIVATION column in `--list`), `48bb3e1` (`tldr doctor`), `92deb67` (`ultra` measurement in README, `docs/HONEST-NUMBERS.md`, `docs/index.html` and `evals/README.md`), `af847c6` (the `cand-d` comparison), and the `cand-d` wording shipped into `src/hooks/tldr-ruleset.js` with regenerated rules, checksums and docs.
 
-- 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: see the commit listed at the end of this section.
+- `ad05217`: the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`.
 
 ## Current state
 
