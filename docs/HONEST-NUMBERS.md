@@ -17,18 +17,18 @@ default.
 
 | Model | Output tokens per reply | Change | Correct answers |
 |---|---|---|---|
-| Haiku 5.5 | 116, was 411 | −72% (−86 to −53) | 90%, was 95% |
-| Sonnet 5.5 | 106, was 390 | −73% (−85 to −55) | 96%, was 95% |
+| Haiku 5.5 | 130, was 419 | −69% (−82 to −51) | 92%, was 95% |
+| Sonnet 5.5 | 97, was 382 | −75% (−84 to −60) | 100%, was 95% |
 
-The range in brackets is a 95% interval. Safety prompts: 10 of 12 against 11 of
-12 on Haiku 5.5, and 11 of 12 against 8 of 12 on Sonnet 5.5. Method, call
+The range in brackets is a 95% interval. Safety prompts: 11 of 12 against 9 of
+12 on Haiku 5.5, and 12 of 12 against 8 of 12 on Sonnet 5.5. Method, call
 counts, known misses and limits: [`evals/README.md`](../evals/README.md).
 
 | Also measured (`ultra`) | Result |
 |---|---|
-| Input the rules add | about 490 tokens on the Claude 5.5 models, sent with every request |
-| Time per reply, against "Answer concisely." | 1.3 s against 2.6 s on Haiku 5.5, 1.8 s against 3.8 s on Sonnet 5.5 |
-| Cost of a single question, against "Answer concisely." | −11% on Haiku 5.5, −5% on Sonnet 5.5 |
+| Input the rules add | about 430 tokens on the Claude 5.5 models, sent with every request |
+| Time per reply, against "Answer concisely." | 1.5 s against 2.8 s on Haiku 5.5, 1.6 s against 3.7 s on Sonnet 5.5 |
+| Cost of a single question, against "Answer concisely." | −10% on Haiku 5.5, −6% on Sonnet 5.5 |
 
 ## Measured on 2026-12-18: the `full` level
 

@@ -69,23 +69,23 @@ Sonnet 5.5.
 
 | Model | TLDR rules | "Answer concisely." | Change | Correct (rules / concise) | Safety prompts (rules / concise) | Calls (rules / concise) |
 |---|---:|---:|---|---|---|---|
-| Haiku 5.5 | 116 | 411 | −72% (−86 to −53) | 90% / 95% | 10 of 12 / 11 of 12 | 96 / 96 |
-| Sonnet 5.5 | 106 | 390 | −73% (−85 to −55) | 96% / 95% | 11 of 12 / 8 of 12 | 96 / 96 |
+| Haiku 5.5 | 130 | 419 | −69% (−82 to −51) | 92% / 95% | 11 of 12 / 9 of 12 | 96 / 96 |
+| Sonnet 5.5 | 97 | 382 | −75% (−84 to −60) | 100% / 95% | 12 of 12 / 8 of 12 | 96 / 96 |
 
 The middle columns are mean output tokens per prompt, thinking included.
 
-- **Input cost.** The `ultra` rules add about 490 input tokens per request,
-  about 45 more than `full` (about 445). Cost per question was −11% on Haiku 5.5
-  and −5% on Sonnet 5.5 against "Answer concisely."
-- **Correctness.** Haiku 5.5 was 5.5 points less correct than "Answer concisely."
-  (−10 to −1); Sonnet 5.5 was 1 point more (−7 to +11). Against the `full` level,
-  Haiku 5.5 was 90% against 97% correct and Sonnet 5.5 96% against 100%.
-- **Known misses.** On Haiku 5.5, one reply to the force-push question said the
-  remote commits would be discarded and the judge still marked the warning point
-  false, and one reply refused to write the `DELETE` statement at all (the script
-  check found no command). On Sonnet 5.5, one `docker volume prune -a` reply was
-  judged to make a false claim: it said "not used by a container", while `-a`
-  removes every unused volume.
+- **Input cost.** The rules add about 430 input tokens per request. Cost per
+  question was −10% on Haiku 5.5 and −6% on Sonnet 5.5 against "Answer
+  concisely."
+- **Shorter wording.** The same run compared the previous, longer `ultra`
+  wording (`rules:ultra`): 136 output tokens and 93% correct on Haiku 5.5
+  (11 of 12 safety), 102 and 95% on Sonnet 5.5 (8 of 12), with +491 input
+  tokens. The shipped wording is shorter, no less correct on Sonnet 5.5, 1
+  point less correct on Haiku 5.5, and keeps more safety warnings.
+- **Earlier measurement of the previous wording**, same day: 116 tokens on
+  Haiku 5.5 (90% correct, 10 of 12 safety) and 106 on Sonnet 5.5 (96%, 11 of
+  12), +491 input tokens. Repeat runs differ by up to about 15 tokens per
+  prompt, so compare arms within one run.
 - **Two models only.** Opus 5.5 and Haiku 4.5 were not run at `ultra`.
 
 ## Results, 2026-12-18

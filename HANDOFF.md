@@ -4,7 +4,7 @@
 
 2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
-Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. 21 formerly skill-only agents now get native rules and the skill (Continue, Roo, Augment, Bob and Kiro via `rulesMode: 'file'`; Kilo, Goose and Warp via `skillsDir`); eight of them also get hooks (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles). The `file:` detect clause works, and no provider is `soft` any more. `tldr config default <level>` sets the user default, `tldr status` shows the default level and its source, `tldr --list` shows each agent's activation kind, and `tldr doctor` runs the installed hooks read-only. `evals/eval.py report` keeps different rules texts under one arm name apart. The `ultra` level is measured and published. See `CHANGELOG.md` and `docs/plans/2026-12-28-10x-followups.md`.
+Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. 21 formerly skill-only agents now get native rules and the skill (Continue, Roo, Augment, Bob and Kiro via `rulesMode: 'file'`; Kilo, Goose and Warp via `skillsDir`); eight of them also get hooks (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles). The `file:` detect clause works, and no provider is `soft` any more. `tldr config default <level>` sets the user default, `tldr status` shows the default level and its source, `tldr --list` shows each agent's activation kind, and `tldr doctor` runs the installed hooks read-only. `evals/eval.py report` keeps different rules texts under one arm name apart. The `ultra` level is measured and published, with the shorter wording from the `cand-d` comparison shipped (`TLDR.md` 1,175 bytes, about 430 added input tokens per request). See `CHANGELOG.md` and `docs/plans/2026-12-28-10x-followups.md`.
 
 Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
 
@@ -32,7 +32,7 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 - `b4fdc71`: the `ultra` length cap, the shorter skill description, and `npm test` without `HERMES_HOME`.
 - Since `fd09e1f`: `src/hooks/tldr-config.js:42` handles bare activation, line 53 direct requests, line 84 command precedence and line 186 default resolution. Updated the shared instructions in `src/hooks/tldr-ruleset.js:56` and line 78, regenerated the rules and refreshed the hook checksums.
 - `687ba19`: the README says TLDR is on from the first message in 41 agents (it said 20), and `evals/eval.py report` with no names reads every run under `evals/runs/`. Checked with `tests/test_eval.py`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py`; `report` gives 1,544 calls on all runs, and prints "No runs yet" with exit 1 when `evals/runs/` is missing or empty.
-- 2026-12-28, the six items of `docs/plans/2026-12-28-10x-followups.md`: `57301ff` (eval report rows per distinct rules text), `033c872` (`tldr config default` and default level in `status`), `883815f` (ACTIVATION column in `--list`), `48bb3e1` (`tldr doctor`), `92deb67` (`ultra` measurement in README, `docs/HONEST-NUMBERS.md`, `docs/index.html` and `evals/README.md`). Item 6 is measured and drafted only; see Next steps.
+- 2026-12-28, the six items of `docs/plans/2026-12-28-10x-followups.md`: `57301ff` (eval report rows per distinct rules text), `033c872` (`tldr config default` and default level in `status`), `883815f` (ACTIVATION column in `--list`), `48bb3e1` (`tldr doctor`), `92deb67` (`ultra` measurement in README, `docs/HONEST-NUMBERS.md`, `docs/index.html` and `evals/README.md`), `af847c6` (the `cand-d` comparison), and the `cand-d` wording shipped into `src/hooks/tldr-ruleset.js` with regenerated rules, checksums and docs.
 
 ## Current state
 
@@ -81,6 +81,7 @@ Verified for earlier revisions:
 - On both Macs, Claude Code and Pi-Bolt kept the data-loss warning for a destructive git command, and Claude Code still gave a long answer when asked for detail.
 - On 2026-12-23, Antigravity on `air` gave a short answer to the React question and kept the data-loss warning for the git command.
 - On 2026-12-28, a live check on both Macs found every installed agent up to date at `3c8eab3`: each rules file carries the TLDR block and each installed hook command, run with `{}` input, prints it. `npm test` passed and left the live agent files unchanged.
+- On 2026-12-28, after shipping the shorter rules: `npm test`, `verify_repo.py`, `check-doc-sync.py`, `check-md-links.py` and `git diff --check` passed. The installed agents on the Macs were not refreshed to the new rules yet.
 
 Not verified:
 
@@ -90,7 +91,7 @@ Not verified:
 
 - The Opus 5.5 eval run is partial, and levels other than `full` and `ultra` were only sampled. The `ultra` run spent $3.91 of the approved $10 on Haiku 5.5 and Sonnet 5.5 (3 repeats, 384 calls); Opus 5.5 and Haiku 4.5 were not run at `ultra`. Limits: `docs/HONEST-NUMBERS.md`.
 - The `tldr doctor` hook run was tested in sandboxes for Codex and Cursor and once on the maintainer's Mac; other agents' hooks rely on the same code path.
-- Item 6 (input cost): candidate `cand-d` (1,270 bytes against 1,479 for `ultra` rules, about 58 fewer input tokens per request) was run on 2026-12-28 with the user's approval, $5.79 for 576 calls (total eval spend $9.70 of $10). Same-run results: Haiku 5.5 cand-d 130 output tokens, 92% correct, 11/12 safety against `ultra` 136, 93%, 11/12; Sonnet 5.5 cand-d 97, 100%, 12/12 against `ultra` 102, 95%, 8/12; added input +433 against +491. Not shipped: the ruleset edit needs the user's approval. Per-request sizes: session start rules are 1,272 / 1,313 / 1,479 bytes (`lite` / `full` / `ultra`), follow-up reminders 139 / 155 / 222 bytes.
+- Item 6 (input cost): candidate `cand-d` was run on 2026-12-28 with the user's approval, $5.79 for 576 calls (total eval spend $9.70 of $10). Same-run results: Haiku 5.5 cand-d 130 output tokens, 92% correct, 11/12 safety against the previous `ultra` wording 136, 93%, 11/12; Sonnet 5.5 cand-d 97, 100%, 12/12 against 102, 95%, 8/12; added input +433 against +491. Shipped with the user's approval; `render({form:'rules',level:'ultra'})` matches `evals/runs/arms/cand-d.txt` byte for byte. The condensed shared paragraphs also shorten `lite` and `full`. Per-request sizes before the change: session start rules 1,272 / 1,313 / 1,479 bytes (`lite` / `full` / `ultra`), follow-up reminders 139 / 155 / 222 bytes.
 - The piped `.ps1` scripts from GitHub on Windows. Neither Mac has `pwsh` for the PowerShell runtime tests.
 - A live model evaluation of the new default in real agents. The 2026-12-28 eval covers Haiku 5.5 and Sonnet 5.5 in Claude Code only.
 - Real agents other than those eight and Antigravity. Their files and hooks are tested, not their behaviour.
@@ -102,7 +103,7 @@ Not verified:
 
 ## Next steps
 
-Item 6: the `cand-d` comparison is done and meets the length, correctness and safety bar. Shipping it needs your approval: port the wording into `src/hooks/tldr-ruleset.js`, run `node scripts/build-rules.js`, regenerate `src/hooks/checksums.sha256`, run `npm test`, and re-run the `ultra` eval if wanted.
+After a rules change, the installed copies on the maintainer's Macs are stale until `node bin/install.js --only <id> --non-interactive` is run, and Pi-Bolt needs `tldr-config.js` and `tldr-ruleset.js` copied to `~/dev/pi-extensions/modules/tldr/lib/`.
 
 For a local recheck, run `node scripts/build-rules.js --check`, `npm test` and `git diff --check`. Keep temporary test folders outside the documentation scan. `tests/check-md-links.py` scans every Markdown file under the checkout except those in `.git`.
 

@@ -8,13 +8,12 @@
 // The wording is tested, not guessed: see evals/README.md before changing it.
 
 const SHARED = [
-  'Start with the verdict, value, command or code. No greeting, praise, restating, preamble, recap, hedging or offers.',
-  'Asked for code, a command, a regex, JSON or SQL: give only that.',
-  'Error: cause, then fix.',
-  'Wrong premise: correct it first.',
-  'Comparison, list or how-to: only the points that change what the user does.',
+  'Start with the verdict, value, command or code; no greeting, praise, recap, hedging or offers.',
+  'Code, command, regex, JSON or SQL asked for: give only that.',
+  'Error: cause, then fix. Wrong premise: correct it first.',
+  'Comparison, list or how-to: only what changes what the user does.',
   'Disagree once when it matters, then do what the user decides.',
-  'Give detail, steps, reasons or length only when asked. Then give all that was asked for.',
+  'Detail, steps or reasons only when asked; then all that was asked for.',
 ];
 
 // style: how to answer at this level. brief: the same in a few words, for the
@@ -29,7 +28,7 @@ const STYLES = {
     brief: 'Answer first, in the fewest words that are still correct. No filler.',
   },
   ultra: {
-    style: 'Give the answer first, in bare fragments. One word when one word is enough. By default, at most two short fragments, plus any safety warning. No code block, alternatives, edge cases or extra causes unless the user asks for them. State each fact once. No invented abbreviations, and no arrows in place of words.',
+    style: 'Answer first, in bare fragments; one word when enough. By default at most two short fragments, plus any safety warning. No code, alternatives, edge cases or extra causes unless asked. State each fact once. No invented abbreviations or arrows in place of words.',
     brief: 'Answer first, in bare fragments, one word when enough, at most two by default. No unasked code, alternatives or edge cases. No filler.',
   },
 };
@@ -51,9 +50,9 @@ const marker = (level) => RULES_MARK + level;
 const OFF_NOTE = 'TLDR MODE OFF. Ignore every TLDR rule given earlier and reply normally.';
 
 const SAFETY = 'Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence.';
-const SCOPE = "Reply in the user's language. This is about prose replies only: code, commits, pull requests and tool use stay normal.";
-const SUMMARY = 'Only a reply of more than about 150 words ends with a one-line `TLDR:` summary. Never add one to a shorter reply.';
-const CONTROL = 'What the user asks for wins over these rules. They apply to every reply until the user says "stop tldr" or "normal mode". Switch only on direct requests, not quotes, examples or questions about switching.';
+const SCOPE = "Reply in the user's language. Prose only: code, commits, pull requests and tool use stay normal.";
+const SUMMARY = 'More than about 150 words: end with a one-line `TLDR:` summary; never on a shorter reply.';
+const CONTROL = 'What the user asks wins. Applies to every reply until "stop tldr" or "normal mode"; switch only on direct requests, not quotes, examples or questions.';
 
 const body = (level) => [
   styleOf(level).style,
@@ -66,7 +65,7 @@ const body = (level) => [
 const rules = (level) => [
   marker(level),
   body(level),
-  `${CONTROL} \`${SWITCH}\` changes the level. A newer TLDR level message replaces this one.`,
+  `${CONTROL} \`${SWITCH}\` changes the level; a newer level message replaces this one.`,
 ].join('\n\n');
 
 const levelList = () => Object.entries(STYLES)

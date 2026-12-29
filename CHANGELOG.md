@@ -16,6 +16,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Changed
 
+- The rules are shorter: `TLDR.md` is 1,175 bytes instead of 1,380, and the `ultra` rules add about 430 input tokens per request instead of 490. Measured on Haiku 5.5 and Sonnet 5.5: replies are 69% and 75% shorter than "Answer concisely.", 92% and 100% correct, and safety warnings are kept as often or more often.
 - Grok, oh-my-pi, Prime Agent, Qoder, Rovo Dev and Tabnine are detected by an app-owned file or folder as well as their binary. Copilot, Junie and Qoder are no longer `soft`; every agent has a probe.
 - New chats and bundled rules default to `ultra`. Existing configuration and per-chat level choices still take precedence.
 - `ultra` replies are capped at two short fragments by default, plus any safety warning, with no code, alternatives or edge cases unless asked. It had no length limit before, so replies could run longer than at `full`.
