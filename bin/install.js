@@ -20,14 +20,15 @@ const { installAll, reinstallAll, statusAll, uninstallAll } = require('./lib/dis
 const { REPO } = require('./lib/manifest');
 const { expandHome } = require('./lib/paths');
 const { PROVIDERS, isDetected } = require('./lib/providers');
+const LEVEL = require('./lib/level');
 const UPDATE = require('./lib/update');
 
 
 // ── Subcommand peel ────────────────────────────────────────────────────────
-// `tldr update|install|uninstall|list|status …` dispatches by first argv token.
+// `tldr update|install|uninstall|list|status|config …` dispatches by first argv token.
 // Bare flags with no subcommand keep install behavior (compat for
 // `npx … -- --only claude` and `node bin/install.js --all`).
-const SUBCOMMANDS = new Set(['update', 'install', 'uninstall', 'list', 'status']);
+const SUBCOMMANDS = new Set(['update', 'install', 'uninstall', 'list', 'status', 'config']);
 
 function peelCommand(argv) {
   // `npx … -- status`: some npx versions pass the `--` on.
@@ -194,6 +195,42 @@ function printList(noColor) {
 }
 
 
+// ── config ─────────────────────────────────────────────────────────────────
+// `tldr config default <level>` writes defaultMode in the user config. The
+// hooks read the same file; see src/hooks/tldr-config.js.
+function configCommand(argv) {
+  const opts = { dryRun: false, noColor: false };
+  const rest = [];
+  for (const a of argv) {
+    if (a === '--dry-run') opts.dryRun = true;
+    else if (a === '--no-color') opts.noColor = true;
+    else if (a === '--non-interactive') { /* accepted, nothing to ask */ }
+    else if (a === '-h' || a === '--help') {
+      process.stdout.write('usage: tldr config default <off|lite|full|ultra>\n');
+      return 0;
+    } else if (a.startsWith('-')) die(`error: unknown flag: ${a}\nrun 'tldr --help' for usage`);
+    else rest.push(a);
+  }
+  if (rest[0] !== 'default' || rest.length !== 2) {
+    die(`usage: tldr config default <${LEVEL.MODES.join('|')}>`);
+  }
+  const ctx = createContext(opts);
+  let res;
+  try { res = LEVEL.setDefaultMode(rest[1], ctx.io); }
+  catch (e) { die(`error: ${e.message}`); }
+  if (opts.dryRun) {
+    ctx.note(`  default level would be ${res.mode} (${LEVEL.sourceText(res.file)})`);
+    return 0;
+  }
+  const eff = LEVEL.effectiveDefault();
+  ctx.say(`default level: ${eff.mode}`);
+  ctx.note(`  ${LEVEL.sourceText(eff.source)}`);
+  ctx.note(`  saved to ${res.file}`);
+  if (eff.source !== res.file) ctx.note('  a higher-priority setting overrides this file');
+  if (eff.mode === 'off') ctx.note('  new chats start without TLDR; a bare /tldr uses ultra for that chat');
+  return 0;
+}
+
 // ── Help ───────────────────────────────────────────────────────────────────
 function printHelp() {
   process.stdout.write(`tldr installer — detects your agents and installs TLDR for each one.
@@ -212,6 +249,9 @@ SUBCOMMANDS
   list                  Print provider matrix (same as --list).
   status                Show where TLDR is installed and whether it is current.
                         Changes nothing.
+  config default <level>
+                        Set the default level (off, lite, full, ultra) for new
+                        chats in your user config.
 
 FLAGS
   --dry-run             Print what would run, do nothing.
@@ -269,6 +309,9 @@ async function main() {
     });
     return result.exitCode || 0;
   }
+
+  // config has no agents or config dir: handle it before the install parser.
+  if (peeled.command === 'config') return configCommand(peeled.argv);
 
   // Subcommand aliases → legacy flags (bare --list / --uninstall still work).
   let argv = peeled.argv;

@@ -183,17 +183,26 @@ function readModeFromConfigFile(configPath) {
   }
 }
 
-function getDefaultMode() {
+// The effective default level and where it came from: the env var name, a
+// config file path, or 'built-in'.
+function defaultModeSource() {
   const envMode = process.env.TLDR_DEFAULT_MODE;
   if (envMode) {
     const mode = validMode(envMode, 'TLDR_DEFAULT_MODE');
-    if (mode) return mode;
+    if (mode) return { mode, source: 'TLDR_DEFAULT_MODE' };
   }
   for (const file of repoConfigPaths()) {
     const mode = readModeFromConfigFile(file);
-    if (mode) return mode;
+    if (mode) return { mode, source: file };
   }
-  return readModeFromConfigFile(getConfigPath()) || DEFAULT_LEVEL;
+  const user = getConfigPath();
+  const mode = readModeFromConfigFile(user);
+  if (mode) return { mode, source: user };
+  return { mode: DEFAULT_LEVEL, source: 'built-in' };
+}
+
+function getDefaultMode() {
+  return defaultModeSource().mode;
 }
 
 // Symlink-safe flag file write.
@@ -329,4 +338,4 @@ function readFlag(flagPath) {
   }
 }
 
-module.exports = { parseModeChange, getDefaultMode, getConfigDir, resolveFlagDir, flagPath, clearFlag, getConfigPath, findRepoConfigPath, VALID_MODES, safeWriteFlag, readFlag };
+module.exports = { parseModeChange, getDefaultMode, defaultModeSource, getConfigDir, resolveFlagDir, flagPath, clearFlag, getConfigPath, findRepoConfigPath, VALID_MODES, safeWriteFlag, readFlag };

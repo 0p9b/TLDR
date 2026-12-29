@@ -19,6 +19,7 @@ const { openclaw } = require('./openclaw');
 const { forgetMissing } = require('./owned-files');
 const { PROVIDERS, isDetected } = require('./providers');
 const { REPO } = require('./manifest');
+const LEVEL = require('./level');
 
 const BY_ID = { claude, gemini, opencode, openclaw, hermes };
 const adapterFor = (prov) => BY_ID[prov.id] || (prov.native ? native : skills);
@@ -160,6 +161,9 @@ function statusAll(ctx) {
   const { note, ok, say, version } = ctx;
   say('🦉 TLDR status');
   note(`  this copy: ${version}${ctx.record.version ? `, last install: ${ctx.record.version}` : ''}`);
+  const eff = LEVEL.effectiveDefault();
+  note(`  default level: ${eff.mode} (${LEVEL.sourceText(eff.source)})`);
+  if (eff.mode === 'off') note('  new chats start without TLDR; a bare /tldr uses ultra for that chat');
   if (!ctx.repoRoot) note('  run this from a clone to check every agent');
   const found = findInstalls(ctx);
   for (const { prov, dir, parts, state } of found) {

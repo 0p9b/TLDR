@@ -62,13 +62,13 @@ Four things stay as they are at every level:
 
 In Codex, type `$tldr` instead of `/tldr`. A bare command uses your default level, or `ultra` if the default is `off`. Changing the level affects only this chat.
 
-To start every new chat at another level, create `~/.config/tldr/config.json`:
+To start every new chat at another level, run:
 
-```json
-{ "defaultMode": "full" }
+```bash
+npx --allow-git=root -y github:0p9b/TLDR -- config default full
 ```
 
-The install guide covers [a default for one repository and the order of precedence](docs/INSTALL.md#set-the-default-level).
+That writes `~/.config/tldr/config.json`. `status` shows the level in effect and where it came from. The install guide covers [a default for one repository and the order of precedence](docs/INSTALL.md#set-the-default-level).
 
 ## Does it work?
 

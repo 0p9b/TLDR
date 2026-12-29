@@ -167,6 +167,7 @@ Put options after `--` when you use `npx`, for example `npx --allow-git=root -y 
 | `--config-dir <path>` | Uses another Claude Code folder. The default is `$CLAUDE_CONFIG_DIR`, then `~/.claude`. |
 | `--non-interactive` | Never asks a question |
 | `--list` | Prints every agent and how it is detected |
+| `config default <level>` | Sets the default level in your user config. Add `--dry-run` to see the file first |
 
 `--all` is the same as the default. Run `node bin/install.js --help` for the full list.
 
@@ -183,6 +184,14 @@ Both files have the same content:
 ```json
 { "defaultMode": "full" }
 ```
+
+To write your own config file, run:
+
+```bash
+npx --allow-git=root -y github:0p9b/TLDR -- config default full
+```
+
+It keeps any other keys in the file. `status` prints the level in effect and where it came from.
 
 Use a string: `off`, `lite`, `full` or `ultra`. Invalid settings are skipped. For example, if `.tldr/config.json` is malformed, TLDR tries `.tldr.json` in the same folder before searching parent folders. Set `TLDR_DEBUG=1` to see skipped settings on stderr.
 
