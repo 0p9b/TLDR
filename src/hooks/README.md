@@ -15,7 +15,7 @@ Antigravity and ZCode get the same scripts in their own folders.
 | `tldr-session.js` | Which level each chat is at and what to tell the model. Also used by the opencode plugin and the Pi extension. |
 | `tldr-ruleset.js` | The rules themselves, for every level. The only place to edit the wording. |
 | `tldr-config.js` | Default level, level names, safe reading and writing of the level files. |
-| `tldr-hook-input.js` | Reads the JSON the agent sends to a hook. |
+| `tldr-hook-input.js` | Reads the JSON the agent sends to a hook. `TLDR_DEBUG=1` / `TLDR_DEBUG_FILE` log its key names only. |
 | `tldr-statusline.sh`, `.ps1` | The `[TLDR]` badge. |
 | `install.*`, `tldr-install.*`, `uninstall.*` | Kept for old links. They forward to `bin/install.js --hooks-only`. |
 | `checksums.sha256` | Checked when the files are downloaded. Regenerate it after editing a hook. |

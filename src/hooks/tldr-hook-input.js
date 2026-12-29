@@ -2,6 +2,8 @@
 
 // The JSON payload an agent pipes into a hook.
 
+const fs = require('fs');
+
 const WAIT_MS = 1000;
 const MAX_CHARS = 4 * 1024 * 1024;
 
@@ -27,12 +29,13 @@ function readInput(callback) {
       const j = JSON.parse(raw.replace(/^\uFEFF/, ''));
       if (j && typeof j === 'object') { input = j; parsed = true; }
     } catch (e) { /* no payload */ }
-    // TLDR_DEBUG=1: key names only, never values, so a payload can be checked
-    // for a session id without logging anything private.
-    if (parsed && process.env.TLDR_DEBUG === '1') {
-      try {
-        process.stderr.write(`[tldr] hook input keys: ${Object.keys(input).join(', ') || '(none)'}\n`);
-      } catch (e) { /* stay silent */ }
+    // TLDR_DEBUG=1 prints key names only, never values, so a payload can be
+    // checked for a session id without logging anything private. Some agents
+    // swallow hook stderr; TLDR_DEBUG_FILE appends the same line to a file.
+    if (parsed && (process.env.TLDR_DEBUG === '1' || process.env.TLDR_DEBUG_FILE)) {
+      const line = `[tldr] hook input keys: ${Object.keys(input).join(', ') || '(none)'}\n`;
+      try { if (process.env.TLDR_DEBUG === '1') process.stderr.write(line); } catch (e) { /* stay silent */ }
+      try { if (process.env.TLDR_DEBUG_FILE) fs.appendFileSync(process.env.TLDR_DEBUG_FILE, line); } catch (e) { /* stay silent */ }
     }
     try { callback(input); } catch (e) { /* stay silent */ }
   };

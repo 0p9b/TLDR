@@ -7,7 +7,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 ### Added
 
 - `tldr doctor` runs the Pi extension, the opencode plugin (v1 and v2) and the Claude plugin hooks in a child process with a temporary config dir, so a broken installed module fails instead of reporting "not executed".
-- `TLDR_DEBUG=1` makes the hook input reader print the payload's key names (never values) to stderr, to check which hook agents send a session id.
+- `TLDR_DEBUG=1` makes the hook input reader print the payload's key names (never values) to stderr, and `TLDR_DEBUG_FILE=<path>` appends the same line to a file for agents that swallow hook stderr, to check which hook agents send a session id.
 - `evals/eval.py run --mode agentic`: 4 tool-using tasks in `evals/tasks/` against a fixture repo, with script checks and judge facts, `tool_calls` counted from `stream-json`, and a `--dry-run` estimate. Not yet run.
 - `tldr config default <level>` sets the default level in your user config, keeping any other keys there. `tldr status` shows the default level in effect and where it came from.
 - `tldr doctor` runs each installed hook with `{}` on stdin and checks that it prints the TLDR rules, reports the installed files, and exits 1 on a failed check. Read-only. It names the Codex `/hooks` trust step when Codex hooks do not fire.
