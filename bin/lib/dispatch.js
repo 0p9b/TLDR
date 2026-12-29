@@ -179,4 +179,4 @@ function statusAll(ctx) {
   if (found.some(f => f.state === 'stale' || f.state === 'missing')) note('  bring it up to date: tldr update, or tldr install --only <agent>');
 }
 
-module.exports = { adapterFor, installAll, reinstallAll, uninstallAll, statusAll };
+module.exports = { adapterFor, findInstalls, installAll, reinstallAll, uninstallAll, statusAll };

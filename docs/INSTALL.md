@@ -168,6 +168,7 @@ Put options after `--` when you use `npx`, for example `npx --allow-git=root -y 
 | `--non-interactive` | Never asks a question |
 | `--list` | Prints every agent, whether TLDR is on from the first message or needs `/tldr`, and how it is detected |
 | `config default <level>` | Sets the default level in your user config. Add `--dry-run` to see the file first |
+| `doctor` | Runs the installed hooks and checks the installed files. Read-only; exits 1 on a failed check |
 
 `--all` is the same as the default. Run `node bin/install.js --help` for the full list.
 
@@ -272,10 +273,11 @@ The installer did not detect it, most often because its command is not on your `
 
 ### The replies are still long
 
-1. Start a new chat. Hooks run when a chat starts.
-2. Type `/tldr full`. If that works, check that your [default level](#set-the-default-level) is not `off`.
-3. In Codex, run `/hooks` and trust the TLDR hooks.
-4. Run the installer again with `-- --only <id> --force`. This overwrites TLDR files that you edited.
+1. Run `tldr doctor`. It runs each installed hook and checks that it prints the rules, and exits 1 when a check fails. It changes nothing.
+2. Start a new chat. Hooks run when a chat starts.
+3. Type `/tldr full`. If that works, check that your [default level](#set-the-default-level) is not `off`.
+4. In Codex, run `/hooks` and trust the TLDR hooks.
+5. Run the installer again with `-- --only <id> --force`. This overwrites TLDR files that you edited.
 
 ### npm says `EALLOWGIT`
 

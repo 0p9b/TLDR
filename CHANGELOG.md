@@ -7,6 +7,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 ### Added
 
 - `tldr config default <level>` sets the default level in your user config, keeping any other keys there. `tldr status` shows the default level in effect and where it came from.
+- `tldr doctor` runs each installed hook with `{}` on stdin and checks that it prints the TLDR rules, reports the installed files, and exits 1 on a failed check. Read-only. It names the Codex `/hooks` trust step when Codex hooks do not fire.
 - `tldr --list` has an ACTIVATION column: `first message` for the 41 agents that get always-on rules, `/tldr` for the 4 skill-only agents that need a session command.
 - Feynman (`--only feynman`) and Pi Roam (`--only pi-roam`): native rules and the `tldr` skill, for 45 agents in total.
 - Native always-on rules and the `tldr` skill for 21 more agents that were skill-only: Copilot, Continue, Kilo, Roo, Augment, Amp, Bob, Crush, Devin, Droid, ForgeCode, Goose, iFlow, Kiro, Qwen, Rovo Dev, Tabnine, Trae, Warp, Junie and Qoder. Continue, Roo, Augment, Bob and Kiro get a standalone rule file (`rulesMode: 'file'`); Kilo, Goose and Warp use their own skills folder (`skillsDir`); Warp reads `~/.agents/AGENTS.md`.

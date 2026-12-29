@@ -21,14 +21,15 @@ const { REPO } = require('./lib/manifest');
 const { expandHome } = require('./lib/paths');
 const { PROVIDERS, isDetected } = require('./lib/providers');
 const LEVEL = require('./lib/level');
+const { doctorAll } = require('./lib/doctor');
 const UPDATE = require('./lib/update');
 
 
 // ── Subcommand peel ────────────────────────────────────────────────────────
-// `tldr update|install|uninstall|list|status|config …` dispatches by first argv token.
+// `tldr update|install|uninstall|list|status|config|doctor …` dispatches by first argv token.
 // Bare flags with no subcommand keep install behavior (compat for
 // `npx … -- --only claude` and `node bin/install.js --all`).
-const SUBCOMMANDS = new Set(['update', 'install', 'uninstall', 'list', 'status', 'config']);
+const SUBCOMMANDS = new Set(['update', 'install', 'uninstall', 'list', 'status', 'config', 'doctor']);
 
 function peelCommand(argv) {
   // `npx … -- status`: some npx versions pass the `--` on.
@@ -232,6 +233,28 @@ function configCommand(argv) {
   return 0;
 }
 
+// ── doctor ─────────────────────────────────────────────────────────────────
+// `tldr doctor`: runs the installed hooks and checks the installed files.
+// Read-only; see bin/lib/doctor.js.
+function doctorCommand(argv) {
+  const opts = { dryRun: false, noColor: false };
+  let configDirArg = null;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--no-color') opts.noColor = true;
+    else if (a === '--non-interactive') { /* accepted, nothing to ask */ }
+    else if (a === '--config-dir') { if (i + 1 >= argv.length) die('error: --config-dir requires a value'); configDirArg = argv[++i]; }
+    else if (a.startsWith('--config-dir=')) configDirArg = a.slice('--config-dir='.length);
+    else if (a === '-h' || a === '--help') {
+      process.stdout.write('usage: tldr doctor [--config-dir <path>]\n');
+      return 0;
+    } else if (a.startsWith('-')) die(`error: unknown flag: ${a}\nrun 'tldr --help' for usage`);
+    else die(`error: unexpected argument: ${a}\nrun 'tldr --help' for usage`);
+  }
+  const configDir = path.resolve(configDirArg ? expandHome(configDirArg) : (process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')));
+  return doctorAll(createContext(opts, { configDir }));
+}
+
 // ── Help ───────────────────────────────────────────────────────────────────
 function printHelp() {
   process.stdout.write(`tldr installer — detects your agents and installs TLDR for each one.
@@ -253,6 +276,8 @@ SUBCOMMANDS
   config default <level>
                         Set the default level (off, lite, full, ultra) for new
                         chats in your user config.
+  doctor                Run the installed hooks and check the installed files.
+                        Changes nothing. Exits 1 when a check fails.
 
 FLAGS
   --dry-run             Print what would run, do nothing.
@@ -313,6 +338,7 @@ async function main() {
 
   // config has no agents or config dir: handle it before the install parser.
   if (peeled.command === 'config') return configCommand(peeled.argv);
+  if (peeled.command === 'doctor') return doctorCommand(peeled.argv);
 
   // Subcommand aliases → legacy flags (bare --list / --uninstall still work).
   let argv = peeled.argv;
