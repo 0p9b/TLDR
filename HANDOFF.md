@@ -4,7 +4,7 @@
 
 2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
-Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. 21 formerly skill-only agents now get native rules and the skill (Continue, Roo, Augment, Bob and Kiro via `rulesMode: 'file'`; Kilo, Goose and Warp via `skillsDir`); eight of them also get hooks (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles). The `file:` detect clause works, and no provider is `soft` any more. See `CHANGELOG.md`.
+Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. 21 formerly skill-only agents now get native rules and the skill (Continue, Roo, Augment, Bob and Kiro via `rulesMode: 'file'`; Kilo, Goose and Warp via `skillsDir`); eight of them also get hooks (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles). The `file:` detect clause works, and no provider is `soft` any more. `tldr config default <level>` sets the user default, `tldr status` shows the default level and its source, `tldr --list` shows each agent's activation kind, and `tldr doctor` runs the installed hooks read-only. `evals/eval.py report` keeps different rules texts under one arm name apart. The `ultra` level is measured and published. See `CHANGELOG.md` and `docs/plans/2026-12-28-10x-followups.md`.
 
 Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
 
@@ -32,6 +32,7 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 - `b4fdc71`: the `ultra` length cap, the shorter skill description, and `npm test` without `HERMES_HOME`.
 - Since `fd09e1f`: `src/hooks/tldr-config.js:42` handles bare activation, line 53 direct requests, line 84 command precedence and line 186 default resolution. Updated the shared instructions in `src/hooks/tldr-ruleset.js:56` and line 78, regenerated the rules and refreshed the hook checksums.
 - `687ba19`: the README says TLDR is on from the first message in 41 agents (it said 20), and `evals/eval.py report` with no names reads every run under `evals/runs/`. Checked with `tests/test_eval.py`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py`; `report` gives 1,544 calls on all runs, and prints "No runs yet" with exit 1 when `evals/runs/` is missing or empty.
+- 2026-12-28, the six items of `docs/plans/2026-12-28-10x-followups.md`: `57301ff` (eval report rows per distinct rules text), `033c872` (`tldr config default` and default level in `status`), `883815f` (ACTIVATION column in `--list`), `48bb3e1` (`tldr doctor`), `92deb67` (`ultra` measurement in README, `docs/HONEST-NUMBERS.md`, `docs/index.html` and `evals/README.md`). Item 6 is measured and drafted only; see Next steps.
 
 ## Current state
 
@@ -48,6 +49,8 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 | The nine agents that `status` lists, Antigravity included, have the `b4fdc71` rules on both Macs | externally verified for `b4fdc71`; on `studio`, eight are up to date with `48925f8` and Claude Code is disabled at `b4fdc71` (stale) |
 | Pi-Bolt uses `~/AGENTS.md` and does not have a Pi-local `AGENTS.md` on either Mac | externally verified |
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
+| `tldr config default`, the default level line in `status`, the ACTIVATION column, `tldr doctor` and the `ultra` numbers | shipped on `main`, not in a release |
+| `tldr doctor` on the maintainer's Mac: 11 passed, 0 failed, 2 not executed (Claude plugin and Pi extension) | externally verified 2026-12-28, read-only |
 
 ## Verified and not verified
 
@@ -85,9 +88,11 @@ Not verified:
 - A steady reply length in Vibe. Most replies had 7 to 35 words, but two had 87 and 132.
 - The Pi extension fix on plain Pi, and on a Pi without `systemPromptOptions`. Only the test covers the fallback.
 
-- The Opus 5.5 eval run is partial, and levels other than `full` were only sampled. The $10 eval budget is used up. Limits: `docs/HONEST-NUMBERS.md`.
+- The Opus 5.5 eval run is partial, and levels other than `full` and `ultra` were only sampled. The `ultra` run spent $3.91 of the approved $10 on Haiku 5.5 and Sonnet 5.5 (3 repeats, 384 calls); Opus 5.5 and Haiku 4.5 were not run at `ultra`. Limits: `docs/HONEST-NUMBERS.md`.
+- The `tldr doctor` hook run was tested in sandboxes for Codex and Cursor and once on the maintainer's Mac; other agents' hooks rely on the same code path.
+- Item 6 (input cost) candidate `cand-d` (1,270 bytes against 1,479 for `ultra` rules, about 50 tokens less per request) is drafted in `evals/runs/arms/cand-d.txt` and not run: the dry-run estimate is $5.76 for 576 calls, which needs separate spend approval because the approved $10 covered the `ultra` run only. Per-request sizes: session start rules are 1,272 / 1,313 / 1,479 bytes (`lite` / `full` / `ultra`), follow-up reminders 139 / 155 / 222 bytes.
 - The piped `.ps1` scripts from GitHub on Windows. Neither Mac has `pwsh` for the PowerShell runtime tests.
-- A live model evaluation of the new default. The dry run estimated $9.60 for the complete matrix; existing benchmarks are for `full`.
+- A live model evaluation of the new default in real agents. The 2026-12-28 eval covers Haiku 5.5 and Sonnet 5.5 in Claude Code only.
 - Real agents other than those eight and Antigravity. Their files and hooks are tested, not their behaviour.
 
 ## Open user gates
@@ -96,6 +101,8 @@ Not verified:
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
+
+Item 6: if you approve up to $5.76 more, run `python3 evals/eval.py run --max-usd 6 --arm rules:ultra --arm cand-d=evals/runs/arms/cand-d.txt --arm concise --name cand-d` and report `cand-d`. Shipping the shorter wording needs your approval and a `src/hooks/tldr-ruleset.js` edit, then `node scripts/build-rules.js` and regenerated checksums.
 
 For a local recheck, run `node scripts/build-rules.js --check`, `npm test` and `git diff --check`. Keep temporary test folders outside the documentation scan. `tests/check-md-links.py` scans every Markdown file under the checkout except those in `.git`.
 
