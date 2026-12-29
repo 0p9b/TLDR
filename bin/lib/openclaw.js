@@ -27,7 +27,7 @@ const os = require('os');
 const path = require('path');
 const { upsertFencedBlock } = require('./fenced');
 const { ownedState, putOwned, removeDir } = require('./owned-files');
-const { fencedState, stripFencedFile } = require('./rules-file');
+const { fencedRulesetState, stripFencedFile, bootstrapBody, effectiveLevel } = require('./rules-file');
 const {
   OPENCLAW_SKILL_NAME: SKILL_NAME,
   OPENCLAW_SOUL_MARK_BEGIN: MARK_BEGIN,
@@ -91,7 +91,10 @@ function loadSkillBody(repoRoot) {
 
 // ── Adapter ───────────────────────────────────────────────────────────────
 // Loaded on use: a detached installer has no src/ folder, and never gets here.
-const snippet = () => require('../../src/hooks/tldr-ruleset').render({ form: 'bootstrap' });
+const snippet = (level = effectiveLevel()) => bootstrapBody(repoRootOf(), level);
+// ctx.repoRoot is the clone the installer runs from; a detached copy never gets here.
+let REPO_ROOT = null;
+const repoRootOf = () => REPO_ROOT || path.resolve(__dirname, '..', '..');
 
 const skillFiles = (ctx, dir) =>
   [[path.join(dir, 'skills', SKILL_NAME, 'SKILL.md'), mergeOpenclawFrontmatter(loadSkillBody(ctx.repoRoot))]];
@@ -113,16 +116,34 @@ const openclaw = {
     putOwned(ctx, skillFiles(ctx, dir));
 
     const soul = path.join(dir, SOUL_FILE);
-    const existing = readIfExists(soul);
-    const next = upsertFencedBlock(existing, MARK_BEGIN, MARK_END, snippet());
-    if (next === existing) {
-      note(`  ${soul} already contains TLDR bootstrap`);
+    REPO_ROOT = ctx.repoRoot || REPO_ROOT;
+    const level = effectiveLevel();
+    if (level === 'off') {
+      stripFencedFile(soul, MARK_BEGIN, MARK_END, ctx);
     } else {
-      // Temp file + rename: a planted symlink is replaced, never written through.
-      io.atomicWrite(soul, next, 0o644);
-      io.report(`  wrote bootstrap block to ${soul}`);
+      const existing = readIfExists(soul);
+      const next = upsertFencedBlock(existing, MARK_BEGIN, MARK_END, snippet(level));
+      if (next === existing) {
+        note(`  ${soul} already contains TLDR bootstrap`);
+      } else {
+        // Temp file + rename: a planted symlink is replaced, never written through.
+        io.atomicWrite(soul, next, 0o644);
+        io.report(`  wrote bootstrap block to ${soul}`);
+      }
     }
     ctx.done(prov.id);
+  },
+
+  applyLevel(ctx, prov, dir, level) {
+    REPO_ROOT = ctx.repoRoot || REPO_ROOT;
+    const soul = path.join(dir, SOUL_FILE);
+    if (level === 'off') return stripFencedFile(soul, MARK_BEGIN, MARK_END, ctx);
+    const existing = readIfExists(soul);
+    const next = upsertFencedBlock(existing, MARK_BEGIN, MARK_END, snippet(level));
+    if (next === existing) return false;
+    ctx.io.atomicWrite(soul, next, 0o644);
+    ctx.io.report(`  wrote bootstrap block to ${soul}`);
+    return true;
   },
 
   uninstall(ctx, prov, dir) {
@@ -131,10 +152,15 @@ const openclaw = {
     if ((skill || block) && !ctx.io.dryRun) ctx.ok('  pruned TLDR entries from OpenClaw workspace');
   },
 
-  status: (ctx, prov, dir) => [
-    ['rules', fencedState(path.join(dir, SOUL_FILE), MARK_BEGIN, MARK_END, snippet())],
-    ['skill', ownedState(ctx.entry, skillFiles(ctx, dir))],
-  ],
+  status: (ctx, prov, dir) => {
+    REPO_ROOT = ctx.repoRoot || REPO_ROOT;
+    const level = effectiveLevel();
+    return [
+      ['rules', fencedRulesetState(path.join(dir, SOUL_FILE), MARK_BEGIN, MARK_END,
+        level === 'off' ? null : snippet(level), level)],
+      ['skill', ownedState(ctx.entry, skillFiles(ctx, dir))],
+    ];
+  },
 };
 
 module.exports = {

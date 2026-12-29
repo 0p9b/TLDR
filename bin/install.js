@@ -16,7 +16,7 @@ const path = require('path');
 const readline = require('readline');
 
 const { createContext, detectRepoRoot, makeChalk } = require('./lib/context');
-const { installAll, reinstallAll, statusAll, uninstallAll } = require('./lib/dispatch');
+const { installAll, reinstallAll, statusAll, uninstallAll, syncRulesLevel } = require('./lib/dispatch');
 const { REPO } = require('./lib/manifest');
 const { expandHome } = require('./lib/paths');
 const { PROVIDERS, isDetected } = require('./lib/providers');
@@ -188,9 +188,8 @@ function printList(noColor) {
   process.stdout.write(`  ${String('ID').padEnd(13)} ${String('AGENT').padEnd(22)} ${String('ACTIVATION').padEnd(14)} INSTALL MECHANISM\n`);
   process.stdout.write(`  ${String('--').padEnd(13)} ${String('-----').padEnd(22)} ---------- -----------------\n`);
   for (const p of PROVIDERS) {
-    const tag = p.soft ? ' (soft)' : '';
     const activation = p.activation === 'session' ? '/tldr' : 'first message';
-    process.stdout.write(`  ${String(p.id).padEnd(13)} ${String(p.label).padEnd(22)} ${activation.padEnd(14)} ${p.mech}${tag}\n`);
+    process.stdout.write(`  ${String(p.id).padEnd(13)} ${String(p.label).padEnd(22)} ${activation.padEnd(14)} ${p.mech}\n`);
   }
   process.stdout.write('\n');
   process.stdout.write(c.dim('  Defaults: --with-hooks ON. --minimal turns hooks off.\n'));
@@ -216,13 +215,21 @@ function configCommand(argv) {
   if (rest[0] !== 'default' || rest.length !== 2) {
     die(`usage: tldr config default <${LEVEL.MODES.join('|')}>`);
   }
-  const ctx = createContext(opts);
+  const configDir = path.resolve(opts.configDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'));
+  const ctx = createContext(opts, { configDir });
   let res;
   try { res = LEVEL.setDefaultMode(rest[1], ctx.io); }
   catch (e) { die(`error: ${e.message}`); }
   if (opts.dryRun) {
     ctx.note(`  default level would be ${res.mode} (${LEVEL.sourceText(res.file)})`);
+    if (!ctx.repoRoot) ctx.note('  rules files not updated: run this from a clone');
+    else syncRulesLevel(ctx, res.mode);
     return 0;
+  }
+  if (!ctx.repoRoot) {
+    ctx.note('  rules files not updated: run this from a clone to change the installed agents');
+  } else {
+    syncRulesLevel(ctx, res.mode);
   }
   const eff = LEVEL.effectiveDefault();
   ctx.say(`default level: ${eff.mode}`);

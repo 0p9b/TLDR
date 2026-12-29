@@ -3,13 +3,23 @@ $Flag = Join-Path $ClaudeDir ".tldr-active"
 
 # Claude Code pipes in JSON that names the chat. Each chat has its own level in
 # .tldr-sessions/ ("off" included); .tldr-active is the last one used anywhere.
-# Keep the id pattern the same as in tldr-session.js.
+# Keep the id pattern and the hashing the same as in tldr-session.js.
 try {
     if ([Console]::IsInputRedirected) {
         $Read = [Console]::In.ReadToEndAsync()
-        if ($Read.Wait(1000) -and $Read.Result -match '"session_id"\s*:\s*"([A-Za-z0-9_-]{1,64})"') {
-            $Own = Join-Path (Join-Path $ClaudeDir ".tldr-sessions") $Matches[1]
-            if (Test-Path -LiteralPath $Own -PathType Leaf) { $Flag = $Own }
+        if ($Read.Wait(1000) -and $Read.Result -match '"session_id"\s*:\s*"([^"]*)"') {
+            $Sid = $Matches[1]
+            if ($Sid -match '^[A-Za-z0-9_-]{1,64}$') {
+                $Name = $Sid
+            } else {
+                $Sha = [System.Security.Cryptography.SHA256]::Create()
+                $Bytes = $Sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Sid))
+                $Name = (($Bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+            }
+            if ($Name) {
+                $Own = Join-Path (Join-Path $ClaudeDir ".tldr-sessions") $Name
+                if (Test-Path -LiteralPath $Own -PathType Leaf) { $Flag = $Own }
+            }
         }
     }
 } catch { }

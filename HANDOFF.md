@@ -8,6 +8,8 @@ Unreleased: `ultra` is the default for new chats and bundled rules. Existing lev
 
 Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
 
+Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: `config default <level>` rewrites installed rules files and strips the block at `off`; `doctor` fails on a stale rules block and runs the Pi extension, opencode plugin and Claude plugin hooks; dead `soft` provider code is removed; the statusline resolves hashed session ids; `TLDR_DEBUG=1` logs hook input key names only; `evals/eval.py run --mode agentic` is a spend-gated tool-use harness with 4 fixture tasks, not yet run.
+
 ## Done
 
 `CHANGELOG.md`, sections `0.22.0` to `0.24.0`, lists what changed.
@@ -34,6 +36,8 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 - `687ba19`: the README says TLDR is on from the first message in 41 agents (it said 20), and `evals/eval.py report` with no names reads every run under `evals/runs/`. Checked with `tests/test_eval.py`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py`; `report` gives 1,544 calls on all runs, and prints "No runs yet" with exit 1 when `evals/runs/` is missing or empty.
 - 2026-12-28, the six items of `docs/plans/2026-12-28-10x-followups.md`: `57301ff` (eval report rows per distinct rules text), `033c872` (`tldr config default` and default level in `status`), `883815f` (ACTIVATION column in `--list`), `48bb3e1` (`tldr doctor`), `92deb67` (`ultra` measurement in README, `docs/HONEST-NUMBERS.md`, `docs/index.html` and `evals/README.md`), `af847c6` (the `cand-d` comparison), and the `cand-d` wording shipped into `src/hooks/tldr-ruleset.js` with regenerated rules, checksums and docs.
 
+- 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: see the commit listed at the end of this section.
+
 ## Current state
 
 | Claim | Label |
@@ -51,6 +55,7 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
 | `tldr config default`, the default level line in `status`, the ACTIVATION column, `tldr doctor` and the `ultra` numbers | shipped on `main`, not in a release |
 | `tldr doctor` on the maintainer's Mac: 11 passed, 0 failed, 2 not executed (Claude plugin and Pi extension) | externally verified 2026-12-28, read-only |
+| Round-2 changes: `config default` rewrites rules files, `doctor` probes Pi/opencode/Claude plugin, statusline hashed ids, `TLDR_DEBUG` key log, agentic eval harness | written and tested in sandboxes; not in a release, not verified on live agents |
 | Both Macs at `main`: every agent `status` lists is up to date (13 on studio, 16 on air); `doctor` 11 passed / 0 failed on studio and 14 passed / 0 failed on air (2 not executed each). The TLDR block was appended to the restored `agents-md` contract files, so both contracts coexist. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 |
 
 ## Verified and not verified
@@ -84,8 +89,17 @@ Verified for earlier revisions:
 - On 2026-12-28, a live check on both Macs found every installed agent up to date at `3c8eab3`: each rules file carries the TLDR block and each installed hook command, run with `{}` input, prints it. `npm test` passed and left the live agent files unchanged.
 - On 2026-12-28, after shipping the shorter rules: `npm test`, `verify_repo.py`, `check-doc-sync.py`, `check-md-links.py` and `git diff --check` passed. The installed agents on the Macs were not refreshed to the new rules yet.
 
+Verified for the 2026-12-29 round-2 changes:
+
+- `npm test` (offline, `env -u HERMES_HOME`, Node 26): all suites pass; 7 PowerShell tests skip locally without `pwsh`. New suites: `tests/installer/statusline.test.mjs` (4), `tests/installer/hook-input.test.mjs` (4), `tests/installer/doctor.test.mjs` (13, including Pi, opencode v1/v2 and Claude plugin probes), `tests/test_eval.py` (25, including agentic mode with a stub runner). `verify_repo.py`, `check-doc-sync.py`, `check-md-links.py` and `git diff --check` pass.
+- Sandbox run of `config default off` and `full` against Codex, Pi and opencode installs: rules block stripped or rewritten, `doctor` exits 0 at the matching level and 1 when stale; `--dry-run` changes nothing.
+- `python3 evals/eval.py run --mode agentic --max-usd 2 --dry-run` prints `48 agentic calls to make, 0 already done. Estimate $2.40, limit $2.00.` and makes no call.
+
 Not verified:
 
+- The live session-id capture for item 5 (one SessionStart and one UserPromptSubmit per installed hook agent with `TLDR_DEBUG=1`): needs a real chat in each agent. The code and tests are done; no capture table yet.
+- The agentic eval harness has not called a model. No cost, pass rate or token figures exist for tool-use sessions.
+- The round-2 changes were tested in sandboxes, not on live agent installs. `doctor` on the maintainer's Macs was not re-run after the probes were added.
 - The activation and configuration changes were tested in sandboxes, not in live agents or paid evals.
 - A steady reply length in Vibe. Most replies had 7 to 35 words, but two had 87 and 132.
 - The Pi extension fix on plain Pi, and on a Pi without `systemPromptOptions`. Only the test covers the fallback.
@@ -99,6 +113,8 @@ Not verified:
 
 ## Open user gates
 
+- Item 5 capture: set `TLDR_DEBUG=1` in each installed hook agent's environment, start one chat and send one prompt, then record the `[tldr] hook input keys:` lines per agent in this file. If an agent names the id differently, add that key to `sessionIdOf`, the statusline regexes and the session tests.
+- Item 6 spend: run `python3 evals/eval.py run --mode agentic --max-usd <N>` only after approving the spend; show the `--dry-run` estimate first, then add results to `evals/README.md`.
 - A release needs separate approval. Keep `PINNED_REF` at `v0.24.0` until then.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 

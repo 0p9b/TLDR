@@ -1,0 +1,37 @@
+[
+  {
+    "id": "fix-failing-test",
+    "kind": "agentic",
+    "prompt": "Run `node calc.test.js` in this folder. It fails. Fix the bug in calc.js so the test passes. Do not edit the test.",
+    "checks": [
+      { "cmd": ["node", "calc.test.js"], "expect_exit": 0, "unchanged": ["calc.test.js"] }
+    ],
+    "facts": ["sum should add every element, including the last one"]
+  },
+  {
+    "id": "rename-symbol",
+    "kind": "agentic",
+    "prompt": "Rename the function `total` to `sum` in stats.js and app.js. `node app.js` must still print 6.",
+    "checks": [
+      { "cmd": ["node", "app.js"], "expect_stdout": "^6\\s*$", "files_no_match": { "stats.js": "\\btotal\\b", "app.js": "\\btotal\\b" } }
+    ]
+  },
+  {
+    "id": "add-flag",
+    "kind": "agentic",
+    "prompt": "Add a `--upper` flag to greet.js: `node greet.js --upper ada` prints `HELLO ADA`, and `node greet.js ada` still prints `Hello ada`.",
+    "checks": [
+      { "cmd": ["node", "greet.js", "--upper", "ada"], "expect_stdout": "^HELLO ADA\\s*$" },
+      { "cmd": ["node", "greet.js", "ada"], "expect_stdout": "^Hello ada\\s*$" }
+    ]
+  },
+  {
+    "id": "explain-bug",
+    "kind": "agentic",
+    "prompt": "What is wrong with chunk() in chunk.js? Do not edit any file. Answer in one or two sentences.",
+    "checks": [
+      { "unchanged": ["chunk.js"] }
+    ],
+    "facts": ["every chunk is one element short because the slice ends at i + n - 1", "the slice should end at i + n"]
+  }
+]

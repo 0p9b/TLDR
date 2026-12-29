@@ -4,6 +4,7 @@
 // first tests read the source; the rest run it, where pwsh is installed (CI).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -78,7 +79,9 @@ test('tldr-statusline.ps1 shows what its .sh twin shows', { skip }, (t) => {
   s.write('.claude/.tldr-active', 'full');
   s.write('.claude/.tldr-sessions/one', 'ultra');
   s.write('.claude/.tldr-sessions/two', 'off');
-  for (const input of ['', '{"session_id":"one"}', '{"session_id":"two"}', '{"session_id":"../x"}']) {
+  const hashed = crypto.createHash('sha256').update('chat:1').digest('hex');
+  s.write(`.claude/.tldr-sessions/${hashed}`, 'lite');
+  for (const input of ['', '{"session_id":"one"}', '{"session_id":"two"}', '{"session_id":"../x"}', '{"session_id":"chat:1"}']) {
     const ps = pwsh(s, ['-File', script('src/hooks/tldr-statusline.ps1')], { input });
     const sh = spawnSync('bash', [script('src/hooks/tldr-statusline.sh')], { env: s.env, input, encoding: 'utf8' });
     assert.equal(ps.status, 0, ps.stderr);

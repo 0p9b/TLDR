@@ -56,11 +56,10 @@ async function installOne(ctx, prov, dir, opts = ctx.opts) {
   process.stdout.write('\n');
 }
 
-// Soft providers have no reliable probe, so they need --only. Naming an agent
-// with --only also skips detection: the user says it is there.
+// Naming an agent with --only also skips detection: the user says it is there.
 function wanted(ctx) {
   const { only } = ctx.opts;
-  return PROVIDERS.filter(p => (only.length ? only.includes(p.id) : !p.soft && isDetected(p)));
+  return PROVIDERS.filter(p => (only.length ? only.includes(p.id) : isDetected(p)));
 }
 
 async function installAll(ctx) {
@@ -114,7 +113,7 @@ async function reinstallAll(ctx) {
   }
   ctx.record.save(ctx.io, ctx.version);
   const have = new Set(installs.map(i => i.prov.id));
-  const extra = PROVIDERS.filter(p => !p.soft && !have.has(p.id) && isDetected(p));
+  const extra = PROVIDERS.filter(p => !have.has(p.id) && isDetected(p));
   if (extra.length) {
     ctx.note(`  also found, without TLDR as far as we know: ${extra.map(p => p.label).join(', ')}`);
     ctx.note(`  to add them: tldr install --only ${extra.map(p => p.id).join(',')}`);
@@ -173,10 +172,30 @@ function statusAll(ctx) {
     note(`  ${' '.repeat(18)} ${dir}${shown.length ? `: ${shown.join(', ')}` : ''}`);
   }
   const have = new Set(found.map(f => f.prov.id));
-  const without = PROVIDERS.filter(p => !p.soft && !have.has(p.id) && isDetected(p));
+  const without = PROVIDERS.filter(p => !have.has(p.id) && isDetected(p));
   if (!found.length) note('  not installed for any agent');
   if (without.length) note(`  found without TLDR: ${without.map(p => `${p.label} (${p.id})`).join(', ')}`);
   if (found.some(f => f.state === 'stale' || f.state === 'missing')) note('  bring it up to date: tldr update, or tldr install --only <agent>');
 }
 
-module.exports = { adapterFor, findInstalls, installAll, reinstallAll, uninstallAll, statusAll };
+// `tldr config default <level>`: rewrite every installed rules file to match
+// the new default level (or strip the block at `off`). Through ctx.io, so a
+// dry run only prints the plan.
+function syncRulesLevel(ctx, level) {
+  let touched = 0;
+  for (const { prov, dir, parts, state } of findInstalls(ctx)) {
+    if (state === 'missing') continue;
+    if (!parts.some(([part]) => part === 'rules')) continue;
+    const adapter = adapterFor(prov);
+    if (!adapter.applyLevel) continue;
+    try {
+      if (adapter.applyLevel(ctx, prov, dir, level) !== false) touched++;
+    } catch (e) {
+      ctx.warn(`  ${prov.label}: rules file not updated: ${e.message}`);
+      ctx.results.failed.push([prov.id, e.message]);
+    }
+  }
+  return touched;
+}
+
+module.exports = { adapterFor, findInstalls, installAll, reinstallAll, uninstallAll, statusAll, syncRulesLevel };

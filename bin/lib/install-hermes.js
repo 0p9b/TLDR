@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { findFencedBlocks, upsertFencedBlock } = require('./fenced');
 const { filesUnder, ownedState, putOwned, removeDir, removeRetired } = require('./owned-files');
-const { fencedState, stripFencedFile } = require('./rules-file');
+const { fencedRulesetState, stripFencedFile, promptBody, effectiveLevel } = require('./rules-file');
 const { RETIRED_SKILL_DIRS, SKILL_DIRS } = require('./manifest');
 
 // Hermes reads its live instructions from <HERMES_HOME>/SOUL.md (default
@@ -27,9 +27,10 @@ function hermesConfigDir() {
   return process.env.HERMES_HOME || path.join(os.homedir(), '.hermes');
 }
 
-// The managed block body is TLDR.md (repo root) — the same source install.sh
-// resolves as PROMPT_PATH.
-const loadHermesRuleset = (repoRoot) => fs.readFileSync(path.join(repoRoot, 'TLDR.md'), 'utf8');
+// The managed block body is the prompt form at the effective default level:
+// the same bytes as TLDR.md (repo root) at `ultra`, which install.sh resolves
+// as PROMPT_PATH.
+const loadHermesRuleset = (repoRoot, level = effectiveLevel()) => promptBody(repoRoot, level);
 
 // Compute the next SOUL.md contents for an install. The shared fence engine
 // decides what is ours, so an unpaired marker never costs the user their text.
@@ -55,18 +56,34 @@ const hermes = {
   install(ctx, prov, dir) {
     const { note, io } = ctx;
     const soul = path.join(dir, 'SOUL.md');
-    const existing = fs.existsSync(soul) ? fs.readFileSync(soul, 'utf8') : null;
-    const r = mergeHermesSoul(existing, loadHermesRuleset(ctx.repoRoot));
-    if (r.action === 'unchanged') {
-      note(`  ${soul} already contains the current TLDR ruleset`);
+    const level = effectiveLevel();
+    if (level === 'off') {
+      stripFencedFile(soul, HERMES_MARK_BEGIN, HERMES_MARK_END, ctx);
     } else {
-      // Temp file + rename: a planted symlink is replaced, never written through.
-      io.atomicWrite(soul, r.text, 0o644);
-      io.report(`  ${r.action}: ${soul}`);
+      const existing = fs.existsSync(soul) ? fs.readFileSync(soul, 'utf8') : null;
+      const r = mergeHermesSoul(existing, loadHermesRuleset(ctx.repoRoot, level));
+      if (r.action === 'unchanged') {
+        note(`  ${soul} already contains the current TLDR ruleset`);
+      } else {
+        // Temp file + rename: a planted symlink is replaced, never written through.
+        io.atomicWrite(soul, r.text, 0o644);
+        io.report(`  ${r.action}: ${soul}`);
+      }
     }
     putOwned(ctx, skillFiles(ctx, dir));
     removeRetired(ctx, retiredSkills(dir));
     ctx.done(prov.id);
+  },
+
+  applyLevel(ctx, prov, dir, level) {
+    const soul = path.join(dir, 'SOUL.md');
+    if (level === 'off') return stripFencedFile(soul, HERMES_MARK_BEGIN, HERMES_MARK_END, ctx);
+    const existing = fs.existsSync(soul) ? fs.readFileSync(soul, 'utf8') : null;
+    const r = mergeHermesSoul(existing, loadHermesRuleset(ctx.repoRoot, level));
+    if (r.action === 'unchanged') return false;
+    ctx.io.atomicWrite(soul, r.text, 0o644);
+    ctx.io.report(`  ${r.action}: ${soul}`);
+    return true;
   },
 
   uninstall(ctx, prov, dir) {
@@ -79,10 +96,14 @@ const hermes = {
     if (removeDir(ctx, path.join(dir, 'skills', 'tldr')) && !io.dryRun) ok('  pruned legacy TLDR skill dir from Hermes');
   },
 
-  status: (ctx, prov, dir) => [
-    ['rules', fencedState(path.join(dir, 'SOUL.md'), HERMES_MARK_BEGIN, HERMES_MARK_END, loadHermesRuleset(ctx.repoRoot))],
-    ['skill', ownedState(ctx.entry, skillFiles(ctx, dir))],
-  ],
+  status: (ctx, prov, dir) => {
+    const level = effectiveLevel();
+    return [
+      ['rules', fencedRulesetState(path.join(dir, 'SOUL.md'), HERMES_MARK_BEGIN, HERMES_MARK_END,
+        level === 'off' ? null : loadHermesRuleset(ctx.repoRoot, level), level)],
+      ['skill', ownedState(ctx.entry, skillFiles(ctx, dir))],
+    ];
+  },
 };
 
 module.exports = { hermes, mergeHermesSoul, hermesConfigDir, HERMES_MARK_BEGIN, HERMES_MARK_END };

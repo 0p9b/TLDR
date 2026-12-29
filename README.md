@@ -106,7 +106,7 @@ The command above downloads the prompt from the pinned release. In this checkout
 
 ```bash
 npx --allow-git=root -y github:0p9b/TLDR -- status      # what is installed, and whether it is current
-npx --allow-git=root -y github:0p9b/TLDR -- doctor      # run the installed hooks and check they print the rules
+npx --allow-git=root -y github:0p9b/TLDR -- doctor      # run the installed hooks and plugins and check they print the rules
 npx --allow-git=root -y github:0p9b/TLDR -- update      # get the latest version and reinstall
 npx --allow-git=root -y github:0p9b/TLDR -- uninstall   # remove TLDR and keep your own text
 ```

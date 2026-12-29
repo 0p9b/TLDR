@@ -7,6 +7,7 @@ the Python standard library.
 ```bash
 python3 evals/eval.py run --max-usd 2            # calls models, spends money
 python3 evals/eval.py run --max-usd 2 --dry-run  # prints the estimate and stops
+python3 evals/eval.py run --mode agentic --max-usd 2 --dry-run  # tool-use tasks, estimate only
 python3 evals/eval.py report                     # no model calls
 python3 evals/eval.py report --failures          # also prints every reply scored wrong
 python3 tests/test_eval.py                       # tests the harness, no model calls
@@ -60,6 +61,28 @@ before shipping it. A new text ships only when:
 3. on Sonnet 5.5 it is at least as short as the text it replaces.
 
 Run `node scripts/build-rules.js` afterwards to regenerate the shipped copies.
+
+## Agentic mode
+
+`run --mode agentic` measures tool-using coding tasks instead of one-shot
+questions. Each task in [`tasks/tasks.json`](tasks/tasks.json) runs in a fresh
+copy of [`tasks/fixture/`](tasks/fixture), a tiny Node project with no
+dependencies, with the file and shell tools allowed. The default arms are
+`concise` and `rules:ultra`.
+
+- A task's `checks` are script checks on the folder the agent worked in:
+  `cmd` with `expect_exit` and `expect_stdout`, `files_no_match` (a regex a
+  file must not match), and `unchanged` (a file must equal the fixture's).
+- `facts` are judged by the same judge as the chat prompts. A task is correct
+  only when every check and every fact passes.
+- Rows record output tokens, cost, `tool_calls` (counted from the `tool_use`
+  blocks in `stream-json` output), `checks_pass` and `correct`, in the same
+  git-ignored `evals/runs/` files. `--dry-run` prints the call count and
+  estimate without calling a model.
+
+No agentic run has been made yet, so there are no results to report. A run is
+spend-gated: show the `--dry-run` estimate first and run only with an approved
+`--max-usd`. Do not tune the rules from one run.
 
 ## Results, 2026-12-28
 
@@ -115,7 +138,9 @@ The middle columns are mean output tokens per prompt, thinking included.
 
 ## Limits
 
-- Single-turn questions with no tools. Nothing here measures a coding session.
+- Single-turn questions with no tools. `--mode agentic` adds 4 tool-using
+  tasks in a fixture repo, not yet run; nothing here measures a full coding
+  session.
 - Claude models only.
 - One repeat on three of the four models. The `ultra` run covers Haiku 5.5 and Sonnet 5.5 only.
 - The judge is a small model. 23 verdicts were read by hand. The early

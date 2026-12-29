@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { findFencedBlocks, stripFencedBlocks, upsertFencedBlock } = require('./fenced');
+const LEVEL = require('./level');
 
 // Legacy sentinel from installs that pre-date the marker fence and the
 // persona-register cleanup. Detection-only (idempotency + uninstall of old
@@ -16,11 +17,55 @@ const SENTINEL = 'Respond terse like smart TLDR';
 const BEGIN = '<!-- tldr-begin -->';
 const END = '<!-- tldr-end -->';
 
-const rulesetBody = (repoRoot) =>
-  fs.readFileSync(path.join(repoRoot, 'src', 'rules', 'tldr-activate.md'), 'utf8').trimEnd() + '\n';
+// The rules a file gets follow the effective default level: `off` means no
+// rules at all, a level means the block rendered at that level.
+const effectiveLevel = () => LEVEL.effectiveDefault().mode;
 
-function writeFencedRuleset(agentsMd, repoRoot, { io, force, note }) {
-  const ruleBody = rulesetBody(repoRoot);
+// Render one form from the repo's ruleset module; the generated file is the
+// fallback for a copy without src/hooks (the ultra copy).
+function renderForm(repoRoot, form, level, fallbackFile) {
+  try {
+    const rs = require(path.join(repoRoot, 'src', 'hooks', 'tldr-ruleset.js'));
+    return rs.render({ form, level }) + '\n';
+  } catch (_) {
+    return fs.readFileSync(path.join(repoRoot, fallbackFile), 'utf8');
+  }
+}
+
+const rulesetBody = (repoRoot, level = effectiveLevel()) =>
+  renderForm(repoRoot, 'block', level, 'src/rules/tldr-activate.md');
+
+const promptBody = (repoRoot, level = effectiveLevel()) =>
+  renderForm(repoRoot, 'prompt', level, 'TLDR.md');
+
+const bootstrapBody = (repoRoot, level = effectiveLevel()) =>
+  renderForm(repoRoot, 'bootstrap', level, 'src/rules/tldr-openclaw-bootstrap.md')
+    .replace(/^<!--[^\n]*-->\n/, '').replace(/\n<!--[^\n]*-->\n$/, '');
+
+// Is our fence in the file? Used for the `off` state, where any block is stale.
+function hasFencedBlock(file, begin, end) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return false; }
+  return findFencedBlocks(text, begin, end).length > 0;
+}
+
+// 'installed' | 'stale' | 'absent' for a fence that holds `body` at `level`.
+// At `off` no block is expected: present is 'stale', missing is 'installed'.
+function fencedRulesetState(file, begin, end, body, level) {
+  if (level === 'off') {
+    if (!fs.existsSync(file)) return 'absent';
+    return hasFencedBlock(file, begin, end) ? 'stale' : 'installed';
+  }
+  return fencedState(file, begin, end, body);
+}
+
+function writeFencedRuleset(agentsMd, repoRoot, { io, force, note, level = effectiveLevel() }) {
+  if (level === 'off') {
+    if (!fs.existsSync(agentsMd)) return;
+    if (!stripFencedRuleset(agentsMd, { io, note })) note(`  ${agentsMd} has no TLDR block to remove`);
+    return;
+  }
+  const ruleBody = rulesetBody(repoRoot, level);
   // blockCore has NO trailing newline: the newline after the END marker belongs
   // to the surrounding file so an in-place replace can be byte-idempotent.
   const fencedBlock = `${BEGIN}\n${ruleBody}${END}\n`;
@@ -103,6 +148,11 @@ function fencedState(file, begin, end, body) {
   return upsertFencedBlock(text, begin, end, body) === text ? 'installed' : 'stale';
 }
 
-const rulesetState = (agentsMd, repoRoot) => fencedState(agentsMd, BEGIN, END, rulesetBody(repoRoot));
+const rulesetState = (agentsMd, repoRoot, level = effectiveLevel()) =>
+  fencedRulesetState(agentsMd, BEGIN, END, level === 'off' ? null : rulesetBody(repoRoot, level), level);
 
-module.exports = { writeFencedRuleset, stripFencedFile, stripFencedRuleset, fencedState, rulesetState, rulesetBody, BEGIN, END, SENTINEL };
+module.exports = {
+  writeFencedRuleset, stripFencedFile, stripFencedRuleset, fencedState, rulesetState,
+  rulesetBody, promptBody, bootstrapBody, fencedRulesetState, hasFencedBlock, effectiveLevel,
+  BEGIN, END, SENTINEL,
+};

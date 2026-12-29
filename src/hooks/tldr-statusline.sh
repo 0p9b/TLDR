@@ -12,12 +12,18 @@ FLAG="$DIR/.tldr-active"
 
 # Claude Code pipes in JSON that names the chat. Each chat has its own level in
 # .tldr-sessions/ ("off" included); .tldr-active is the last one used anywhere.
-# Keep the id pattern the same as in tldr-session.js.
+# Keep the id pattern and the hashing the same as in tldr-session.js.
 INPUT=""
 [ -t 0 ] || IFS= read -r -d '' -t 1 INPUT
-ID='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]{1,64})"'
-if [[ $INPUT =~ $ID ]] && [ -f "$DIR/.tldr-sessions/${BASH_REMATCH[1]}" ]; then
-  FLAG="$DIR/.tldr-sessions/${BASH_REMATCH[1]}"
+ID='"session_id"[[:space:]]*:[[:space:]]*"([^"]*)"'
+if [[ $INPUT =~ $ID ]]; then
+  SID="${BASH_REMATCH[1]}"
+  if [[ $SID =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+    NAME="$SID"
+  else
+    NAME=$(printf '%s' "$SID" | { shasum -a 256 2>/dev/null || sha256sum; } | cut -d' ' -f1)
+  fi
+  [ -n "$NAME" ] && [ -f "$DIR/.tldr-sessions/$NAME" ] && FLAG="$DIR/.tldr-sessions/$NAME"
 fi
 
 # Refuse symlinks — a local attacker could point the flag at ~/.ssh/id_rsa and

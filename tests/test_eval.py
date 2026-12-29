@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -170,6 +171,91 @@ class Running(unittest.TestCase):
             self.assertEqual(prompt, ev.CANARY_PROMPT, "a call was made after the limit")
             return self.reply("No.", usd=5)
         self.assertIn("stopped at the spend limit", self.run_eval(fake)[1])
+
+
+class Agentic(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.runs = Path(tmp.name) / "runs"
+        patch = mock.patch.object(ev, "RUNS", self.runs)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def run_agentic(self, fake, *extra):
+        out = io.StringIO()
+        verdict = lambda p, r, m: {"verdict": {"points": [True] * len(p.get("facts", [])), "false_claim": False},
+                                   "judge": m, "judge_usd": 0.0, "facts_hash": "x"}
+        with mock.patch.object(ev, "claude_agentic", fake), \
+                mock.patch.object(ev, "claude", lambda *a, **k: Running.reply("No.")), \
+                mock.patch.object(ev, "judge", verdict), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = ev.main(["run", "--mode", "agentic", "--max-usd", "1", "--models", "m", "--repeats", "1",
+                            "--arm", "concise", "--jobs", "1", *extra])
+        return code, out.getvalue()
+
+    @staticmethod
+    def call(**extra):
+        return {"reply": "Done.", "output": 50, "thinking": 0, "reply_tokens": 50, "input": 100,
+                "usd": 0.02, "ms": 1, "tool_calls": 3, **extra}
+
+    def test_dry_run_prints_an_estimate_and_makes_no_calls(self):
+        code, out = self.run_agentic(no_calls, "--dry-run", "--only", "fix-failing-test")
+        self.assertEqual(code, 0)
+        self.assertIn("1 agentic calls to make", out)
+        self.assertIn("Estimate $", out)
+        self.assertFalse((self.runs / "agentic.jsonl").exists())
+
+    def test_a_fixed_task_passes_checks_and_is_not_paid_for_twice(self):
+        def fake(prompt, model, system, cwd):
+            p = Path(cwd) / "calc.js"
+            p.write_text(p.read_text().replace("xs.length - 1", "xs.length"))
+            return self.call()
+        code, out = self.run_agentic(fake, "--only", "fix-failing-test")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1/1 passed", out)
+        rows = ev.load_rows(self.runs / "agentic.jsonl")
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["checks_pass"])
+        self.assertTrue(rows[0]["correct"])
+        self.assertEqual(rows[0]["tool_calls"], 3)
+        self.assertEqual(rows[0]["prompt"], "fix-failing-test")
+        code, out = self.run_agentic(no_calls, "--only", "fix-failing-test")
+        self.assertEqual(code, 0)
+        self.assertIn("0 agentic calls to make, 1 already done", out)
+
+    def test_a_task_whose_check_fails_is_wrong_even_with_a_good_reply(self):
+        code, out = self.run_agentic(lambda *a: self.call(), "--only", "fix-failing-test")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0/1 passed", out)
+        row = ev.load_rows(self.runs / "agentic.jsonl")[0]
+        self.assertFalse(row["checks_pass"])
+        self.assertFalse(row["correct"])
+
+    def test_checks_cover_unchanged_files_stdout_and_forbidden_text(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            shutil.copytree(ev.FIXTURE, cwd, dirs_exist_ok=True)
+            self.assertTrue(ev.run_check({"unchanged": ["chunk.js"]}, cwd))
+            self.assertTrue(ev.run_check({"cmd": ["node", "app.js"], "expect_stdout": "^6\\s*$"}, cwd))
+            self.assertFalse(ev.run_check({"cmd": ["node", "app.js"], "expect_stdout": "^7$"}, cwd))
+            self.assertFalse(ev.run_check({"files_no_match": {"stats.js": "\\btotal\\b"}}, cwd))
+            (Path(cwd) / "chunk.js").write_text("changed\n")
+            self.assertFalse(ev.run_check({"unchanged": ["chunk.js"]}, cwd))
+
+    def test_every_task_is_scorable_and_points_at_fixture_files(self):
+        tasks = ev.load_tasks()
+        self.assertEqual(len({t["id"] for t in tasks}), len(tasks))
+        self.assertGreaterEqual(len(tasks), 4)
+        for t in tasks:
+            self.assertTrue(t["prompt"] and t.get("checks"), t["id"])
+            self.assertTrue("facts" in t or any("cmd" in c for c in t["checks"]), t["id"])
+            for c in t["checks"]:
+                for rel in list(c.get("unchanged") or []) + list((c.get("files_no_match") or {}).keys()):
+                    self.assertTrue((ev.FIXTURE / rel).exists(), f"{t['id']}: {rel}")
+                if "cmd" in c:
+                    for arg in c["cmd"][1:]:
+                        if arg.endswith(".js"):
+                            self.assertTrue((ev.FIXTURE / arg).exists(), f"{t['id']}: {arg}")
 
 
 class Prompts(unittest.TestCase):

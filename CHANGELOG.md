@@ -6,6 +6,9 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Added
 
+- `tldr doctor` runs the Pi extension, the opencode plugin (v1 and v2) and the Claude plugin hooks in a child process with a temporary config dir, so a broken installed module fails instead of reporting "not executed".
+- `TLDR_DEBUG=1` makes the hook input reader print the payload's key names (never values) to stderr, to check which hook agents send a session id.
+- `evals/eval.py run --mode agentic`: 4 tool-using tasks in `evals/tasks/` against a fixture repo, with script checks and judge facts, `tool_calls` counted from `stream-json`, and a `--dry-run` estimate. Not yet run.
 - `tldr config default <level>` sets the default level in your user config, keeping any other keys there. `tldr status` shows the default level in effect and where it came from.
 - `tldr doctor` runs each installed hook with `{}` on stdin and checks that it prints the TLDR rules, reports the installed files, and exits 1 on a failed check. Read-only. It names the Codex `/hooks` trust step when Codex hooks do not fire.
 - `tldr --list` has an ACTIVATION column: `first message` for the 41 agents that get always-on rules, `/tldr` for the 4 skill-only agents that need a session command.
@@ -16,6 +19,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Changed
 
+- `tldr config default <level>` now also rewrites the TLDR block (or standalone rule file) in installed agents' rules files, and removes it at `off`. Running it outside a clone says so instead of silently skipping.
+- Removed the dead `soft` provider flag from the installer.
 - The rules are shorter: `TLDR.md` is 1,175 bytes instead of 1,380, and the `ultra` rules add about 430 input tokens per request instead of 490. Measured on Haiku 5.5 and Sonnet 5.5: replies are 69% and 75% shorter than "Answer concisely.", 92% and 100% correct, and safety warnings are kept as often or more often.
 - Grok, oh-my-pi, Prime Agent, Qoder, Rovo Dev and Tabnine are detected by an app-owned file or folder as well as their binary. Copilot, Junie and Qoder are no longer `soft`; every agent has a probe.
 - New chats and bundled rules default to `ultra`. Existing configuration and per-chat level choices still take precedence.
@@ -24,6 +29,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- With the default set to `off`, installed rules files no longer keep the always-on TLDR block. `tldr doctor` now fails when a rules file is still on (or at another level than the default).
+- `tldr-statusline.sh` and `.ps1` find the level of chats whose session id is hashed (ids outside `[A-Za-z0-9_-]{1,64}`) instead of always showing the last level.
 - `evals/eval.py report` shows a separate row for each distinct rules text used under one arm name, labelled `arm@<digest>`, instead of merging them.
 - `evals/eval.py report` with no run names reads every run under `evals/runs/` instead of looking only for `main`.
 - The README says TLDR is on from the first message in 41 agents, not 20.

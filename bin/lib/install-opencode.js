@@ -61,7 +61,7 @@ const opencode = {
     const { io, note, opts, warn } = ctx;
     putOwned(ctx, files(ctx, dir));
     if (removeRetired(ctx, retired(dir))) io.rmdirIfEmpty(path.join(dir, 'agents'));
-    RULES.writeFencedRuleset(path.join(dir, 'AGENTS.md'), ctx.repoRoot, { io, force: opts.force, note });
+    RULES.writeFencedRuleset(path.join(dir, 'AGENTS.md'), ctx.repoRoot, { io, force: opts.force, note, level: RULES.effectiveLevel() });
     const file = configFile(dir);
     const result = editConfig(file, (cfg) => {
       if (isV2(cfg)) { if (holds(cfg)) dropEntry(cfg); return; }
@@ -95,6 +95,11 @@ const opencode = {
     if (removeRetired(ctx, retired(dir))) io.rmdirIfEmpty(path.join(dir, 'agents'));
     RULES.stripFencedRuleset(path.join(dir, 'AGENTS.md'), { io, note });
     clearState(io, dir);
+  },
+
+  applyLevel(ctx, prov, dir, level) {
+    RULES.writeFencedRuleset(path.join(dir, 'AGENTS.md'), ctx.repoRoot, { io: ctx.io, note: ctx.note, level });
+    return true;
   },
 
   status(ctx, prov, dir) {

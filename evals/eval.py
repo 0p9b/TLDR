@@ -24,6 +24,7 @@ import hashlib
 import json
 import random
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -35,6 +36,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 RUNS = HERE / "runs"
+TASKS = HERE / "tasks"
+FIXTURE = TASKS / "fixture"
 CONTROL = "concise"
 JUDGE_MODEL = "claude-haiku-5-5"
 # Words only TLDR's rules would make a model say. The baseline must not know them.
@@ -93,6 +96,77 @@ def parse_call(data: dict) -> dict:
         "usd": data["total_cost_usd"],
         "ms": data.get("duration_ms", 0),
     }
+
+
+# ── Agentic tasks ───────────────────────────────────────────────────────────
+AGENT_TOOLS = "Bash,Read,Edit,Write,Glob,Grep"
+
+
+def claude_agentic(prompt: str, model: str, system: str, cwd: str) -> dict:
+    """One `claude -p` call with file tools in `cwd`; counts tool_use blocks."""
+    cmd = ["claude", "-p", "--model", model, "--setting-sources", "", "--allowedTools", AGENT_TOOLS,
+           "--strict-mcp-config", "--no-session-persistence", "--output-format", "stream-json", "--verbose"]
+    if system:
+        cmd += ["--append-system-prompt", system]
+    out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=300)
+    result, tools = None, 0
+    for line in out.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "assistant":
+            for block in (event.get("message") or {}).get("content") or []:
+                if isinstance(block, dict) and block.get("type") == "tool_use":
+                    tools += 1
+        elif event.get("type") == "result":
+            result = event
+    if result is None:
+        raise RuntimeError(f"claude failed ({out.returncode}): {(out.stderr or out.stdout)[:300]}")
+    call = parse_call(result)
+    call["tool_calls"] = tools
+    return call
+
+
+def load_tasks() -> list[dict]:
+    return json.loads((TASKS / "tasks.json").read_text(encoding="utf-8"))
+
+
+def task_hash(task: dict) -> str:
+    body = {k: task[k] for k in ("prompt", "checks", "facts") if k in task}
+    return digest(json.dumps(body, sort_keys=True))
+
+
+def run_check(check: dict, cwd: str) -> bool:
+    """True when one script check holds for the folder the agent worked in."""
+    for rel in check.get("unchanged") or []:
+        try:
+            if (Path(cwd) / rel).read_text(encoding="utf-8") != (FIXTURE / rel).read_text(encoding="utf-8"):
+                return False
+        except OSError:
+            return False
+    for rel, pattern in (check.get("files_no_match") or {}).items():
+        try:
+            text = (Path(cwd) / rel).read_text(encoding="utf-8")
+        except OSError:
+            return False
+        if re.search(pattern, text):
+            return False
+    if "cmd" not in check:
+        return True
+    try:
+        r = subprocess.run(check["cmd"], cwd=cwd, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if r.returncode != check.get("expect_exit", 0):
+        return False
+    if "expect_stdout" in check and not re.search(check["expect_stdout"], r.stdout):
+        return False
+    return True
+
+
+def checks_pass(task: dict, cwd: str) -> bool:
+    return all(run_check(c, cwd) for c in task.get("checks") or [])
 
 
 # ── Scoring ─────────────────────────────────────────────────────────────────
@@ -323,6 +397,102 @@ def run(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def run_agentic(args: argparse.Namespace) -> int:
+    """Agentic mode: run each task in a fresh copy of evals/tasks/fixture."""
+    tasks = load_tasks()
+    if args.only:
+        tasks = [t for t in tasks if t["id"] in args.only]
+    arms = dict(arm_text(a) for a in args.arm)
+    RUNS.mkdir(exist_ok=True)
+    (RUNS / "arms").mkdir(exist_ok=True)
+    for text in arms.values():
+        (RUNS / "arms" / f"{digest(text)}.txt").write_text(text, encoding="utf-8")
+
+    path = RUNS / f"{args.name}.jsonl"
+    old = load_rows(path)
+    key = lambda r: (r["model"], r["text"], r["prompt"], r["prompt_hash"], r["rep"])
+    done = {key(r) for r in old}
+    jobs = []
+    for rep in range(args.repeats):
+        for model in args.models:
+            for name, text in arms.items():
+                for t in tasks:
+                    job = {"model": model, "arm": name, "text": digest(text), "prompt": t["id"],
+                           "prompt_hash": task_hash(t), "rep": rep}
+                    if key(job) not in done:
+                        jobs.append((job, t, text))
+    random.Random(0).shuffle(jobs)
+    jobs.sort(key=lambda j: j[0]["rep"])
+
+    priced = {}
+    for r in old:
+        priced.setdefault(r["model"], []).append(r["usd"] + r.get("judge_usd", 0))
+    guess = sum(statistics.mean(priced.get(j["model"], [0.05])) for j, _, _ in jobs)
+    print(f"{len(jobs)} agentic calls to make, {len(old)} already done. Estimate ${guess:.2f}, limit ${args.max_usd:.2f}.", flush=True)
+    if not jobs or args.dry_run:
+        return 0
+
+    budget = Budget(args.max_usd)
+    probe = claude(CANARY_PROMPT, args.models[0], "")
+    budget.add(probe["usd"])
+    if re.search(r"(?i)^\W*yes\b", probe["reply"]):
+        print(f"stopped: the baseline already sees TLDR rules:\n{probe['reply']}", file=sys.stderr)
+        return 1
+
+    lock, failed = threading.Lock(), []
+
+    def work(item):
+        job, task, text = item
+        if not budget.open():
+            return
+        row = dict(job, at=int(time.time()))
+        for attempt in range(3):
+            try:
+                with tempfile.TemporaryDirectory(prefix="tldr-eval-task-") as cwd:
+                    shutil.copytree(FIXTURE, cwd, dirs_exist_ok=True)
+                    row.update(claude_agentic(task["prompt"], job["model"], text, cwd))
+                    budget.add(row["usd"])
+                    row["checks_pass"] = checks_pass(task, cwd)
+                verdict = None
+                if "facts" in task:
+                    before = row.get("judge_usd", 0)
+                    row.update(judge(task, row["reply"], args.judge))
+                    budget.add(row["judge_usd"])
+                    row["judge_usd"] += before
+                    verdict = row["verdict"]
+                row["correct"] = row["checks_pass"] and is_correct(task, row["reply"], verdict)
+                break
+            except (RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
+                usd = getattr(e, "usd", 0)
+                budget.add(usd)
+                row["judge_usd"] = row.get("judge_usd", 0) + usd
+                if attempt == 2:
+                    with lock:
+                        failed.append(f"{job['model']} {job['arm']} {job['prompt']}: {e}")
+                    return
+                time.sleep(2 ** attempt)
+        with lock, path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    with cf.ThreadPoolExecutor(args.jobs) as pool:
+        list(pool.map(work, jobs))
+    rows = load_rows(path)
+    made = len(rows) - len(old)
+    print(f"made {made} of {len(jobs)} calls, spent ${budget.spent:.2f}. Saved to {path}")
+    for arm in arms:
+        mine = [r for r in rows if r["arm"] == arm and r.get("correct") is not None]
+        if mine:
+            print(f"  {arm}: {sum(r['correct'] for r in mine)}/{len(mine)} passed, "
+                  f"{statistics.mean(r['output'] for r in mine):.0f} output tokens, "
+                  f"{statistics.mean(r.get('tool_calls', 0) for r in mine):.1f} tool calls, "
+                  f"${sum(r['usd'] for r in mine):.2f}")
+    for line in failed[:10]:
+        print(f"failed: {line}", file=sys.stderr)
+    if made < len(jobs) and not budget.open():
+        print("stopped at the spend limit. Run the same command again to continue.")
+    return 1 if failed else 0
+
+
 # ── Report ──────────────────────────────────────────────────────────────────
 def bootstrap(pairs: list[tuple[float, float]], n: int = 4000) -> tuple[float, float, float]:
     """Change of the summed first value against the summed second, with a 95% interval.
@@ -431,7 +601,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--only", nargs="+", help="prompt ids or kinds")
     r.add_argument("--judge", default=JUDGE_MODEL)
     r.add_argument("--jobs", type=int, default=6)
-    r.add_argument("--name", default="main", help="file name under evals/runs/")
+    r.add_argument("--name", help="file name under evals/runs/ (default: main, or agentic in agentic mode)")
+    r.add_argument("--mode", choices=["chat", "agentic"], default="chat", help="chat prompts (default) or agentic tasks in a fixture repo")
     r.add_argument("--dry-run", action="store_true", help="print the estimate and stop")
     j = sub.add_parser("rejudge", help="score saved replies again after the facts in prompts.json changed (spends money)")
     j.add_argument("names", nargs="+")
@@ -446,7 +617,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--failures", action="store_true", help="also print every reply scored wrong")
     args = ap.parse_args(argv)
     if args.cmd == "run":
+        if args.mode == "agentic":
+            args.arm = args.arm or [CONTROL, "rules:ultra"]
+            args.name = args.name or "agentic"
+            return run_agentic(args)
         args.arm = args.arm or ["none", CONTROL, "rules", "prompt", "block"]
+        args.name = args.name or "main"
         return run(args)
     if args.cmd == "rejudge":
         return rejudge(args)

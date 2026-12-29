@@ -174,4 +174,4 @@ const gemini = {
   status: (ctx) => [['extension', ctx.hasCmd('gemini') && extensionInstalled(ctx) ? 'installed' : 'absent']],
 };
 
-module.exports = { claude, gemini, clearState };
+module.exports = { claude, gemini, clearState, pluginState };

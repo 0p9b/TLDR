@@ -22,8 +22,19 @@ function readInput(callback) {
     clearTimeout(timer);
     process.stdin.destroy();
     let input = {};
-    try { input = JSON.parse(raw.replace(/^\uFEFF/, '')); } catch (e) { /* no payload */ }
-    try { callback(input && typeof input === 'object' ? input : {}); } catch (e) { /* stay silent */ }
+    let parsed = false;
+    try {
+      const j = JSON.parse(raw.replace(/^\uFEFF/, ''));
+      if (j && typeof j === 'object') { input = j; parsed = true; }
+    } catch (e) { /* no payload */ }
+    // TLDR_DEBUG=1: key names only, never values, so a payload can be checked
+    // for a session id without logging anything private.
+    if (parsed && process.env.TLDR_DEBUG === '1') {
+      try {
+        process.stderr.write(`[tldr] hook input keys: ${Object.keys(input).join(', ') || '(none)'}\n`);
+      } catch (e) { /* stay silent */ }
+    }
+    try { callback(input); } catch (e) { /* stay silent */ }
   };
   if (process.stdin.isTTY) { finish(); return; }
   timer = setTimeout(finish, WAIT_MS);

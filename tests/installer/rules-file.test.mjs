@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { realIO, dryIO } = require('../../bin/lib/io.js');
-const { writeFencedRuleset, stripFencedRuleset, BEGIN, END, SENTINEL } = require('../../bin/lib/rules-file.js');
+const { writeFencedRuleset, stripFencedRuleset, rulesetState, BEGIN, END, SENTINEL } = require('../../bin/lib/rules-file.js');
 import { adapter } from '../lib/adapter.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-rules-'));
@@ -89,6 +89,41 @@ test('stripFencedRuleset: removes the block, keeps user text; deletes a file wit
   assert.equal(stripFencedRuleset(b, { io, note }), true);
   assert.equal(fs.existsSync(b), false);
   assert.equal(stripFencedRuleset(b, { io, note }), false, 'missing file is a no-op');
+});
+
+test('writeFencedRuleset: level picks the rules; off strips the block and keeps user text', () => {
+  const d = tmp();
+  const { io, note } = mk();
+  const f = path.join(d, 'AGENTS.md');
+  fs.writeFileSync(f, 'mine\n');
+  writeFencedRuleset(f, repoRoot, { io, note, level: 'full' });
+  assert.match(fs.readFileSync(f, 'utf8'), /TLDR MODE ACTIVE — level: full/);
+  assert.equal(rulesetState(f, repoRoot, 'full'), 'installed');
+  assert.equal(rulesetState(f, repoRoot, 'ultra'), 'stale');
+  writeFencedRuleset(f, repoRoot, { io, note, level: 'off' });
+  assert.equal(fs.readFileSync(f, 'utf8'), 'mine\n');
+  assert.equal(rulesetState(f, repoRoot, 'off'), 'installed');
+  const g = path.join(d, 'only-block.md');
+  writeFencedRuleset(g, repoRoot, { io, note, level: 'full' });
+  writeFencedRuleset(g, repoRoot, { io, note, level: 'off' });
+  assert.equal(fs.existsSync(g), false);
+});
+
+test('rulesetState at off flags a leftover block as stale', () => {
+  const f = path.join(tmp(), 'AGENTS.md');
+  const { io, note } = mk();
+  writeFencedRuleset(f, repoRoot, { io, note });
+  assert.equal(rulesetState(f, repoRoot, 'off'), 'stale');
+});
+
+test('writeFencedRuleset: a repo without src/hooks falls back to the ultra file', () => {
+  const fake = tmp();
+  fs.mkdirSync(path.join(fake, 'src', 'rules'), { recursive: true });
+  fs.copyFileSync(path.join(repoRoot, 'src', 'rules', 'tldr-activate.md'), path.join(fake, 'src', 'rules', 'tldr-activate.md'));
+  const f = path.join(tmp(), 'AGENTS.md');
+  const { io, note } = mk();
+  writeFencedRuleset(f, fake, { io, note, level: 'ultra' });
+  assert.match(fs.readFileSync(f, 'utf8'), /TLDR MODE ACTIVE — level: ultra/);
 });
 
 test('writeFencedRuleset under dryIO plans one write and touches nothing', () => {

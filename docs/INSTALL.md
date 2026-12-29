@@ -167,8 +167,8 @@ Put options after `--` when you use `npx`, for example `npx --allow-git=root -y 
 | `--config-dir <path>` | Uses another Claude Code folder. The default is `$CLAUDE_CONFIG_DIR`, then `~/.claude`. |
 | `--non-interactive` | Never asks a question |
 | `--list` | Prints every agent, whether TLDR is on from the first message or needs `/tldr`, and how it is detected |
-| `config default <level>` | Sets the default level in your user config. Add `--dry-run` to see the file first |
-| `doctor` | Runs the installed hooks and checks the installed files. Read-only; exits 1 on a failed check |
+| `config default <level>` | Sets the default level in your user config and updates the TLDR rules block in installed rules files (`off` removes it). Add `--dry-run` to see the changes first |
+| `doctor` | Runs the installed hooks, the Pi extension, the opencode plugin and the Claude plugin hooks, and checks the installed files. Read-only; exits 1 on a failed check |
 
 `--all` is the same as the default. Run `node bin/install.js --help` for the full list.
 
@@ -197,6 +197,8 @@ It keeps any other keys in the file. `status` prints the level in effect and whe
 Use a string: `off`, `lite`, `full` or `ultra`. Invalid settings are skipped. For example, if `.tldr/config.json` is malformed, TLDR tries `.tldr.json` in the same folder before searching parent folders. Set `TLDR_DEBUG=1` to see skipped settings on stderr.
 
 Agents with a hook, plugin or extension that sets the level follow this setting: Claude Code, Codex, Grok, Cursor, Antigravity, ZCode, Copilot, Devin, Qoder, Qwen, Droid, Trae, Bob, Continue, opencode and Pi. Agents that use only the bundled prompt or skill default to `ultra`.
+
+`config default` also rewrites the TLDR block (or standalone rule file) in the rules files of every installed agent that has one, so agents without hooks start at the new default. With `off` it removes the block. Agents with neither a hook nor a rules file, such as Gemini and the `npx skills` agents, keep the text they were installed with. Running it from a clone is needed for this; from `npx`, run `tldr update` afterwards or reinstall with `-- --only <id> --force`.
 
 With `off`, new chats start without TLDR. In agents that track prompts, `/tldr` (`$tldr` in Codex) or “Can you activate TLDR?” uses your configured level, or `ultra` if it is `off`. This does not change the next chat. A leading command such as `/tldr lite` takes precedence over the rest of the message. Quoted examples and questions like “How do I activate TLDR?” do not switch levels.
 
@@ -273,7 +275,7 @@ The installer did not detect it, most often because its command is not on your `
 
 ### The replies are still long
 
-1. Run `tldr doctor`. It runs each installed hook and checks that it prints the rules, and exits 1 when a check fails. It changes nothing.
+1. Run `tldr doctor`. It runs each installed hook, plugin and extension and checks that it prints the rules, checks that installed rules files match the default level, and exits 1 when a check fails. It changes nothing.
 2. Start a new chat. Hooks run when a chat starts.
 3. Type `/tldr full`. If that works, check that your [default level](#set-the-default-level) is not `off`.
 4. In Codex, run `/hooks` and trust the TLDR hooks.

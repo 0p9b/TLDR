@@ -100,6 +100,38 @@ test('config default says when a higher-priority setting wins', (t) => {
   assert.match(r.stdout, /higher-priority setting overrides/);
 });
 
+test('config default off strips the TLDR block from installed rules files', (t) => {
+  const s = sandbox(t);
+  assert.equal(s.install('--only', 'codex', '--no-color').status, 0);
+  s.write('.codex/AGENTS.md', `# mine\n${s.read('.codex/AGENTS.md')}`);
+  const r = run(s.env, s.home, 'config', 'default', 'off');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(s.read('.codex/AGENTS.md').trim(), '# mine');
+  assert.doesNotMatch(s.read('.codex/AGENTS.md'), /TLDR MODE/);
+  assert.equal(run(s.env, s.home, 'doctor').status, 0);
+});
+
+test('config default full writes the full block; dry-run changes nothing', (t) => {
+  const s = sandbox(t);
+  assert.equal(s.install('--only', 'codex', '--no-color').status, 0);
+  const dry = run(s.env, s.home, 'config', 'default', 'full', '--dry-run');
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /would write .*AGENTS\.md/);
+  assert.match(s.read('.codex/AGENTS.md'), /TLDR MODE ACTIVE — level: ultra/);
+  const r = run(s.env, s.home, 'config', 'default', 'full');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(s.read('.codex/AGENTS.md'), /TLDR MODE ACTIVE — level: full/);
+  assert.equal(run(s.env, s.home, 'doctor').status, 0);
+});
+
+test('config default leaves a rules file with no install record alone', (t) => {
+  const s = sandbox(t);
+  s.write('.codex/AGENTS.md', 'no tldr here\n');
+  const r = run(s.env, s.home, 'config', 'default', 'off');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(s.read('.codex/AGENTS.md'), 'no tldr here\n');
+});
+
 test('level.js loads without src/ next to it', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-detached-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

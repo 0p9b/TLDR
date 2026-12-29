@@ -33,8 +33,8 @@ const skillRoot = (n, dir) => (n.skillsDir ? expandHome(n.skillsDir) : path.join
 // `rulesMode: 'file'`: the agent loads standalone rule files from a folder
 // (for example <dir>/rules/tldr.md) instead of one AGENTS.md. The file holds
 // the ruleset alone, so it belongs to TLDR and is removed on uninstall.
-function writeRuleFile(file, repoRoot, { io, note }) {
-  const body = RULES.rulesetBody(repoRoot);
+function writeRuleFile(file, repoRoot, { io, note, level = RULES.effectiveLevel() }) {
+  const body = RULES.rulesetBody(repoRoot, level);
   let existing = null;
   try { existing = fs.readFileSync(file, 'utf8'); } catch (_) { /* new file */ }
   if (existing === body) {
@@ -45,10 +45,12 @@ function writeRuleFile(file, repoRoot, { io, note }) {
   io.report(existing === null ? `  installed: ${file}` : `  refreshed TLDR ruleset in ${file}`);
 }
 
-function ruleFileState(file, repoRoot) {
+// At `off` no rule file should exist; any file left is stale.
+function ruleFileState(file, repoRoot, level = RULES.effectiveLevel()) {
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return 'absent'; }
-  return text === RULES.rulesetBody(repoRoot) ? 'installed' : 'stale';
+  if (level === 'off') return 'stale';
+  return text === RULES.rulesetBody(repoRoot, level) ? 'installed' : 'stale';
 }
 
 function removeRuleFile(ctx, file) {
@@ -70,7 +72,7 @@ const FLEET_BEGIN = '<!-- tldr:begin fleet-default -->';
 const FLEET_END = '<!-- tldr:end fleet-default -->';
 function piUsesHomeRules(n, repoRoot) {
   if (!n.piHomeRules || !repoRoot) return false;
-  return RULES.fencedState(expandHome('$HOME/AGENTS.md'), FLEET_BEGIN, FLEET_END, RULES.rulesetBody(repoRoot)) === 'installed';
+  return RULES.fencedState(expandHome('$HOME/AGENTS.md'), FLEET_BEGIN, FLEET_END, RULES.rulesetBody(repoRoot, 'ultra')) === 'installed';
 }
 
 const skillFiles = (ctx, n, dir) => SKILL_DIRS.flatMap(name =>
@@ -170,12 +172,14 @@ const native = {
     const rules = rulesFile(n, dir);
     putOwned(ctx, skillFiles(ctx, n, dir));
     removeRetired(ctx, retiredSkills(n, dir));
+    const level = RULES.effectiveLevel();
     if (piUsesHomeRules(n, ctx.repoRoot)) {
       note('  using TLDR rules in ~/AGENTS.md; local rules left alone');
     } else if (rules && n.rulesMode === 'file') {
-      writeRuleFile(rules, ctx.repoRoot, { io, note });
+      if (level === 'off') removeRuleFile(ctx, rules);
+      else writeRuleFile(rules, ctx.repoRoot, { io, note, level });
     } else if (rules) {
-      RULES.writeFencedRuleset(rules, ctx.repoRoot, { io, force: opts.force, note });
+      RULES.writeFencedRuleset(rules, ctx.repoRoot, { io, force: opts.force, note, level });
     } else {
       note(n.hooks && opts.withHooks
         ? '  no global rules file for this agent — always-on delivered via its sessionStart hook instead'
@@ -209,6 +213,22 @@ const native = {
     }
     clearState(io, dir);
     if (did.some(Boolean) && !io.dryRun) ok(`  pruned TLDR entries for ${prov.label}`);
+  },
+
+  // `tldr config default`: bring the rules file in line with the new level.
+  // Returns true when it changed or would change something.
+  applyLevel(ctx, prov, dir, level) {
+    const { io, note } = ctx;
+    const n = prov.native;
+    const rules = rulesFile(n, dir);
+    if (!rules || piUsesHomeRules(n, ctx.repoRoot)) return false;
+    if (n.rulesMode === 'file') {
+      if (level === 'off') return removeRuleFile(ctx, rules);
+      writeRuleFile(rules, ctx.repoRoot, { io, note, level });
+      return true;
+    }
+    RULES.writeFencedRuleset(rules, ctx.repoRoot, { io, note, level });
+    return true;
   },
 
   status(ctx, prov, dir) {

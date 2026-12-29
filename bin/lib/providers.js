@@ -15,12 +15,6 @@ const { expandHome } = require('./paths');
 //   - `macapp:<name>` — macOS app bundle in /Applications or ~/Applications.
 //   - `dir:<path>` / `file:<path>` — kept ONLY for agents that ship no CLI
 //      and no extension marker (true dir-only signal).
-//
-// `soft: true` means detection is best-effort (config-dir only or no
-// reliable probe). Soft providers are EXCLUDED from auto-detect and only
-// install when the user passes `--only <id>`. This stops the installer from
-// firing `npx skills add ...` against agents the user has never installed
-// just because some other tool created `~/.foo` along the way.
 const PROVIDERS = [
   { id: 'claude',     label: 'Claude Code',         mech: 'claude plugin install',  activation: 'first',  detect: 'command:claude' },
   { id: 'gemini',     label: 'Gemini CLI',          mech: 'gemini extensions install',  activation: 'first',  detect: 'command:gemini' },
