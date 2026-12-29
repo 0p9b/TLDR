@@ -8,7 +8,7 @@ Unreleased: `ultra` is the default for new chats and bundled rules. Existing lev
 
 Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
 
-Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: `config default <level>` rewrites installed rules files and strips the block at `off`; `doctor` fails on a stale rules block and runs the Pi extension, opencode plugin and Claude plugin hooks; dead `soft` provider code is removed; the statusline resolves hashed session ids; `TLDR_DEBUG=1` logs hook input key names only; `evals/eval.py run --mode agentic` is a spend-gated tool-use harness with 4 fixture tasks, not yet run.
+Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: `config default <level>` rewrites installed rules files and strips the block at `off`; `doctor` fails on a stale rules block and runs the Pi extension, opencode plugin and Claude plugin hooks; dead `soft` provider code is removed; the statusline resolves hashed session ids; `TLDR_DEBUG=1` / `TLDR_DEBUG_FILE` logs hook input key names only; `evals/eval.py run --mode agentic` is a spend-gated tool-use harness with 4 fixture tasks, not yet run. Live capture of hook payload keys is done for Claude Code, Codex, Copilot and Antigravity (`studio`); see the capture table under Verified.
 
 ## Done
 
@@ -37,6 +37,8 @@ Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-
 - 2026-12-28, the six items of `docs/plans/2026-12-28-10x-followups.md`: `57301ff` (eval report rows per distinct rules text), `033c872` (`tldr config default` and default level in `status`), `883815f` (ACTIVATION column in `--list`), `48bb3e1` (`tldr doctor`), `92deb67` (`ultra` measurement in README, `docs/HONEST-NUMBERS.md`, `docs/index.html` and `evals/README.md`), `af847c6` (the `cand-d` comparison), and the `cand-d` wording shipped into `src/hooks/tldr-ruleset.js` with regenerated rules, checksums and docs.
 
 - `ad05217`: the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`.
+- `187d4a6`: handoff SHA refresh.
+- `c590059`: `TLDR_DEBUG_FILE=<path>` capture sink in `src/hooks/tldr-hook-input.js`, its test and docs; hook checksums regenerated.
 
 ## Current state
 
@@ -57,6 +59,7 @@ Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-
 | `tldr doctor` on the maintainer's Mac: 11 passed, 0 failed, 2 not executed (Claude plugin and Pi extension) | externally verified 2026-12-28, read-only |
 | Round-2 changes: `config default` rewrites rules files, `doctor` probes Pi/opencode/Claude plugin, statusline hashed ids, `TLDR_DEBUG` key log, agentic eval harness | written and tested in sandboxes; not in a release, not verified on live agents |
 | Both Macs at `main`: every agent `status` lists is up to date (13 on studio, 16 on air); `doctor` 11 passed / 0 failed on studio and 14 passed / 0 failed on air (2 not executed each). The TLDR block was appended to the restored `agents-md` contract files, so both contracts coexist. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 |
+| Both Macs at `c590059`: studio 13 agents and air 16 agents up to date; `tldr doctor` 13 passed / 0 failed on studio and 16 passed / 0 failed on air. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. | externally verified 2026-12-29 |
 
 ## Verified and not verified
 
@@ -95,9 +98,26 @@ Verified for the 2026-12-29 round-2 changes:
 - Sandbox run of `config default off` and `full` against Codex, Pi and opencode installs: rules block stripped or rewritten, `doctor` exits 0 at the matching level and 1 when stale; `--dry-run` changes nothing.
 - `python3 evals/eval.py run --mode agentic --max-usd 2 --dry-run` prints `48 agentic calls to make, 0 already done. Estimate $2.40, limit $2.00.` and makes no call.
 
+Verified for the 2026-12-29 live capture (item 5, `c590059`):
+
+- Live hook payload key names, captured with `TLDR_DEBUG_FILE` (or `--debug` for Claude Code):
+
+| Agent | Macs | Event | Keys | Id key accepted by `sessionIdOf` |
+|---|---|---|---|---|
+| Claude Code | studio, air | SessionStart | `session_id, transcript_path, cwd, hook_event_name, source` | `session_id` |
+| Claude Code | studio, air | UserPromptSubmit | `session_id, transcript_path, cwd, prompt_id, permission_mode, hook_event_name, prompt` | `session_id` |
+| Codex | studio, air | SessionStart | `session_id, transcript_path, cwd, hook_event_name, model, permission_mode, source` | `session_id` |
+| Codex | studio, air | UserPromptSubmit | `session_id, turn_id, transcript_path, cwd, hook_event_name, model, permission_mode, prompt` | `session_id` |
+| Copilot | studio, air | sessionStart | `sessionId, timestamp, cwd, source, initialPrompt` | `sessionId` |
+| Antigravity | studio | PreInvocation | `artifactDirectoryPath, conversationId, cwd, hookEventName, initialNumSteps, invocationNum, lastUserInput, modelName, rootConversationId, transcriptPath, workspacePaths` | `conversationId` |
+
+- Every captured agent sends a key that `sessionIdOf` accepts; no code change was needed.
+- Not captured: Grok, Devin and Qoder have no runnable CLI on either Mac (config dirs only), and Antigravity on `air` needs `agy` login. Copilot has only the `sessionStart` TLDR hook.
+- Codex skipped the TLDR hooks after the reinstall until re-approved; `studio` was re-approved in `/hooks` (`t`), `air` already showed 4/4 SessionStart and 3/3 UserPromptSubmit active. Both Macs then ran both TLDR hooks live without `--dangerously-bypass-hook-trust`.
+
 Not verified:
 
-- The live session-id capture for item 5 (one SessionStart and one UserPromptSubmit per installed hook agent with `TLDR_DEBUG=1`): needs a real chat in each agent. The code and tests are done; no capture table yet.
+- Live hook payload capture for Grok, Devin and Qoder (no CLI on either Mac), and Antigravity on `air` (`agy` login required). Their hook configs are installed; the key names they send are untested.
 - The agentic eval harness has not called a model. No cost, pass rate or token figures exist for tool-use sessions.
 - The round-2 changes were tested in sandboxes, not on live agent installs. `doctor` on the maintainer's Macs was not re-run after the probes were added.
 - The activation and configuration changes were tested in sandboxes, not in live agents or paid evals.
@@ -113,7 +133,7 @@ Not verified:
 
 ## Open user gates
 
-- Item 5 capture: set `TLDR_DEBUG=1` in each installed hook agent's environment, start one chat and send one prompt, then record the `[tldr] hook input keys:` lines per agent in this file. If an agent names the id differently, add that key to `sessionIdOf`, the statusline regexes and the session tests.
+- Antigravity on `air`: `agy` reports "authentication required. Run 'agy' to log in". Log in there to capture its live payload keys and run live Antigravity checks.
 - Item 6 spend: run `python3 evals/eval.py run --mode agentic --max-usd <N>` only after approving the spend; show the `--dry-run` estimate first, then add results to `evals/README.md`.
 - A release needs separate approval. Keep `PINNED_REF` at `v0.24.0` until then.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
@@ -151,7 +171,7 @@ To release `vX.Y.Z`, after approval:
 - On the maintainer's Macs, `~/.codex/AGENTS.md`, `~/.vibe/AGENTS.md` and `~/.config/opencode/AGENTS.md` are copies of `~/.agents/AGENTS.md` plus the TLDR block. `~/.agents/skills/.bin/agents-md-sync --apply` refreshes the copies and keeps the block.
 - 2026-12-28 23:18–23:19, a `~/dev/agents-md` session (`5274a0d`) replaced the global instruction files on both Macs with the Minimal response contract (sha256 `445fefcc1f2b`), dropping the TLDR fenced block. Backups: `~/backups/agents-md-match-20261228-231833/` (studio) and `~/backups/agents-md-match-20261228-231920/` (air). Affected: studio Hermes, Codex, Grok, Vibe, Copilot, Antigravity; air Hermes, Codex, Grok, Copilot, Antigravity. Resolved the same day: `node bin/install.js --only ... --non-interactive` re-appends the fenced TLDR block and keeps the contract text; files now sha256 `07cc8234ef1f` (Hermes `d42330db85f4`). If `agents-md-sync --apply` drops the block again, rerun the installer for those agents.
 - Codex rejects `/tldr` as an unknown command. Type `$tldr <level>` there.
-- Codex skips a hook whose definition changed until it is approved again in `/hooks`. On the maintainer's Macs, Syncthing shares `~/.codex/config.toml` and `~/.codex/hooks.json`, so change them on one Mac only, and one approval covers both.
+- Codex skips a hook whose definition changed until it is approved again in `/hooks` (`t` trusts all). After the `c590059` reinstall, `studio` needed re-approval; `air` was already active. On the maintainer's Macs, Syncthing shares `~/.codex/config.toml` and `~/.codex/hooks.json`, so change them on one Mac only, and one approval covers both.
 - opencode v2 finds the plugin folder by itself. A `plugin` entry in a config that has a `plugins` array is wrong, and the installer removes it.
 
 ## How to run and test
