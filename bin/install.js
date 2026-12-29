@@ -184,11 +184,12 @@ async function promptForOnly(detected) {
 function printList(noColor) {
   const c = makeChalk(noColor);
   process.stdout.write(c.orange('🦉 TLDR provider matrix') + '\n\n');
-  process.stdout.write(`  ${String('ID').padEnd(13)} ${String('AGENT').padEnd(22)} INSTALL MECHANISM\n`);
-  process.stdout.write(`  ${String('--').padEnd(13)} ${String('-----').padEnd(22)} -----------------\n`);
+  process.stdout.write(`  ${String('ID').padEnd(13)} ${String('AGENT').padEnd(22)} ${String('ACTIVATION').padEnd(14)} INSTALL MECHANISM\n`);
+  process.stdout.write(`  ${String('--').padEnd(13)} ${String('-----').padEnd(22)} ---------- -----------------\n`);
   for (const p of PROVIDERS) {
     const tag = p.soft ? ' (soft)' : '';
-    process.stdout.write(`  ${String(p.id).padEnd(13)} ${String(p.label).padEnd(22)} ${p.mech}${tag}\n`);
+    const activation = p.activation === 'session' ? '/tldr' : 'first message';
+    process.stdout.write(`  ${String(p.id).padEnd(13)} ${String(p.label).padEnd(22)} ${activation.padEnd(14)} ${p.mech}${tag}\n`);
   }
   process.stdout.write('\n');
   process.stdout.write(c.dim('  Defaults: --with-hooks ON. --minimal turns hooks off.\n'));

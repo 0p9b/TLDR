@@ -166,7 +166,7 @@ Put options after `--` when you use `npx`, for example `npx --allow-git=root -y 
 | `--skip-skills` | Does not run the generic `npx skills` step when no agent is found |
 | `--config-dir <path>` | Uses another Claude Code folder. The default is `$CLAUDE_CONFIG_DIR`, then `~/.claude`. |
 | `--non-interactive` | Never asks a question |
-| `--list` | Prints every agent and how it is detected |
+| `--list` | Prints every agent, whether TLDR is on from the first message or needs `/tldr`, and how it is detected |
 | `config default <level>` | Sets the default level in your user config. Add `--dry-run` to see the file first |
 
 `--all` is the same as the default. Run `node bin/install.js --help` for the full list.

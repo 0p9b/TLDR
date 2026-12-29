@@ -9,9 +9,12 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
+const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const INSTALLER = path.resolve(HERE, '..', '..', 'bin', 'install.js');
+const ROOT = path.resolve(HERE, '..', '..');
+const INSTALLER = path.join(ROOT, 'bin', 'install.js');
 
 function run(...args) {
   // No agent CLI on PATH, so every plan is the same on every machine.
@@ -40,6 +43,24 @@ test('--list prints provider matrix', () => {
   // every provider now has a real probe; none is soft-only
   assert.match(r.stdout, /copilot\b/);
   assert.doesNotMatch(r.stdout, /\(soft\)/);
+});
+
+test('every provider has an activation kind: 41 first-message, 4 /tldr', () => {
+  const { PROVIDERS } = require(path.join(ROOT, 'bin', 'lib', 'providers.js'));
+  const first = PROVIDERS.filter(p => p.activation === 'first');
+  const session = PROVIDERS.filter(p => p.activation === 'session');
+  assert.equal(first.length, 41);
+  assert.equal(session.length, 4);
+  assert.deepEqual(session.map(p => p.id).sort(), ['aider-desk', 'openhands', 'replit', 'windsurf']);
+  assert.equal(PROVIDERS.every(p => p.activation === 'first' || p.activation === 'session'), true);
+});
+
+test('--list shows an ACTIVATION column', () => {
+  const r = run('--list');
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /ACTIVATION/);
+  assert.match(r.stdout, /claude\s+Claude Code\s+first message/);
+  assert.match(r.stdout, /windsurf\s+Windsurf\s+\/tldr/);
 });
 
 test('unknown flag exits 2 with error', () => {
