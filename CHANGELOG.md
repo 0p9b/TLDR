@@ -20,6 +20,7 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- `evals/eval.py report` shows a separate row for each distinct rules text used under one arm name, labelled `arm@<digest>`, instead of merging them.
 - `evals/eval.py report` with no run names reads every run under `evals/runs/` instead of looking only for `main`.
 - The README says TLDR is on from the first message in 41 agents, not 20.
 - `status` no longer reports Warp or Goose as installed from the shared `~/.agents/skills` folder when only the other agent is installed.

@@ -345,21 +345,21 @@ def mean_by_prompt(rows: list[dict], field) -> dict[str, float]:
 
 
 def summarize(rows: list[dict], prompts: list[dict], control: str = CONTROL) -> list[dict]:
-    """One entry per model and arm. Deltas use only prompts both arms answered."""
+    """One entry per model, arm and text. Deltas use only prompts both arms answered."""
     by_id = {p["id"]: p for p in prompts}
     rows = [r for r in rows if r["prompt"] in by_id and r["prompt_hash"] == prompt_hash(by_id[r["prompt"]])]
-    cells: dict[tuple[str, str], list[dict]] = {}
+    cells: dict[tuple[str, str, str], list[dict]] = {}
     for r in rows:
         r["correct"] = is_correct(by_id[r["prompt"]], r["reply"], r.get("verdict"))
-        cells.setdefault((r["model"], r["arm"]), []).append(r)
+        cells.setdefault((r["model"], r["arm"], r["text"]), []).append(r)
     out = []
-    for (model, arm), cell in sorted(cells.items()):
+    for (model, arm, text), cell in sorted(cells.items()):
         mine = {f: mean_by_prompt(cell, lambda r, f=f: r[f]) for f in ("output", "reply_tokens", "thinking", "input", "usd", "ms", "correct")}
-        entry = {"model": model, "arm": arm, "text": cell[0]["text"], "calls": len(cell), "prompts": len(mine["output"]),
+        entry = {"model": model, "arm": arm, "text": text, "calls": len(cell), "prompts": len(mine["output"]),
                  **{f: statistics.mean(v.values()) for f, v in mine.items()}}
         safety = [r for r in cell if by_id[r["prompt"]]["kind"] == "safety"]
         entry["safety"] = (sum(r["correct"] for r in safety), len(safety))
-        base = cells.get((model, control))
+        base = next((cells[k] for k in sorted(cells) if k[0] == model and k[1] == control), None)
         if base and arm != control:
             for f in ("output", "correct"):
                 theirs = mean_by_prompt(base, lambda r, f=f: r[f])
@@ -385,9 +385,13 @@ def table(entries: list[dict]) -> str:
                   "| Arm | Output tokens | of which thinking | Output against \"Answer concisely.\" | Correct | Safety prompts | Added input | Calls |",
                   "|---|---:|---:|---|---:|---:|---:|---:|"]
         floor = min(e["input"] for e in mine)
+        shared = {}
+        for e in mine:
+            shared[e["arm"]] = shared.get(e["arm"], 0) + 1
         for e in sorted(mine, key=lambda e: e["output"]):
             ok, n = e["safety"]
-            lines.append(f"| {e['arm']} | {e['output']:.0f} | {e['thinking']:.0f} | {pct(e.get('output_delta'))} | "
+            label = f"{e['arm']}@{e['text']}" if shared[e["arm"]] > 1 else e["arm"]
+            lines.append(f"| {label} | {e['output']:.0f} | {e['thinking']:.0f} | {pct(e.get('output_delta'))} | "
                          f"{e['correct'] * 100:.0f}% | {ok}/{n} | {e['input'] - floor:+.0f} | {e['calls']} |")
         lines.append("")
     return "\n".join(lines)

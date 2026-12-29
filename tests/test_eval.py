@@ -103,6 +103,19 @@ class Statistics(unittest.TestCase):
         self.assertEqual(got["rules"]["safety"], (0, 1))
         self.assertEqual(got["rules"]["correct"], 0.5)
 
+    def test_different_texts_under_one_arm_stay_apart(self):
+        a = {"id": "a", "kind": "fact", "prompt": "A", "match": ["5432"]}
+        rows = [row(a, "rules", 10, text="t1"), row(a, "rules", 20, text="t2"), row(a, "concise", 100)]
+        entries = ev.summarize(rows, [a])
+        got = {(e["arm"], e["text"]): e for e in entries}
+        self.assertEqual(got[("rules", "t1")]["output"], 10)
+        self.assertEqual(got[("rules", "t2")]["output"], 20)
+        self.assertEqual(got[("rules", "t1")]["output_delta"][0], -0.9)
+        text = ev.table(entries)
+        self.assertIn("| rules@t1 |", text)
+        self.assertIn("| rules@t2 |", text)
+        self.assertNotIn("concise@", text)
+
     def test_rows_for_a_prompt_that_changed_are_ignored(self):
         p = {"id": "a", "kind": "fact", "prompt": "old", "match": ["5432"]}
         self.assertEqual(ev.summarize([row(p, "rules", 5)], [dict(p, prompt="new")]), [])

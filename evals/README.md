@@ -30,7 +30,9 @@ Run the same command again to continue; finished calls are not repeated.
    and the reply, never the name of the arm.
 5. `report` compares each arm with "Answer concisely." on the prompts both arms
    answered. The range is a 95% bootstrap interval over prompts. A difference
-   whose range includes zero is marked "unclear".
+   whose range includes zero is marked "unclear". Runs made with different text
+   under the same arm name, such as an older and a newer `rules`, are shown as
+   separate rows labelled `arm@<text digest>`.
 
 ## Arms
 
