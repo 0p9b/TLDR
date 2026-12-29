@@ -59,7 +59,8 @@ Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-
 | `tldr doctor` on the maintainer's Mac: 11 passed, 0 failed, 2 not executed (Claude plugin and Pi extension) | externally verified 2026-12-28, read-only |
 | Round-2 changes: `config default` rewrites rules files, `doctor` probes Pi/opencode/Claude plugin, statusline hashed ids, `TLDR_DEBUG` key log, agentic eval harness | written and tested in sandboxes; not in a release, not verified on live agents |
 | Both Macs at `main`: every agent `status` lists is up to date (13 on studio, 16 on air); `doctor` 11 passed / 0 failed on studio and 14 passed / 0 failed on air (2 not executed each). The TLDR block was appended to the restored `agents-md` contract files, so both contracts coexist. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 |
-| Both Macs at `c590059`: studio 13 agents and air 16 agents up to date; `tldr doctor` 13 passed / 0 failed on studio and 16 passed / 0 failed on air. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. | externally verified 2026-12-29 |
+| Both Macs at `5ffe5e4`: 13 agents each (studio and air), all up to date; `tldr doctor` 13 passed / 0 failed on both. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. Active installed hook files and Pi-Bolt modules match `src/hooks/`. | externally verified 2026-12-29 |
+| Devin, Goose and Qoder removed from `air` on 2026-12-29 at the user's request: TLDR uninstalled, their config dirs deleted, backup at `~/backups/tldr-nuked-agents-20261229`. `air` now has the same 13 agents as `studio`. | externally verified 2026-12-29 |
 
 ## Verified and not verified
 
@@ -112,12 +113,12 @@ Verified for the 2026-12-29 live capture (item 5, `c590059`):
 | Antigravity | studio | PreInvocation | `artifactDirectoryPath, conversationId, cwd, hookEventName, initialNumSteps, invocationNum, lastUserInput, modelName, rootConversationId, transcriptPath, workspacePaths` | `conversationId` |
 
 - Every captured agent sends a key that `sessionIdOf` accepts; no code change was needed.
-- Not captured: Grok, Devin and Qoder have no runnable CLI on either Mac (config dirs only), and Antigravity on `air` needs `agy` login. Copilot has only the `sessionStart` TLDR hook.
+- Not captured: Grok has no runnable CLI on either Mac; Devin and Qoder were removed from `air` on 2026-12-29; Antigravity on `air` fails over SSH because the login keychain is locked (`agy` works in the GUI session). Copilot has only the `sessionStart` TLDR hook.
 - Codex skipped the TLDR hooks after the reinstall until re-approved; `studio` was re-approved in `/hooks` (`t`), `air` already showed 4/4 SessionStart and 3/3 UserPromptSubmit active. Both Macs then ran both TLDR hooks live without `--dangerously-bypass-hook-trust`.
 
 Not verified:
 
-- Live hook payload capture for Grok, Devin and Qoder (no CLI on either Mac), and Antigravity on `air` (`agy` login required). Their hook configs are installed; the key names they send are untested.
+- Live hook payload capture for Grok (no CLI on either Mac) and Antigravity on `air` (`agy` fails over SSH while the login keychain is locked; logged in in the GUI session).
 - The agentic eval harness has not called a model. No cost, pass rate or token figures exist for tool-use sessions.
 - The round-2 changes were tested in sandboxes, not on live agent installs. `doctor` on the maintainer's Macs was not re-run after the probes were added.
 - The activation and configuration changes were tested in sandboxes, not in live agents or paid evals.
@@ -133,7 +134,7 @@ Not verified:
 
 ## Open user gates
 
-- Antigravity on `air`: `agy` reports "authentication required. Run 'agy' to log in". Log in there to capture its live payload keys and run live Antigravity checks.
+- Antigravity on `air`: `agy` is logged in in the GUI session but SSH runs fail with "authentication required" because the login keychain is locked. Run one prompt in air's Terminal (not SSH) to capture its live payload keys.
 - Item 6 spend: run `python3 evals/eval.py run --mode agentic --max-usd <N>` only after approving the spend; show the `--dry-run` estimate first, then add results to `evals/README.md`.
 - A release needs separate approval. Keep `PINNED_REF` at `v0.24.0` until then.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
