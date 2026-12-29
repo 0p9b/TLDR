@@ -20,6 +20,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- `evals/eval.py report` with no run names reads every run under `evals/runs/` instead of looking only for `main`.
+- The README says TLDR is on from the first message in 41 agents, not 20.
 - `status` no longer reports Warp or Goose as installed from the shared `~/.agents/skills` folder when only the other agent is installed.
 - `npm test` ignores `HERMES_HOME`. Run from a Hermes shell, the installer tests could remove TLDR from the real Hermes home.
 - The full and prompt-only installers no longer create a second Pi rules file when `~/AGENTS.md` contains an explicit fleet TLDR block.

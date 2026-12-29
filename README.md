@@ -27,7 +27,7 @@ npx --allow-git=root -y github:0p9b/TLDR
 
 The installer finds the coding agents on your machine and sets up each one. It adds to the rules files you already have and never replaces them. Add `-- --dry-run` to see what it would do first.
 
-Then start a new chat. Claude Code, Codex, Gemini and 17 more agents use TLDR from the first message. In the others, type `/tldr` once per chat.
+Then start a new chat. Claude Code, Codex, Gemini and 38 more agents use TLDR from the first message. In the others, type `/tldr` once per chat.
 
 For one agent, Windows, or an install without Node, see [other ways to install](#other-ways-to-install).
 

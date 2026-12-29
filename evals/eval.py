@@ -395,7 +395,8 @@ def table(entries: list[dict]) -> str:
 
 def report(args: argparse.Namespace) -> int:
     prompts = json.loads((HERE / "prompts.json").read_text(encoding="utf-8"))
-    rows = [r for name in args.names for r in load_rows(RUNS / f"{name}.jsonl")]
+    names = args.names or sorted(p.stem for p in RUNS.glob("*.jsonl"))
+    rows = [r for name in names for r in load_rows(RUNS / f"{name}.jsonl")]
     if not rows:
         print("No runs yet. Start with: python3 evals/eval.py run --max-usd 1")
         return 1
@@ -435,7 +436,7 @@ def main(argv: list[str] | None = None) -> int:
     j.add_argument("--judge", default=JUDGE_MODEL)
     j.add_argument("--jobs", type=int, default=6)
     p = sub.add_parser("report", help="summarize finished runs (no model calls)")
-    p.add_argument("names", nargs="*", default=["main"])
+    p.add_argument("names", nargs="*", help="run names under evals/runs/ (default: all)")
     p.add_argument("--control", default=CONTROL)
     p.add_argument("--json", action="store_true")
     p.add_argument("--failures", action="store_true", help="also print every reply scored wrong")
