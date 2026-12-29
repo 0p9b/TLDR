@@ -31,6 +31,7 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 - `6fd8dfe`: the Pi extension sets `event.systemPromptOptions.sections.tldr` rather than replacing the system prompt. `tests/installer/pi-extension.test.mjs` covers both paths.
 - `b4fdc71`: the `ultra` length cap, the shorter skill description, and `npm test` without `HERMES_HOME`.
 - Since `fd09e1f`: `src/hooks/tldr-config.js:42` handles bare activation, line 53 direct requests, line 84 command precedence and line 186 default resolution. Updated the shared instructions in `src/hooks/tldr-ruleset.js:56` and line 78, regenerated the rules and refreshed the hook checksums.
+- `687ba19`: the README says TLDR is on from the first message in 41 agents (it said 20), and `evals/eval.py report` with no names reads every run under `evals/runs/`. Checked with `tests/test_eval.py`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py`; `report` gives 1,544 calls on all runs, and prints "No runs yet" with exit 1 when `evals/runs/` is missing or empty.
 
 ## Current state
 
