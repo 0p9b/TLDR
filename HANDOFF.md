@@ -39,7 +39,7 @@ In `v0.25.0` (2026-12-29), the six items of `docs/plans/2026-12-29-10x-audit-rou
 - `ad05217`: the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`.
 - `187d4a6`: handoff SHA refresh.
 - `c590059`: `TLDR_DEBUG_FILE=<path>` capture sink in `src/hooks/tldr-hook-input.js`, its test and docs; hook checksums regenerated.
-- Tag `v0.25.0` (2026-12-29): the release of the `Unreleased` changes above; version bumped in `package.json`, `src/plugins/tldr-pi/package.json`, `.github/CITATION.cff`, `bin/install.js`, `docs/INSTALL.md`, `bin/lib/manifest.js` (`PINNED_REF`), the three install shims and the six hook scripts.
+- Tag `v0.25.0` (`e4da7c7`, 2026-12-29): the release of the `Unreleased` changes above; version bumped in `package.json`, `src/plugins/tldr-pi/package.json`, `.github/CITATION.cff`, `bin/install.js`, `docs/INSTALL.md`, `bin/lib/manifest.js` (`PINNED_REF`), the three install shims and the six hook scripts. Release: https://github.com/0p9b/TLDR/releases/tag/v0.25.0.
 
 ## Current state
 
@@ -62,6 +62,7 @@ In `v0.25.0` (2026-12-29), the six items of `docs/plans/2026-12-29-10x-audit-rou
 | Both Macs at `main`: every agent `status` lists is up to date (13 on studio, 16 on air); `doctor` 11 passed / 0 failed on studio and 14 passed / 0 failed on air (2 not executed each). The TLDR block was appended to the restored `agents-md` contract files, so both contracts coexist. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 |
 | Both Macs at `5ffe5e4`: 13 agents each (studio and air), all up to date; `tldr doctor` 13 passed / 0 failed on both. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. Active installed hook files and Pi-Bolt modules match `src/hooks/`. | externally verified 2026-12-29 |
 | Devin, Goose and Qoder removed from `air` on 2026-12-29 at the user's request: TLDR uninstalled, their config dirs deleted, backup at `~/backups/tldr-nuked-agents-20261229`. `air` now has the same 13 agents as `studio`. | externally verified 2026-12-29 |
+| `v0.25.0` released on `main` (`e4da7c7`, tag `v0.25.0`, GitHub release created). Both Macs pulled to `e4da7c7` and reinstalled: `status` shows this copy and last install `0.25.0`, 13 agents up to date each, `doctor` 13 passed / 0 failed on both, Codex hooks ran live on both, and the raw `install.sh` and `codeload` tarball at `v0.25.0` resolve. | externally verified 2026-12-29 |
 
 ## Verified and not verified
 
@@ -99,6 +100,7 @@ Verified for the 2026-12-29 round-2 changes:
 - `npm test` (offline, `env -u HERMES_HOME`, Node 26): all suites pass; 7 PowerShell tests skip locally without `pwsh`. New suites: `tests/installer/statusline.test.mjs` (4), `tests/installer/hook-input.test.mjs` (4), `tests/installer/doctor.test.mjs` (13, including Pi, opencode v1/v2 and Claude plugin probes), `tests/test_eval.py` (25, including agentic mode with a stub runner). `verify_repo.py`, `check-doc-sync.py`, `check-md-links.py` and `git diff --check` pass.
 - Sandbox run of `config default off` and `full` against Codex, Pi and opencode installs: rules block stripped or rewritten, `doctor` exits 0 at the matching level and 1 when stale; `--dry-run` changes nothing.
 - `python3 evals/eval.py run --mode agentic --max-usd 2 --dry-run` prints `48 agentic calls to make, 0 already done. Estimate $2.40, limit $2.00.` and makes no call.
+- Release `v0.25.0`: `env -u HERMES_HOME -u OPENCLAW_WORKSPACE npm test`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py` passed; `git push --atomic origin main v0.25.0` pushed commit `e4da7c7` and annotated tag `v0.25.0`; `gh release create v0.25.0 --verify-tag` created the release; both Macs updated and verified as in Current state.
 
 Verified for the 2026-12-29 live capture (item 5, `c590059`):
 
