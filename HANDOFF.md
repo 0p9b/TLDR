@@ -51,7 +51,7 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 | `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
 | `tldr config default`, the default level line in `status`, the ACTIVATION column, `tldr doctor` and the `ultra` numbers | shipped on `main`, not in a release |
 | `tldr doctor` on the maintainer's Mac: 11 passed, 0 failed, 2 not executed (Claude plugin and Pi extension) | externally verified 2026-12-28, read-only |
-| Both Macs at `be06c0f`: studio 7 of 13 agents current, air 11 of 16 current; the rest blocked by the `agents-md` overwrite above. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 after partial refresh |
+| Both Macs at `973a8c9`: every agent `status` lists is up to date (13 on studio, 16 on air); `doctor` 11 passed / 0 failed on studio and 14 passed / 0 failed on air (2 not executed each). The TLDR block was appended to the restored `agents-md` contract files, so both contracts coexist. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 |
 
 ## Verified and not verified
 
@@ -133,7 +133,7 @@ To release `vX.Y.Z`, after approval:
 - npm 12 refuses packages from GitHub without `--allow-git=root`, and npm 10 cannot run a full commit hash from git. So the docs use the flag, and the piped scripts use a tarball URL.
 - The PowerShell tests need `pwsh` and skip without it. GitHub's runners have it.
 - On the maintainer's Macs, `~/.codex/AGENTS.md`, `~/.vibe/AGENTS.md` and `~/.config/opencode/AGENTS.md` are copies of `~/.agents/AGENTS.md` plus the TLDR block. `~/.agents/skills/.bin/agents-md-sync --apply` refreshes the copies and keeps the block.
-- 2026-12-28 23:18–23:19, a `~/dev/agents-md` session (`5274a0d`) replaced the global instruction files on both Macs with the Minimal response contract (sha256 `445fefcc1f2b`), dropping the TLDR fenced block. Backups: `~/backups/agents-md-match-20261228-231833/` (studio) and `~/backups/agents-md-match-20261228-231920/` (air). Affected: studio Hermes, Codex, Grok, Vibe, Copilot, Antigravity; air Hermes, Codex, Grok, Copilot, Antigravity. `tldr status` reports them stale; do not reinstall over them until the user decides which contract owns those files.
+- 2026-12-28 23:18–23:19, a `~/dev/agents-md` session (`5274a0d`) replaced the global instruction files on both Macs with the Minimal response contract (sha256 `445fefcc1f2b`), dropping the TLDR fenced block. Backups: `~/backups/agents-md-match-20261228-231833/` (studio) and `~/backups/agents-md-match-20261228-231920/` (air). Affected: studio Hermes, Codex, Grok, Vibe, Copilot, Antigravity; air Hermes, Codex, Grok, Copilot, Antigravity. Resolved the same day: `node bin/install.js --only ... --non-interactive` re-appends the fenced TLDR block and keeps the contract text; files now sha256 `07cc8234ef1f` (Hermes `d42330db85f4`). If `agents-md-sync --apply` drops the block again, rerun the installer for those agents.
 - Codex rejects `/tldr` as an unknown command. Type `$tldr <level>` there.
 - Codex skips a hook whose definition changed until it is approved again in `/hooks`. On the maintainer's Macs, Syncthing shares `~/.codex/config.toml` and `~/.codex/hooks.json`, so change them on one Mac only, and one approval covers both.
 - opencode v2 finds the plugin folder by itself. A `plugin` entry in a config that has a `plugins` array is wrong, and the installer removes it.
