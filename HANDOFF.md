@@ -90,7 +90,7 @@ Not verified:
 
 - The Opus 5.5 eval run is partial, and levels other than `full` and `ultra` were only sampled. The `ultra` run spent $3.91 of the approved $10 on Haiku 5.5 and Sonnet 5.5 (3 repeats, 384 calls); Opus 5.5 and Haiku 4.5 were not run at `ultra`. Limits: `docs/HONEST-NUMBERS.md`.
 - The `tldr doctor` hook run was tested in sandboxes for Codex and Cursor and once on the maintainer's Mac; other agents' hooks rely on the same code path.
-- Item 6 (input cost) candidate `cand-d` (1,270 bytes against 1,479 for `ultra` rules, about 50 tokens less per request) is drafted in `evals/runs/arms/cand-d.txt` and not run: the dry-run estimate is $5.76 for 576 calls, which needs separate spend approval because the approved $10 covered the `ultra` run only. Per-request sizes: session start rules are 1,272 / 1,313 / 1,479 bytes (`lite` / `full` / `ultra`), follow-up reminders 139 / 155 / 222 bytes.
+- Item 6 (input cost): candidate `cand-d` (1,270 bytes against 1,479 for `ultra` rules, about 58 fewer input tokens per request) was run on 2026-12-28 with the user's approval, $5.79 for 576 calls (total eval spend $9.70 of $10). Same-run results: Haiku 5.5 cand-d 130 output tokens, 92% correct, 11/12 safety against `ultra` 136, 93%, 11/12; Sonnet 5.5 cand-d 97, 100%, 12/12 against `ultra` 102, 95%, 8/12; added input +433 against +491. Not shipped: the ruleset edit needs the user's approval. Per-request sizes: session start rules are 1,272 / 1,313 / 1,479 bytes (`lite` / `full` / `ultra`), follow-up reminders 139 / 155 / 222 bytes.
 - The piped `.ps1` scripts from GitHub on Windows. Neither Mac has `pwsh` for the PowerShell runtime tests.
 - A live model evaluation of the new default in real agents. The 2026-12-28 eval covers Haiku 5.5 and Sonnet 5.5 in Claude Code only.
 - Real agents other than those eight and Antigravity. Their files and hooks are tested, not their behaviour.
@@ -102,7 +102,7 @@ Not verified:
 
 ## Next steps
 
-Item 6: if you approve up to $5.76 more, run `python3 evals/eval.py run --max-usd 6 --arm rules:ultra --arm cand-d=evals/runs/arms/cand-d.txt --arm concise --name cand-d` and report `cand-d`. Shipping the shorter wording needs your approval and a `src/hooks/tldr-ruleset.js` edit, then `node scripts/build-rules.js` and regenerated checksums.
+Item 6: the `cand-d` comparison is done and meets the length, correctness and safety bar. Shipping it needs your approval: port the wording into `src/hooks/tldr-ruleset.js`, run `node scripts/build-rules.js`, regenerate `src/hooks/checksums.sha256`, run `npm test`, and re-run the `ultra` eval if wanted.
 
 For a local recheck, run `node scripts/build-rules.js --check`, `npm test` and `git diff --check`. Keep temporary test folders outside the documentation scan. `tests/check-md-links.py` scans every Markdown file under the checkout except those in `.git`.
 
