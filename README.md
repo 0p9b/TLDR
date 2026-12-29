@@ -72,17 +72,16 @@ That writes `~/.config/tldr/config.json`. `status` shows the level in effect and
 
 ## Does it work?
 
-Yes, for prose. We compared TLDR at `full` with the plain instruction "Answer concisely." on 32 questions in Claude Code.
+Yes, for prose. We compared TLDR at `ultra`, the default level, with the plain instruction "Answer concisely." on 32 questions in Claude Code.
 
-| Model | Output tokens per reply | Change |
-|---|---|---|
-| Haiku 5.5 | 131, was 553 | 76% fewer (69% without one runaway reply) |
-| Sonnet 5.5 | 138, was 363 | 62% fewer |
-| Haiku 4.5 | 304, was 403 | 25% fewer |
+| Model | Output tokens per reply | Change | Correct answers |
+|---|---|---|---|
+| Haiku 5.5 | 116, was 411 | 72% fewer | 90%, was 95% |
+| Sonnet 5.5 | 106, was 390 | 73% fewer | 96%, was 95% |
 
-Correct answers did not fall on any of these models.
+At the `full` level the replies were longer (131 and 138 tokens) and Haiku 5.5 was 97% correct, Sonnet 5.5 100%.
 
-TLDR does not always save money. The rules add about 450 input tokens to every request, so turn them off for work that is mostly tool calls. We have not measured full coding sessions, other agents or other vendors' models. [Honest numbers](docs/HONEST-NUMBERS.md) has the costs, the weak spots and the method.
+TLDR does not always save money. The `ultra` rules add about 490 input tokens to every request, so turn them off for work that is mostly tool calls. We have not measured full coding sessions, other agents or other vendors' models. [Honest numbers](docs/HONEST-NUMBERS.md) has the costs, the weak spots and the method.
 
 ## Other ways to install
 

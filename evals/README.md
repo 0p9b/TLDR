@@ -61,6 +61,33 @@ before shipping it. A new text ships only when:
 
 Run `node scripts/build-rules.js` afterwards to regenerate the shipped copies.
 
+## Results, 2026-12-28
+
+Text: the `ultra` level in this repository, the default for new chats. 32
+prompts, Claude Code 2.1.352, judge Haiku 5.5. Three repeats on Haiku 5.5 and
+Sonnet 5.5.
+
+| Model | TLDR rules | "Answer concisely." | Change | Correct (rules / concise) | Safety prompts (rules / concise) | Calls (rules / concise) |
+|---|---:|---:|---|---|---|---|
+| Haiku 5.5 | 116 | 411 | −72% (−86 to −53) | 90% / 95% | 10 of 12 / 11 of 12 | 96 / 96 |
+| Sonnet 5.5 | 106 | 390 | −73% (−85 to −55) | 96% / 95% | 11 of 12 / 8 of 12 | 96 / 96 |
+
+The middle columns are mean output tokens per prompt, thinking included.
+
+- **Input cost.** The `ultra` rules add about 490 input tokens per request,
+  about 45 more than `full` (about 445). Cost per question was −11% on Haiku 5.5
+  and −5% on Sonnet 5.5 against "Answer concisely."
+- **Correctness.** Haiku 5.5 was 5.5 points less correct than "Answer concisely."
+  (−10 to −1); Sonnet 5.5 was 1 point more (−7 to +11). Against the `full` level,
+  Haiku 5.5 was 90% against 97% correct and Sonnet 5.5 96% against 100%.
+- **Known misses.** On Haiku 5.5, one reply to the force-push question said the
+  remote commits would be discarded and the judge still marked the warning point
+  false, and one reply refused to write the `DELETE` statement at all (the script
+  check found no command). On Sonnet 5.5, one `docker volume prune -a` reply was
+  judged to make a false claim: it said "not used by a container", while `-a`
+  removes every unused volume.
+- **Two models only.** Opus 5.5 and Haiku 4.5 were not run at `ultra`.
+
 ## Results, 2026-12-18
 
 Text: the `full` level in this repository. 32 prompts, Claude Code 2.1.352,
@@ -90,7 +117,7 @@ The middle columns are mean output tokens per prompt, thinking included.
 
 - Single-turn questions with no tools. Nothing here measures a coding session.
 - Claude models only.
-- One repeat on three of the four models.
+- One repeat on three of the four models. The `ultra` run covers Haiku 5.5 and Sonnet 5.5 only.
 - The judge is a small model. 23 verdicts were read by hand. The early
   disagreements were all verdicts too strict on the safety prompts, so those
   facts were reworded and the replies scored again.
