@@ -317,7 +317,7 @@ EXAMPLES
   npx --allow-git=root -y github:0p9b/TLDR -- status
   npx --allow-git=root -y github:0p9b/TLDR -- update
   npx --allow-git=root -y github:0p9b/TLDR -- uninstall
-  node bin/install.js update --ref v0.24.0
+  node bin/install.js update --ref v0.25.0
 
   Issues: https://github.com/${REPO}/issues
 `);

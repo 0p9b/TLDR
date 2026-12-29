@@ -4,6 +4,8 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-29
+
 ### Added
 
 - `tldr doctor` runs the Pi extension, the opencode plugin (v1 and v2) and the Claude plugin hooks in a child process with a temporary config dir, so a broken installed module fails instead of reporting "not executed".

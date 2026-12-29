@@ -2,17 +2,17 @@
 
 ## Status
 
-2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
+2026-12-18: the plan in `docs/plans/2026-12-18-make-tldr-deeper-and-measured.md` is released as `v0.22.0`. `v0.23.0` (2026-12-19) adds opencode v2, Vibe, Lite Agent, A0 Lite and Pi-Bolt. `v0.23.1` (2026-12-19) adds the new website. `v0.24.0` (2026-12-19) keeps only the levels `off`, `lite`, `full` and `ultra`, and has rewritten docs. `v0.25.0` (2026-12-29) ships the Unreleased changes below (`ultra` default, 21 native agents, `tldr doctor`, `config default`, statusline hashed ids, `TLDR_DEBUG`/`TLDR_DEBUG_FILE`, round-2 audit fixes and the agentic eval harness). TLDR is installed on both of the maintainer's Macs (`studio` and `air`).
 
 Unreleased: `ultra` is the default for new chats and bundled rules. Existing level preferences still apply. `ultra` replies are capped at two short fragments by default, plus any safety warning. Pi and Pi-Bolt preserve a single `~/AGENTS.md` when it carries the explicit fleet TLDR block. The Pi extension still adds its rules as a section without replacing the system prompt. 21 formerly skill-only agents now get native rules and the skill (Continue, Roo, Augment, Bob and Kiro via `rulesMode: 'file'`; Kilo, Goose and Warp via `skillsDir`); eight of them also get hooks (`claude-json`, `qwen`, `trae`, `droid`, `copilot` styles). The `file:` detect clause works, and no provider is `soft` any more. `tldr config default <level>` sets the user default, `tldr status` shows the default level and its source, `tldr --list` shows each agent's activation kind, and `tldr doctor` runs the installed hooks read-only. `evals/eval.py report` keeps different rules texts under one arm name apart. The `ultra` level is measured and published, with the shorter wording from the `cand-d` comparison shipped (`TLDR.md` 1,175 bytes, about 430 added input tokens per request). See `CHANGELOG.md` and `docs/plans/2026-12-28-10x-followups.md`.
 
 Bare commands now activate TLDR for one chat even when startup is `off`. The parser distinguishes direct requests from examples. Invalid defaults no longer hide valid settings.
 
-Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: `config default <level>` rewrites installed rules files and strips the block at `off`; `doctor` fails on a stale rules block and runs the Pi extension, opencode plugin and Claude plugin hooks; dead `soft` provider code is removed; the statusline resolves hashed session ids; `TLDR_DEBUG=1` / `TLDR_DEBUG_FILE` logs hook input key names only; `evals/eval.py run --mode agentic` is a spend-gated tool-use harness with 4 fixture tasks, not yet run. Live capture of hook payload keys is done for Claude Code, Codex, Copilot and Antigravity (`studio`); see the capture table under Verified.
+In `v0.25.0` (2026-12-29), the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: `config default <level>` rewrites installed rules files and strips the block at `off`; `doctor` fails on a stale rules block and runs the Pi extension, opencode plugin and Claude plugin hooks; dead `soft` provider code is removed; the statusline resolves hashed session ids; `TLDR_DEBUG=1` / `TLDR_DEBUG_FILE` logs hook input key names only; `evals/eval.py run --mode agentic` is a spend-gated tool-use harness with 4 fixture tasks, not yet run. Live capture of hook payload keys is done for Claude Code, Codex, Copilot and Antigravity (`studio`); see the capture table under Verified.
 
 ## Done
 
-`CHANGELOG.md`, sections `0.22.0` to `0.24.0`, lists what changed.
+`CHANGELOG.md`, sections `0.22.0` to `0.25.0`, lists what changed.
 
 - `3d589e5`: all of it.
 - `a02e3e3`: install commands that work on npm 12.
@@ -39,25 +39,26 @@ Unreleased, 2026-12-29, the six items of `docs/plans/2026-12-29-10x-audit-round-
 - `ad05217`: the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`.
 - `187d4a6`: handoff SHA refresh.
 - `c590059`: `TLDR_DEBUG_FILE=<path>` capture sink in `src/hooks/tldr-hook-input.js`, its test and docs; hook checksums regenerated.
+- Tag `v0.25.0` (2026-12-29): the release of the `Unreleased` changes above; version bumped in `package.json`, `src/plugins/tldr-pi/package.json`, `.github/CITATION.cff`, `bin/install.js`, `docs/INSTALL.md`, `bin/lib/manifest.js` (`PINNED_REF`), the three install shims and the six hook scripts.
 
 ## Current state
 
 | Claim | Label |
 |---|---|
-| Chat-only activation, direct requests, command precedence and fallback to the next valid setting | shipped on `main`, not in a release |
+| Chat-only activation, direct requests, command precedence and fallback to the next valid setting | released in `v0.25.0` |
 | The installer, hooks, plugins and evals described in `CLAUDE.md` | shipped on `main` |
 | `npx --allow-git=root -y github:0p9b/TLDR` runs `main`, not local changes | externally verified for earlier revisions |
 | The piped `src/hooks` scripts install the pinned version | externally verified |
 | Claude Code, Codex, opencode, Hermes, Pi-Bolt, Vibe, Lite Agent and A0 Lite have TLDR on both Macs, installed from `v0.24.0` | externally verified |
 | `docs/` is published on GitHub Pages | externally verified |
 | Both Macs run `26715c1` for every harness they have: 15 on `air` (Claude Code, Hermes, Codex, Pi, Feynman, Pi Roam, Grok, dsh, Vibe, Lite Agent, A0 Lite, Antigravity, Qoder, Devin, Goose) and 12 on `studio` (the same minus Qoder, Devin, Goose); rules and hook outputs checked on both | externally verified |
-| `ultra` default, `ultra` length cap and Pi home-rule support | shipped on `main`, not in a release |
+| `ultra` default, `ultra` length cap and Pi home-rule support | released in `v0.25.0` |
 | The nine agents that `status` lists, Antigravity included, have the `b4fdc71` rules on both Macs | externally verified for `b4fdc71`; on `studio`, eight are up to date with `48925f8` and Claude Code is disabled at `b4fdc71` (stale) |
 | Pi-Bolt uses `~/AGENTS.md` and does not have a Pi-local `AGENTS.md` on either Mac | externally verified |
-| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.24.0` | externally verified for the two `.sh` scripts, shipped for `install.ps1` |
-| `tldr config default`, the default level line in `status`, the ACTIVATION column, `tldr doctor` and the `ultra` numbers | shipped on `main`, not in a release |
+| `install.sh`, `install-full.sh` and `install.ps1` without a clone install `v0.25.0` | verified for the two `.sh` scripts and `install.ps1` in prior releases; `v0.25.0` bump checked by `verify_repo.py` |
+| `tldr config default`, the default level line in `status`, the ACTIVATION column, `tldr doctor` and the `ultra` numbers | released in `v0.25.0` |
 | `tldr doctor` on the maintainer's Mac: 11 passed, 0 failed, 2 not executed (Claude plugin and Pi extension) | externally verified 2026-12-28, read-only |
-| Round-2 changes: `config default` rewrites rules files, `doctor` probes Pi/opencode/Claude plugin, statusline hashed ids, `TLDR_DEBUG` key log, agentic eval harness | written and tested in sandboxes; not in a release, not verified on live agents |
+| Round-2 changes: `config default` rewrites rules files, `doctor` probes Pi/opencode/Claude plugin, statusline hashed ids, `TLDR_DEBUG` key log, agentic eval harness | released in `v0.25.0`; hook and plugin probes verified on both Macs, sandbox tests cover the rest |
 | Both Macs at `main`: every agent `status` lists is up to date (13 on studio, 16 on air); `doctor` 11 passed / 0 failed on studio and 14 passed / 0 failed on air (2 not executed each). The TLDR block was appended to the restored `agents-md` contract files, so both contracts coexist. Pi-Bolt modules copied on both Macs. | externally verified 2026-12-28 |
 | Both Macs at `5ffe5e4`: 13 agents each (studio and air), all up to date; `tldr doctor` 13 passed / 0 failed on both. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. Active installed hook files and Pi-Bolt modules match `src/hooks/`. | externally verified 2026-12-29 |
 | Devin, Goose and Qoder removed from `air` on 2026-12-29 at the user's request: TLDR uninstalled, their config dirs deleted, backup at `~/backups/tldr-nuked-agents-20261229`. `air` now has the same 13 agents as `studio`. | externally verified 2026-12-29 |
@@ -136,7 +137,7 @@ Not verified:
 
 - Antigravity on `air`: `agy` is logged in in the GUI session but SSH runs fail with "authentication required" because the login keychain is locked. Run one prompt in air's Terminal (not SSH) to capture its live payload keys.
 - Item 6 spend: run `python3 evals/eval.py run --mode agentic --max-usd <N>` only after approving the spend; show the `--dry-run` estimate first, then add results to `evals/README.md`.
-- A release needs separate approval. Keep `PINNED_REF` at `v0.24.0` until then.
+- Future releases need separate approval. `v0.25.0` is released and `PINNED_REF` names it.
 - Public history at `583a53d` still holds `graphify-out/` and a local home path. Decision: leave it; no history rewrite.
 
 ## Next steps
@@ -157,11 +158,11 @@ To release `vX.Y.Z`, after approval:
 
 ## Gotchas
 
-- The piped installer reads the pinned release (`v0.24.0`), not this checkout.
-- On `studio`, `~/.claude/settings.json` has `"tldr@tldr": false` and the cached Claude Code plugin is `b4fdc7151737` (stale). Do not re-enable it unless asked.
+- The piped installer reads the pinned release (`v0.25.0`), not this checkout.
+- On `studio`, the active Claude Code plugin cache is `c59005961dda`; older cache folders remain but are not active.
 - A Hermes shell exports `HERMES_HOME`. Before `b4fdc71`, `npm test` in such a shell removed TLDR from the real Hermes home. `tests/run-all.mjs` now drops the variable. A test file run on its own does not have that guard: use `env -u HERMES_HOME`.
 - Pi-Bolt on the maintainer's Macs loads its own copy of the rules. After a rules change, copy `tldr-config.js` and `tldr-ruleset.js` from `src/hooks/` to `~/dev/pi-extensions/modules/tldr/lib/`.
-- The pinned `v0.24.0` scripts predate the Pi home-rule support and can recreate the Pi-local file. Until the next release, use `node bin/install.js --only pi --non-interactive` from the updated checkout. See [Use only your home instructions in Pi](docs/INSTALL.md#use-only-your-home-instructions-in-pi).
+- The pinned `v0.25.0` scripts include the Pi home-rule support; older pinned releases (`v0.24.0` and earlier) can recreate the Pi-local file.
 - In Pi, returning `{ systemPrompt }` from `before_agent_start` replaces the whole prompt and discards the sections of other extensions. Change `event.systemPromptOptions.sections` instead.
 - A push to `main` reaches `npx --allow-git=root -y github:0p9b/TLDR` users at once, and publishes `docs/` to GitHub Pages.
 - `PINNED_REF` and the six hook scripts must name the same version, and it must have every file in `HOOK_FILES`. `v0.21.0` does not.
