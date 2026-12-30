@@ -114,6 +114,14 @@ Verified for the 2026-12-30 skill-only `status`/`doctor` check:
 - Stress checks pass: valid vs broken symlink to `SKILL.md`, directory at `SKILL.md`, and standalone `bin/lib/doctor.js` load without `src/`.
 - Live `node bin/install.js status --no-color` and `node bin/install.js doctor --no-color` on `studio`: 13 agents up to date, 13 passed / 0 failed / 0 not executed.
 
+Verified for the 2026-12-30 prose-reduction rollout (`70f17ae`):
+
+- Full repo gate (`env -u HERMES_HOME -u OPENCLAW_WORKSPACE npm test`, `node scripts/build-rules.js --check`, `python3 -B tests/verify_repo.py`, `python3 -B tests/check-doc-sync.py`, `python3 -B tests/check-md-links.py`, `git diff --check`) plus 3 stress checks on Antigravity malformed/2 MB inputs, `session.system()` recency branches, and `reminder()` constraints passed.
+- Both Macs (`studio`, `air`) synced and refreshed: `status` 10/10 up to date (`claude` plugin `70f17ae8b84f`, `hermes`, `codex`, `pi`, `pi-roam`, `mistral`, `lite-agent`, `a0lite`, `copilot`, `antigravity`), `doctor` `10 passed / 0 failed / 0 not executed` on both, 13/13 installed rules, hook, and Pi-Bolt module files hash-identical (`MISMATCHES: 0`).
+- Live prose probes (`"What is a closure in JavaScript?"`): `studio` — `claude` 13w (and 5w; safety 18w), `codex` 12w, `pi-bolt` 16w (and 6w), `hermes` 9w, `vibe` 6w, `lite` 6w, `a0lite` 5w, `copilot` 13w; `air` — `claude` 14w (and 7w; safety 22w), `codex` 15w, `pi-bolt` 16w (and 10w), `hermes` 8w, `lite` 6w, `a0lite` 6w, `copilot` 15w.
+- Blocked live probes (user gates): `studio` `agy` signed out (`agy login` required); `air` `vibe` and `agy` over SSH hit locked macOS Keychain (run in `air` GUI Terminal). `pi-roam` is GUI-only (files hash-identical, `status`/`doctor` pass on both Macs).
+- Website (`docs/index.html`) updated to 2026-12-30 measured `ultra` numbers; dated handoff written to `handoffs/tldr-prose-10x-rollout_handoff_12-30-2026_16-53.md`.
+
 Verified for the 2026-12-30 two-Mac fleet setup and retirements:
 
 - Both Macs (`studio`, `air`) synced at `140b8b2`, clean tree, `doctor` `10 passed / 0 failed / 0 not executed` on both, all 10 agents' instruction files and Pi-Bolt modules hash-identical across Macs.

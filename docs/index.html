@@ -246,7 +246,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
       <h1>Short answers from your coding agent</h1>
       <p class="lead">TLDR is a free set of rules for Claude Code, Codex, Gemini and 42 other AI coding agents. They give the verdict first and skip the filler.</p>
       <div class="cmd"><code>npx --allow-git=root -y github:0p9b/TLDR</code><button class="copy" type="button" data-copy="npx --allow-git=root -y github:0p9b/TLDR">Copy<span class="sr"> command</span></button></div>
-      <p class="fact">Sonnet 5.5 replies average 97 tokens, against 382 with “Answer concisely.” <a href="#numbers">See the numbers</a></p>
+      <p class="fact">Sonnet 5.5 replies average 83 tokens, against 390 with “Answer concisely.” <a href="#numbers">See the numbers</a></p>
     </div>
     <div class="owl"><picture><source type="image/avif" srcset="assets/owl-480.avif 480w, assets/owl.avif 735w" sizes="(max-width:900px) min(88vw,460px), 700px"><img src="assets/owl.webp" width="735" height="512" fetchpriority="high" alt="The TLDR owl, scissors in hand, sitting inside a long scroll of text with a sticky note that reads “TL;DR Verdict first.”"></picture></div>
   </div>
@@ -287,20 +287,20 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
 <section class="sec numbers road" id="numbers">
   <div class="wrap">
     <div class="top">
-      <h2>Replies 75% shorter on Sonnet 5.5</h2>
-      <p>32 questions in Claude Code at the <code>ultra</code> level, the default, against the plain instruction “Answer concisely.” Correct answers were 92% against 95% on Haiku 5.5 and 100% against 95% on Sonnet 5.5. <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md">Read the method</a></p>
+      <h2>Replies 79% shorter on Sonnet 5.5</h2>
+      <p>32 questions in Claude Code at the <code>ultra</code> level, the default, against the plain instruction “Answer concisely.” Correct answers were 97% against 98% on Sonnet 5.5 and 81% against 97% on Haiku 5.5 (use <code>full</code> on small models for higher completeness). <a href="https://github.com/0p9b/TLDR/blob/main/docs/HONEST-NUMBERS.md">Read the method</a></p>
     </div>
     <table>
-      <caption class="sr">Output tokens per reply, ultra level, measured 28 December 2026</caption>
+      <caption class="sr">Output tokens per reply, ultra level, measured 30 December 2026</caption>
       <thead><tr><th class="sr" scope="col">Model</th><th scope="col" style="--k:var(--sign)">Tokens per reply with TLDR</th><th scope="col" style="--k:#8D949B">With “Answer concisely.”</th><th class="sr" scope="col">Change</th></tr></thead>
       <tbody>
-<tr title="Haiku 5.5: 130 tokens with TLDR, 419 without, 69% fewer"><th scope="row">Haiku 5.5</th>
-<td class="t"><i style="--w:0.3103"></i><b>130</b></td><td class="c"><i style="--w:1.0000"></i><b>419</b></td><td class="p">69% fewer</td></tr>
-<tr title="Sonnet 5.5: 97 tokens with TLDR, 382 without, 75% fewer"><th scope="row">Sonnet 5.5</th>
-<td class="t"><i style="--w:0.2315"></i><b>97</b></td><td class="c"><i style="--w:0.9117"></i><b>382</b></td><td class="p">75% fewer</td></tr>
+<tr title="Haiku 5.5: 111 tokens with TLDR, 410 without, 73% fewer"><th scope="row">Haiku 5.5</th>
+<td class="t"><i style="--w:0.2707"></i><b>111</b></td><td class="c"><i style="--w:1.0000"></i><b>410</b></td><td class="p">73% fewer</td></tr>
+<tr title="Sonnet 5.5: 83 tokens with TLDR, 390 without, 79% fewer"><th scope="row">Sonnet 5.5</th>
+<td class="t"><i style="--w:0.2024"></i><b>83</b></td><td class="c"><i style="--w:0.9512"></i><b>390</b></td><td class="p">79% fewer</td></tr>
       </tbody>
     </table>
-    <p class="note">Measured 28 December 2026, thinking included. Safety prompts: 11 of 12 against 9 of 12 on Haiku 5.5, 12 of 12 against 8 of 12 on Sonnet 5.5.</p>
+    <p class="note">Measured 30 December 2026, thinking included. Safety prompts: 11 of 12 against 10 of 12 on Haiku 5.5, 12 of 12 against 11 of 12 on Sonnet 5.5. On the 31 non-detail prompts, replies average 17 words on Sonnet 5.5 and 10 on Haiku 5.5.</p>
     <h3>At the <code>full</code> level</h3>
     <table>
       <caption class="sr">Output tokens per reply, full level, measured 18 December 2026</caption>
@@ -319,7 +319,7 @@ footer p{width:100%;font-size:16px;color:#C3C6CA}
     <p class="note">Measured 18 December 2026, thinking included. One runaway reply inflates the Haiku 5.5 result; without that question it is 69%.</p>
     <div class="trade">
       <div><h3>Where it pays off</h3><p>Explanations, comparisons, error help and yes or no questions shrink the most. A reply took 1.6 seconds instead of 3.7 on Sonnet 5.5.</p></div>
-      <div><h3>Where it costs you</h3><p>The rules add about 430 input tokens to every request. Turn them off for work that is mostly tool calls. We have not measured full coding sessions, other agents or other vendors’ models.</p></div>
+      <div><h3>Where it costs you</h3><p>The rules add about 458 input tokens to every request. Turn them off for work that is mostly tool calls, and use <code>full</code> on small models if you see dropped secondary facts.</p></div>
     </div>
   </div>
 </section>
