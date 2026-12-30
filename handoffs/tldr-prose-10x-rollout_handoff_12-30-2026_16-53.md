@@ -7,7 +7,7 @@
 - Continues from: tldr-v0-24-0-release_handoff_12-19-2026_17-18.md
 
 ## Current state
-The 10x prose-reduction pass (`70f17ae`) is merged to `main`, pushed to `origin/main`, pulled on `air`, and rolled out to all 10 TLDR-installed agents on both `studio` and `air` (`status` 10/10 up to date, `doctor` 10/10 pass, 13/13 rules/hook/Pi-Bolt files hash-identical across Macs). Repo docs (`README.md`, `docs/HONEST-NUMBERS.md`, `evals/README.md`, `CHANGELOG.md`, `HANDOFF.md`) and the GitHub Pages site (`docs/index.html`) are updated with the 2026-12-30 measured eval numbers. Three live CLI probes remain gated by per-Mac sign-in / macOS Keychain lock (`agy` on `studio`, `vibe` and `agy` over SSH on `air`).
+The 10x prose-reduction pass (`70f17ae`) is merged to `main`, pushed to `origin/main`, pulled on `air`, and rolled out to all 10 TLDR-installed agents on both `studio` and `air` (`status` 10/10 up to date, `doctor` 10/10 pass, 13/13 rules/hook/Pi-Bolt files hash-identical across Macs). Repo docs (`README.md`, `docs/HONEST-NUMBERS.md`, `evals/README.md`, `CHANGELOG.md`, `HANDOFF.md`) and the GitHub Pages site (`docs/index.html`) are updated with the 2026-12-30 measured eval numbers. All 10/10 agents on `air` and 9/10 on `studio` are verified live; only `studio` `agy` remains gated on `agy login`.
 
 ## Done
 - Tightened `ultra` in `src/hooks/tldr-ruleset.js` (`70f17ae`) to a single-line 1–2 bare-fragment cap with 6-word single-fact target, banning second paragraphs, lists, unasked code blocks, parentheticals, examples, and tips; capped `SAFETY` to one short sentence; removed the 150-word `TLDR:` footer from all levels; added tool-narration suppression to `SHARED` and `reminder()`.
@@ -15,7 +15,7 @@ The 10x prose-reduction pass (`70f17ae`) is merged to `main`, pushed to `origin/
 - Updated `src/hooks/tldr-session.js` so `session.system()` (opencode/Pi) appends `reminder(level)` even when `AGENTS.md` already carries `marker(level)`.
 - Rebuilt all generated rules (`node scripts/build-rules.js`) and `src/hooks/checksums.sha256`; verified 3-round evals (`$9.26` total spend): Sonnet 5.5 `83` output tok (−79% vs `concise`, −39% non-detail reply tok vs prior `ultra`, `97%` correct, `12/12` safety), Haiku 5.5 `111` output tok (−73%, −50% non-detail reply tok, `11/12` safety, `81%` correct), 4-task agentic spike `16/16` checks passed (`15.5w` vs `22.4w` prior `ultra` and `39.9w` `concise`).
 - Refreshed all 10 installed agents on both `studio` and `air` (`claude` plugin `70f17ae8b84f`, `hermes`, `codex`, `pi`, `pi-roam`, `mistral`, `lite-agent`, `a0lite`, `copilot`, `antigravity`), copied `tldr-{config,ruleset,session}.js` to `~/dev/pi-extensions/modules/tldr/lib/` and `commands/tldr.md` to `~/.claude/commands/tldr.md` on both Macs.
-- Verified 13/13 installed rules, hook, and Pi-Bolt module files hash-identical across `studio` and `air`, plus live prose probes on `studio` (`claude` 13w, `codex` 12w, `pi-bolt` 16w, `hermes` 9w, `vibe` 6w, `lite` 6w, `a0lite` 5w, `copilot` 13w; `claude` safety 18w) and `air` (`claude` 14w, `codex` 15w, `pi-bolt` 16w, `hermes` 8w, `lite` 6w, `a0lite` 6w, `copilot` 15w; `claude` safety 22w).
+- Verified 13/13 installed rules, hook, and Pi-Bolt module files hash-identical across `studio` and `air`, plus live prose probes on `studio` (`claude` 13w, `codex` 12w, `pi-bolt` 16w, `hermes` 9w, `vibe` 6w, `lite` 6w, `a0lite` 5w, `copilot` 13w; `claude` safety 18w) and `air` (`claude` 14w, `codex` 15w, `pi-bolt` 16w, `hermes` 8w, `vibe` 21w via Terminal, `lite` 6w, `a0lite` 6w, `copilot` 15w, `agy` 6w via Terminal; `claude` safety 22w).
 - Updated `docs/index.html`, `README.md`, `docs/HONEST-NUMBERS.md`, `evals/README.md`, `CHANGELOG.md`, and `HANDOFF.md`.
 
 ## Decisions
@@ -28,12 +28,10 @@ The 10x prose-reduction pass (`70f17ae`) is merged to `main`, pushed to `origin/
 
 ## Next steps
 1. On `studio` (local Terminal): run `agy login`, then `agy -p "What is a closure in JavaScript?" --print-timeout 45s` to verify live Antigravity CLI prose.
-2. On `air` (local GUI Terminal, where login keychain is unlocked): run `vibe -p "What is a closure in JavaScript?"` and `agy -p "What is a closure in JavaScript?" --print-timeout 45s` to verify live prose on `air`.
-3. When ready to cut `v0.26.0`, follow the release checklist in `HANDOFF.md` (requires explicit approval).
+2. When ready to cut `v0.26.0`, follow the release checklist in `HANDOFF.md` (requires explicit approval).
 
 ## Blockers and open questions
-- `studio` `agy`: signed out (`Error: authentication required. Run 'agy login'`). Unblocked by running `agy login` on `studio`.
-- `air` `vibe` and `agy` over SSH: macOS Keychain is locked in SSH sessions. Unblocked by running those two probes in `air`'s local GUI Terminal.
+- `studio` `agy` 1.6.6: returns `Error: authentication required. Run 'agy login'` even in `studio` Terminal. Unblocked by running `agy login` on `studio`.
 - `pi-roam` (both Macs): GUI-only app with no CLI; `~/.config/pi/AGENTS.md` and `SKILL.md` are hash-identical and pass `tldr status`/`doctor`.
 
 ## Key files
