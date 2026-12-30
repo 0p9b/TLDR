@@ -84,6 +84,34 @@ No agentic run has been made yet, so there are no results to report. A run is
 spend-gated: show the `--dry-run` estimate first and run only with an approved
 `--max-usd`. Do not tune the rules from one run.
 
+## Results, 2026-12-30
+
+Text: the updated `ultra` level in this repository (single-line cap, 6-word
+single-fact target, no 150-word `TLDR:` footer, tool-narration suppression,
+1-sentence safety cap). 32 single-turn prompts, judge Haiku 5.5, 3 repeats on
+Haiku 5.5 and Sonnet 5.5 (same-run comparison with `concise` and the previous
+2026-12-28 `ultra` wording).
+
+| Model | TLDR `ultra` | Previous `ultra` | "Answer concisely." | Change vs concise | Correct (new / prev / concise) | Safety (new / prev / concise) | Calls |
+|---|---:|---:|---:|---|---|---|---|
+| Haiku 5.5 | 111 | 121 | 410 | −73% (−89 to −51) | 81% / 90% / 97% | 11/12 / 12/12 / 10/12 | 96 each |
+| Sonnet 5.5 | 83 | 103 | 390 | −79% (−88 to −65) | 97% / 98% / 98% | 12/12 / 10/12 / 11/12 | 96 each |
+
+- **31 non-detail prompts:** Sonnet 5.5 dropped from 28.8 words (70.9 reply
+  tokens) to 17.1 words (43.4 reply tokens, −39%); Haiku 5.5 dropped from 22.5
+  words (58.8 reply tokens) to 10.3 words (29.4 reply tokens, −50%).
+- **Input cost:** +458 input tokens per request (+25 vs previous `ultra`). Cost
+  per question was −9.7% on Haiku 5.5 and −9.8% on Sonnet 5.5 against "Answer
+  concisely."
+- **Known tradeoff:** Haiku 5.5 correctness dropped to 81% (dropping secondary
+  facts like the fix on `error-cors` or the premise correction on `premise-get`).
+  Sonnet 5.5 held 97% with 12/12 safety.
+- **Agentic spike (`--mode agentic`, 4 tasks × 2 models × 2 reps = 48 calls):**
+  all 16/16 script checks passed per arm; final reply prose averaged 15.5 words
+  vs 22.4 (previous `ultra`, −31%) and 39.9 (`concise`, −61%); total output
+  tokens including tool calls were 573 vs 598 (previous `ultra`) and 546
+  (`concise`, which averaged 2.81 tool calls vs 3.56).
+
 ## Results, 2026-12-28
 
 Text: the `ultra` level in this repository, the default for new chats. 32

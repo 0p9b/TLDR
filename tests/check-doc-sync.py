@@ -55,9 +55,9 @@ console.log(JSON.stringify(out));
 """], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 for name, text in forms.items():
     if name.startswith("reminder "):
-        expect_contains(text, "Keep safety warnings.", name)
+        expect_contains(text, "Keep 1-sentence safety warnings.", name)
     else:
-        expect_contains(text, "Never leave out a warning about a destructive, irreversible or security-sensitive action.", name)
+        expect_contains(text, "Never omit a warning for a destructive, irreversible or security-sensitive action; state it in one short sentence.", name)
 
 # install.sh and the docs find an installed copy by this heading.
 expect_contains(prompt, "## Prime directive", "TLDR.md")

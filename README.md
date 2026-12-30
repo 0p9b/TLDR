@@ -76,12 +76,12 @@ Yes, for prose. We compared TLDR at `ultra`, the default level, with the plain i
 
 | Model | Output tokens per reply | Change | Correct answers |
 |---|---|---|---|
-| Haiku 5.5 | 130, was 419 | 69% fewer | 92%, was 95% |
-| Sonnet 5.5 | 97, was 382 | 75% fewer | 100%, was 95% |
+| Haiku 5.5 | 111, was 410 | 73% fewer | 81%, was 97% |
+| Sonnet 5.5 | 83, was 390 | 79% fewer | 97%, was 98% |
 
-At the `full` level the replies were longer (131 and 138 tokens) and Haiku 5.5 was 97% correct, Sonnet 5.5 100%.
+On the 31 non-detail prompts, `ultra` averages 17 words on Sonnet 5.5 and 10 words on Haiku 5.5 (41% and 54% shorter than the previous `ultra` wording). On small models like Haiku 5.5, `ultra` can drop secondary facts; use `full` if you want 97% correctness there (131 tokens on Haiku 5.5, 138 on Sonnet 5.5 at 100%).
 
-TLDR does not always save money. The `ultra` rules add about 430 input tokens to every request, so turn them off for work that is mostly tool calls. We have not measured full coding sessions, other agents or other vendors' models. [Honest numbers](docs/HONEST-NUMBERS.md) has the costs, the weak spots and the method.
+TLDR does not always save money. The `ultra` rules add about 458 input tokens to every request, so turn them off for work that is mostly tool calls. [Honest numbers](docs/HONEST-NUMBERS.md) has the costs, the weak spots, the 4-task agentic spike and the method.
 
 ## Other ways to install
 
@@ -100,7 +100,7 @@ curl -fsSL https://raw.githubusercontent.com/0p9b/TLDR/main/install.sh | bash -s
 
 Add `--with-hermes` to merge the prompt into `~/.hermes/SOUL.md` too.
 
-The command above downloads the prompt from the pinned release. In this checkout, [`TLDR.md`](TLDR.md) is that prompt (1,175 bytes). You can also paste it into any agent's system prompt or rules file.
+The command above downloads the prompt from the pinned release. In this checkout, [`TLDR.md`](TLDR.md) is that prompt (1,262 bytes). You can also paste it into any agent's system prompt or rules file.
 
 ## Check, update, uninstall
 

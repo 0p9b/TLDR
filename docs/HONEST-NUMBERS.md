@@ -9,7 +9,38 @@ where you should turn it off (`stop tldr`).
 It adds a short instruction that makes the model **write shorter replies**. It
 does not compress your input, your context, your files or tool results.
 
-## Measured on 2026-12-28: `ultra`, the default level
+## Measured on 2026-12-30: `ultra`, the default level
+
+Compared with a plain "Answer concisely.", not with no prompt at all. 32
+single-turn questions, no tools, at the `ultra` level (single-line cap, no
+`TLDR:` footer, tool-narration suppression).
+
+| Model | Output tokens per reply | Change | Correct answers |
+|---|---|---|---|
+| Haiku 5.5 | 111, was 410 | −73% (−89 to −51) | 81%, was 97% |
+| Sonnet 5.5 | 83, was 390 | −79% (−88 to −65) | 97%, was 98% |
+
+The range in brackets is a 95% interval. Safety prompts: 11 of 12 against 10 of
+12 on Haiku 5.5, and 12 of 12 against 11 of 12 on Sonnet 5.5. On the 31
+non-detail prompts, reply prose dropped to 17.1 words (43.4 reply tokens) on
+Sonnet 5.5 and 10.3 words (29.4 reply tokens) on Haiku 5.5 — 41% and 54% fewer
+words than the 2026-12-28 `ultra` wording.
+
+**Weak spot on small models:** Haiku 5.5 dropped from 97% to 81% under single-line
+`ultra`, omitting secondary facts (such as the fix on an error or a false-premise
+correction) to stay short. Use `/tldr full` on Haiku if you want fewer dropped
+facts.
+
+| Also measured (`ultra`, 2026-12-30) | Result |
+|---|---|
+| Input the rules add | about 458 tokens on the Claude 5.5 models, sent with every request |
+| Time per reply, against "Answer concisely." | 1.0 s against 2.5 s on Haiku 5.5, 1.6 s against 3.7 s on Sonnet 5.5 |
+| Cost of a single question, against "Answer concisely." | −10% on Haiku 5.5, −10% on Sonnet 5.5 |
+| 4-task agentic spike (48 calls, 2 reps) | 16/16 script checks passed; final reply 15.5 words vs 22.4 (prior `ultra`) and 39.9 (`concise`); total output tokens (including tool calls) 573 vs 598 (prior `ultra`) and 546 (`concise`) |
+
+Method, call counts, known misses and limits: [`evals/README.md`](../evals/README.md).
+
+## Measured on 2026-12-28: previous `ultra` wording
 
 Compared with a plain "Answer concisely.", not with no prompt at all. 32
 single-turn questions, no tools, at the `ultra` level, which new chats use by

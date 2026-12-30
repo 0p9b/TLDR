@@ -75,6 +75,8 @@ test('agents that send no session id share the last-used level', (t) => {
 
 test('a resumed chat that was off is told so; a system prompt is corrected only if it has the rules', (t) => {
   const session = createSession({ dir: folder(t) });
+  session.start({ sessionId: 'active', source: 'startup' });
+  assert.match(session.system({ sessionId: 'active', systemPrompt: 'x\nTLDR MODE ACTIVE — level: full\ny' }), /^TLDR MODE ACTIVE \(full\)\./);
   session.prompt({ sessionId: 'one', text: 'stop tldr' });
   assert.equal(session.start({ sessionId: 'one', source: 'resume' }), OFF_NOTE);
   assert.equal(session.system({ sessionId: 'one', systemPrompt: 'plain' }), '');

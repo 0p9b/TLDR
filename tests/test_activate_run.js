@@ -61,6 +61,29 @@ test('--format=antigravity wraps the ruleset in injectSteps/ephemeralMessage', (
   assert.match(parsed.injectSteps[0].ephemeralMessage, /^TLDR MODE ACTIVE — level: full/);
 });
 
+test('--format=antigravity turn 2+ sends short reminder and handles mode switches via lastUserInput', (dir) => {
+  const call = (input) => JSON.parse(withDefaultMode('ultra', () =>
+    run({ argv: argvFor(dir, '--format=antigravity'), env: {}, input })));
+  const t1 = call({ conversationId: 'conv-1', invocationNum: 1, lastUserInput: 'hello' });
+  assert.strictEqual(t1.injectSteps.length, 1);
+  assert.match(t1.injectSteps[0].ephemeralMessage, /^TLDR MODE ACTIVE — level: ultra/);
+
+  const t2 = call({ conversationId: 'conv-1', invocationNum: 2, lastUserInput: 'explain closures' });
+  assert.strictEqual(t2.injectSteps.length, 1);
+  assert.match(t2.injectSteps[0].ephemeralMessage, /^TLDR MODE ACTIVE \(ultra\)\./);
+
+  const t3 = call({ conversationId: 'conv-1', invocationNum: 3, lastUserInput: '/tldr lite' });
+  assert.strictEqual(t3.injectSteps.length, 1);
+  assert.match(t3.injectSteps[0].ephemeralMessage, /^TLDR MODE ACTIVE — level: lite/);
+
+  const t4 = call({ conversationId: 'conv-1', invocationNum: 4, lastUserInput: 'stop tldr' });
+  assert.strictEqual(t4.injectSteps.length, 1);
+  assert.match(t4.injectSteps[0].ephemeralMessage, /^TLDR MODE OFF/);
+
+  const t5 = call({ conversationId: 'conv-1', invocationNum: 5, lastUserInput: 'next question' });
+  assert.deepStrictEqual(t5.injectSteps, []);
+});
+
 test('TLDR_HOOK_FORMAT selects the envelope when --format is absent', (dir) => {
   const out = withDefaultMode('full', () =>
     run({ argv: argvFor(dir), env: { TLDR_HOOK_FORMAT: 'cursor' } }));

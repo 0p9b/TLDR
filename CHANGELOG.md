@@ -4,6 +4,12 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Changed
+
+- Tightened `ultra` to a single-line, 1–2 bare-fragment cap (6-word single-fact target, banning second paragraphs, lists, unasked code blocks, parentheticals, examples and tips), capped safety warnings to one short sentence, removed the 150-word `TLDR:` footer from all levels, and added tool-call narration suppression to all levels and per-turn reminders. Measured on 2026-12-30: Sonnet 5.5 dropped to 83 output tokens (−79% vs "Answer concisely.", −39% non-detail reply tokens vs prior `ultra`, 97% correct, 12/12 safety); Haiku 5.5 dropped to 111 output tokens (−73%, −50% non-detail reply tokens, 11/12 safety, 81% correct — use `full` on small models for higher completeness).
+- Antigravity `PreInvocation` (`src/hooks/tldr-activate.js`) now routes turn 2+ (`invocationNum > 1`) through `session.prompt` using `lastUserInput`, sending the short reminder and supporting live `/tldr <level>` and `stop tldr` switches instead of re-injecting the full rules every turn.
+- `session.system()` (`src/hooks/tldr-session.js`, used by opencode and Pi) now appends the short `reminder(level)` even when `AGENTS.md` already carries the full block, reducing top-of-prompt decay in long chats.
+
 ### Fixed
 
 - `tldr status` and `tldr doctor` now verify the installed `SKILL.md` file on disk for recorded `npx skills` agents with a global skills folder (`windsurf`, `openhands`, `aider-desk`), keep project-only `replit` passing when recorded, and ignore unrecorded agents when `~/.agents/skills/tldr/SKILL.md` is present from another agent.

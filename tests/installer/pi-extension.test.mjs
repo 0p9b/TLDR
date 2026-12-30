@@ -110,11 +110,13 @@ test('session_start writes the flag so it matches the injected mode', async () =
 });
 
 
-test('skips injection when the prompt already carries the same level (AGENTS.md copy)', async () => {
+test('injects a short reminder when the prompt already carries the same level (AGENTS.md copy)', async () => {
   const { default: ext } = await import(extUrl);
   const reg = load(ext);
   const header = (await reg.on.before_agent_start({})).systemPrompt.split('\n')[0];
-  assert.equal(await reg.on.before_agent_start({ systemPrompt: `BASE\n${header}\nrules` }), undefined);
+  const same = await reg.on.before_agent_start({ systemPrompt: `BASE\n${header}\nrules` });
+  assert.match(same.systemPrompt, /TLDR MODE ACTIVE \(ultra\)\./);
+  assert.equal((same.systemPrompt.match(/TLDR MODE ACTIVE — level:/g) || []).length, 1, 'no duplicate full rules');
   const other = await reg.on.before_agent_start({ systemPrompt: 'BASE\nTLDR MODE ACTIVE — level: some-other-level' });
   assert.match(other.systemPrompt, new RegExp(header));
 });
@@ -124,18 +126,18 @@ test('with systemPromptOptions the rules go in a section and no prompt is return
   const reg = load(ext);
   const options = { sections: { skills: 'KEPT' } };
   assert.equal(await reg.on.before_agent_start({ systemPrompt: 'BASE', systemPromptOptions: options }), undefined);
-  assert.match(options.sections.tldr, /^TLDR MODE ACTIVE/);
+  assert.match(options.sections.tldr, /^TLDR MODE ACTIVE — level:/);
   assert.equal(options.sections.skills, 'KEPT', "another extension's section survives");
 
   // The next turn's prompt holds our own section: that is not a rules file's copy.
   const next = { sections: { tldr: options.sections.tldr } };
   await reg.on.before_agent_start({ systemPrompt: `BASE\n<tldr>\n${options.sections.tldr}\n</tldr>`, systemPromptOptions: next });
-  assert.match(next.sections.tldr, /^TLDR MODE ACTIVE/, 'still there on the second turn');
+  assert.match(next.sections.tldr, /^TLDR MODE ACTIVE — level:/, 'still there on the second turn');
 
-  // A rules file with the same level: nothing to add.
+  // A rules file with the same level: short recency reminder in section, not duplicate full rules.
   const copy = { sections: {} };
   await reg.on.before_agent_start({ systemPrompt: `BASE\n${options.sections.tldr}`, systemPromptOptions: copy });
-  assert.equal('tldr' in copy.sections, false);
+  assert.match(copy.sections.tldr, /^TLDR MODE ACTIVE \(ultra\)\./);
 
   await reg.on.input({ text: 'stop tldr' });
   const off = { sections: { tldr: options.sections.tldr } };

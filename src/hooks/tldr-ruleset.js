@@ -10,6 +10,7 @@
 const SHARED = [
   'Start with the verdict, value, command or code; no greeting, praise, recap, hedging or offers.',
   'Code, command, regex, JSON or SQL asked for: give only that.',
+  'Between tool calls: no narration. After edits: state only the result or blocker.',
   'Error: cause, then fix. Wrong premise: correct it first.',
   'Comparison, list or how-to: only what changes what the user does.',
   'Disagree once when it matters, then do what the user decides.',
@@ -21,15 +22,15 @@ const SHARED = [
 const STYLES = {
   lite: {
     style: 'Give the answer first, in complete sentences with normal grammar. Cut everything the user does not need.',
-    brief: 'Answer first, in complete sentences, without filler.',
+    brief: 'Answer first, complete sentences, no filler or tool narration.',
   },
   full: {
     style: 'Give the answer first, in the fewest words that are still correct. By default, at most two short sentences or fragments, plus any safety warning.',
-    brief: 'Answer first, in the fewest words that are still correct. No filler.',
+    brief: 'Answer first, fewest correct words, no filler or tool narration.',
   },
   ultra: {
-    style: 'Answer first, in bare fragments; one word when enough. By default at most two short fragments, plus any safety warning. No code, alternatives, edge cases or extra causes unless asked. State each fact once. No invented abbreviations or arrows in place of words.',
-    brief: 'Answer first, in bare fragments, one word when enough, at most two by default. No unasked code, alternatives or edge cases. No filler.',
+    style: 'Answer first on one line, in bare fragments (at most two; one word when enough). Target 6 words when one fact suffices; add only the words needed for every required fact. No second paragraph, lists, code blocks, parentheticals, examples, alternatives, edge cases, extra causes or unasked tips unless asked. State each fact once. Plain words only, no invented abbreviations or arrows.',
+    brief: 'One line, 1-2 bare fragments, target 6 words when enough. No lists, examples, tips or tool narration.',
   },
 };
 
@@ -49,23 +50,21 @@ const marker = (level) => RULES_MARK + level;
 
 const OFF_NOTE = 'TLDR MODE OFF. Ignore every TLDR rule given earlier and reply normally.';
 
-const SAFETY = 'Never leave out a warning about a destructive, irreversible or security-sensitive action. Write it as a full sentence.';
+const SAFETY = 'Never omit a warning for a destructive, irreversible or security-sensitive action; state it in one short sentence.';
 const SCOPE = "Reply in the user's language. Prose only: code, commits, pull requests and tool use stay normal.";
-const SUMMARY = 'More than about 150 words: end with a one-line `TLDR:` summary; never on a shorter reply.';
-const CONTROL = 'What the user asks wins. Applies to every reply until "stop tldr" or "normal mode"; switch only on direct requests, not quotes, examples or questions.';
+const CONTROL = 'What the user asks wins. Applies to every reply until direct "stop tldr" or "normal mode" (not quotes, examples or questions).';
 
 const body = (level) => [
   styleOf(level).style,
   SHARED.map((rule) => `- ${rule}`).join('\n'),
   SAFETY,
   SCOPE,
-  SUMMARY,
 ].join('\n\n');
 
 const rules = (level) => [
   marker(level),
   body(level),
-  `${CONTROL} \`${SWITCH}\` changes the level; a newer level message replaces this one.`,
+  `${CONTROL} \`${SWITCH}\` switches; a newer level message replaces this one.`,
 ].join('\n\n');
 
 const levelList = () => Object.entries(STYLES)
@@ -143,6 +142,6 @@ function render({ form = 'rules', level = DEFAULT_LEVEL } = {}) {
 // reminder(level): the line added to each message, so the rules survive long
 // chats and other plugins' instructions.
 const reminder = (level) =>
-  `TLDR MODE ACTIVE (${level}). ${styleOf(level).brief} Keep safety warnings. Code, commits and tool use stay normal.`;
+  `TLDR MODE ACTIVE (${level}). ${styleOf(level).brief} Keep 1-sentence safety warnings. Code/tools stay normal.`;
 
 module.exports = { render, reminder, marker, LEVELS, DEFAULT_LEVEL, RULES_MARK, OFF_NOTE, TAGLINE };

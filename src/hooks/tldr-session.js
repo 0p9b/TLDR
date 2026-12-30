@@ -88,10 +88,12 @@ function createSession({ dir, parse = parseModeChange, now = Date.now }) {
   }
 
   // What to add to a system prompt that may already hold a rules file's copy.
+  // When the same level's rules are already present (e.g. top of AGENTS.md),
+  // append a short reminder at the end so the rules don't decay in long chats.
   function system({ sessionId, systemPrompt = '' } = {}) {
     const level = current({ sessionId });
     if (level === 'off') return systemPrompt.includes(RULES_MARK) ? OFF_NOTE : '';
-    return systemPrompt.includes(marker(level)) ? '' : render({ form: 'rules', level });
+    return systemPrompt.includes(marker(level)) ? reminder(level) : render({ form: 'rules', level });
   }
 
   // A chat started by another chat works at that one's level.

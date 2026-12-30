@@ -18,7 +18,7 @@ const ENVELOPES = {
   // Cursor / ZCode sessionStart
   cursor: (text) => JSON.stringify({ additional_context: text }),
   // Antigravity PreInvocation
-  antigravity: (text) => JSON.stringify({ injectSteps: [{ ephemeralMessage: text }] }),
+  antigravity: (text) => JSON.stringify({ injectSteps: text ? [{ ephemeralMessage: text }] : [] }),
   // Devin / Qoder / Qwen / Droid / Trae: Claude-protocol JSON
   'hook-specific': (text) => JSON.stringify({
     hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text || 'OK' },
@@ -31,7 +31,10 @@ function run({ argv = process.argv, env = process.env, input = {} } = {}) {
   const named = argv.find(a => a.startsWith('--format='));
   const format = (named && named.slice('--format='.length)) || env.TLDR_HOOK_FORMAT;
   const session = createSession({ dir: resolveFlagDir({ argv, env }) });
-  const text = session.start({ sessionId: sessionIdOf(input), source: input.source });
+  const sessionId = sessionIdOf(input);
+  const text = (format === 'antigravity' && typeof input.invocationNum === 'number' && input.invocationNum > 1)
+    ? session.prompt({ sessionId, text: input.lastUserInput })
+    : session.start({ sessionId, source: input.source });
   return (ENVELOPES[format] || ENVELOPES.text)(text);
 }
 
