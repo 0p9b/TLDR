@@ -65,7 +65,8 @@ Unreleased (2026-12-30): `tldr status` and `tldr doctor` check the global `SKILL
 | Both Macs at `5ffe5e4`: 13 agents each (studio and air), all up to date; `tldr doctor` 13 passed / 0 failed on both. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. Active installed hook files and Pi-Bolt modules match `src/hooks/`. | externally verified 2026-12-29 |
 | Devin, Goose and Qoder removed from `air` on 2026-12-29 at the user's request: TLDR uninstalled, their config dirs deleted, backup at `~/backups/tldr-nuked-agents-20261229`. `air` now has the same 13 agents as `studio`. | externally verified 2026-12-29 |
 | `v0.25.0` released on `main` (`e4da7c7`, tag `v0.25.0`, GitHub release created). Both Macs pulled to `e4da7c7` and reinstalled: `status` shows this copy and last install `0.25.0`, 13 agents up to date each, `doctor` 13 passed / 0 failed on both, Codex hooks ran live on both, and the raw `install.sh` and `codeload` tarball at `v0.25.0` resolve. | externally verified 2026-12-29 |
-| Skill-only `status` and `doctor` `SKILL.md` check (`bin/lib/install-skills.js`, `bin/lib/doctor.js`), with shared `~/.agents/skills` isolation and project-only `replit` support | shipped on `main` |
+| Skill-only `status` and `doctor` `SKILL.md` check (`bin/lib/install-skills.js`, `bin/lib/doctor.js`), with shared `~/.agents/skills` isolation and project-only `replit` support | shipped on `main` (`140b8b2`) |
+| Both Macs (`studio`, `air`) at `140b8b2`, default `ultra`, 10 agents up to date and `doctor` `10 passed / 0 failed / 0 not executed` on both (Claude Code, Hermes, Codex, Pi-Bolt, Pi Roam, Vibe, Lite Agent, A0 Lite, Copilot, Antigravity). Feynman TLDR removed on both Macs; `dsh` and `Grok Build` retired and deleted (including Dock entries and `machines-and-harnesses` skill) on both Macs. | externally verified 2026-12-30 |
 
 ## Verified and not verified
 
@@ -111,6 +112,13 @@ Verified for the 2026-12-30 skill-only `status`/`doctor` check:
 - Full `env -u HERMES_HOME -u OPENCLAW_WORKSPACE npm test`, `node scripts/build-rules.js --check`, `verify_repo.py`, `check-doc-sync.py`, `check-md-links.py`, and `git diff --check` pass, with live home files unchanged.
 - Stress checks pass: valid vs broken symlink to `SKILL.md`, directory at `SKILL.md`, and standalone `bin/lib/doctor.js` load without `src/`.
 - Live `node bin/install.js status --no-color` and `node bin/install.js doctor --no-color` on `studio`: 13 agents up to date, 13 passed / 0 failed / 0 not executed.
+
+Verified for the 2026-12-30 two-Mac fleet setup and retirements:
+
+- Both Macs (`studio`, `air`) synced at `140b8b2`, clean tree, `doctor` `10 passed / 0 failed / 0 not executed` on both, all 10 agents' instruction files and Pi-Bolt modules hash-identical across Macs.
+- Live prose probes (`"What is a closure in JavaScript?"`) passed on both Macs for all 9 CLI harnesses: `claude` (15w/11w), `codex` (11w/11w), `pi-bolt` (16w/7w), `hermes` (16w/9w), `vibe` (20w/17w), `lite` (8w/6w), `a0lite` (7w/6w), `copilot` (16w/14w), `agy` via Terminal (5w/6w). Safety warning retention verified live on `claude` and `codex`.
+- Pi Roam `~/.config/pi/AGENTS.md` and `~/.config/pi/skills/tldr/SKILL.md` verified hash-identical and passing `status`/`doctor` on both Macs.
+- Feynman TLDR removed on both Macs (`~/.feynman/agent/AGENTS.md` stripped, `skills/tldr` absent); `dsh` and `Grok Build` retired and deleted (app, dirs, caches/plists, Dock entries, `machines-and-harnesses/SKILL.md`, `.overrides.json`, `agents-md-sync`) with zero leftovers on both Macs.
 
 Verified for the 2026-12-29 live capture (item 5, `c590059`):
 
