@@ -174,3 +174,36 @@ test('Claude plugin hooks run from the plugin path', (t) => {
   assert.equal(broken.status, 1, broken.stdout + broken.stderr);
   assert.match(broken.stdout + broken.stderr, /Claude Code\s+fail\s+plugin hook missing/);
 });
+
+test('skill-only install (Windsurf) passes with its skill file and fails without it', (t) => {
+  const s = sandbox(t);
+  s.stub('npx', 'mkdir -p "$HOME/.agents/skills/tldr" && echo x > "$HOME/.agents/skills/tldr/SKILL.md"');
+  assert.equal(s.install('--only', 'windsurf', '--no-color').status, 0);
+  const ok = spawnDoctor(s);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /Windsurf\s+pass\s+skill file present/);
+  assert.doesNotMatch(ok.stdout, /OpenHands/);
+  fs.rmSync(s.p('.agents', 'skills', 'tldr', 'SKILL.md'));
+  const r = spawnDoctor(s);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout + r.stderr, /Windsurf\s+fail\s+recorded, but its files are gone/);
+  assert.match(r.stdout + r.stderr, /hint: tldr install --only windsurf/);
+});
+
+test('Aider Desk skill is checked in ~/.aider-desk/skills', (t) => {
+  const s = sandbox(t);
+  s.stub('npx', 'mkdir -p "$HOME/.aider-desk/skills/tldr" && echo x > "$HOME/.aider-desk/skills/tldr/SKILL.md"');
+  assert.equal(s.install('--only', 'aider-desk', '--no-color').status, 0);
+  const r = spawnDoctor(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Aider Desk\s+pass\s+skill file present/);
+});
+
+test('Replit skill-only install passes without a global skill path', (t) => {
+  const s = sandbox(t);
+  s.stub('npx', 'exit 0');
+  assert.equal(s.install('--only', 'replit', '--no-color').status, 0);
+  const r = spawnDoctor(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Replit Agent\s+pass\s+files up to date/);
+});

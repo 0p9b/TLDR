@@ -13,6 +13,7 @@ const { readConfig } = require('./json-config');
 const { STYLES } = require('./agent-hooks');
 const { pluginState } = require('./install-claude');
 const { probePi, probeOpencodeV1, probeOpencodeV2 } = require('./doctor-probes');
+const { skillFile, skillPresent } = require('./install-skills');
 const LEVEL = require('./level');
 
 // Same marker the hooks print; a literal copy keeps this working when bin/lib
@@ -148,6 +149,11 @@ function checkInstall({ prov, dir, parts, state }, eff, ctx) {
     if (!fs.existsSync(file)) return fail(`plugin missing: ${file}`, [reinstall]);
     const res = (v2 ? probeOpencodeV2 : probeOpencodeV1)(file, eff.mode);
     return checkProbe(res, eff, [reinstall], v2 ? 'plugin (v2)' : 'plugin (v1)');
+  }
+  if (prov.profile) {
+    const file = skillFile(prov);
+    if (file && !skillPresent(file)) return fail(`skill missing: ${file}`, [reinstall]);
+    return pass(file ? 'skill file present' : 'files up to date');
   }
   return pass('files up to date');
 }

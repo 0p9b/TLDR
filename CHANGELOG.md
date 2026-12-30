@@ -4,6 +4,10 @@ The installer, hooks, plugins and rules. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- `tldr status` and `tldr doctor` now verify the installed `SKILL.md` file on disk for recorded `npx skills` agents with a global skills folder (`windsurf`, `openhands`, `aider-desk`), keep project-only `replit` passing when recorded, and ignore unrecorded agents when `~/.agents/skills/tldr/SKILL.md` is present from another agent.
+
 ## [0.25.0] - 2026-12-29
 
 ### Added

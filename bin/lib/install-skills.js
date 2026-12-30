@@ -1,8 +1,22 @@
 'use strict';
 // Agents without a native install here: `npx skills` puts the skill in place.
 
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 const { REPO } = require('./manifest');
+
+// Where `npx skills add -g -a <profile>` writes the skill (skills CLI 1.12).
+// Replit has no global skills folder, so its install is project-only.
+const SKILL_DIRS = {
+  windsurf: ['.agents', 'skills'],
+  openhands: ['.agents', 'skills'],
+  'aider-desk': ['.aider-desk', 'skills'],
+};
+const skillFile = (prov) => {
+  const rel = SKILL_DIRS[prov.id];
+  return rel ? path.join(os.homedir(), ...rel, 'tldr', 'SKILL.md') : null;
+};
 
 const skills = {
   dirs: () => [os.homedir()],
@@ -26,7 +40,16 @@ const skills = {
     if (!ctx.io.dryRun) ctx.ok(`  removed the TLDR skill from ${prov.label}`);
   },
 
-  status: (ctx) => [['skill', ctx.recorded ? 'installed' : 'absent']],
+  status: (ctx, prov) => {
+    if (!ctx.recorded) return [['skill', 'absent']];
+    const file = skillFile(prov);
+    if (!file) return [['skill', 'installed']];
+    return [['skill', skillPresent(file) ? 'installed' : 'missing']];
+  },
 };
 
-module.exports = { skills };
+function skillPresent(file) {
+  try { return fs.statSync(file).isFile(); } catch (_) { return false; }
+}
+
+module.exports = { skills, skillFile, skillPresent };

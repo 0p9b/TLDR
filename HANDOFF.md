@@ -10,6 +10,8 @@ Bare commands now activate TLDR for one chat even when startup is `off`. The par
 
 In `v0.25.0` (2026-12-29), the six items of `docs/plans/2026-12-29-10x-audit-round-2.md`: `config default <level>` rewrites installed rules files and strips the block at `off`; `doctor` fails on a stale rules block and runs the Pi extension, opencode plugin and Claude plugin hooks; dead `soft` provider code is removed; the statusline resolves hashed session ids; `TLDR_DEBUG=1` / `TLDR_DEBUG_FILE` logs hook input key names only; `evals/eval.py run --mode agentic` is a spend-gated tool-use harness with 4 fixture tasks, not yet run. Live capture of hook payload keys is done for Claude Code, Codex, Copilot and Antigravity (`studio`); see the capture table under Verified.
 
+Unreleased (2026-12-30): `tldr status` and `tldr doctor` check the global `SKILL.md` file on disk for recorded `npx skills` agents (`windsurf`, `openhands`, `aider-desk`), keep project-only `replit` passing when recorded, and ignore unrecorded agents when `~/.agents/skills/tldr/SKILL.md` exists from another agent.
+
 ## Done
 
 `CHANGELOG.md`, sections `0.22.0` to `0.25.0`, lists what changed.
@@ -63,6 +65,7 @@ In `v0.25.0` (2026-12-29), the six items of `docs/plans/2026-12-29-10x-audit-rou
 | Both Macs at `5ffe5e4`: 13 agents each (studio and air), all up to date; `tldr doctor` 13 passed / 0 failed on both. Codex hooks active on both Macs without `--dangerously-bypass-hook-trust`. Active installed hook files and Pi-Bolt modules match `src/hooks/`. | externally verified 2026-12-29 |
 | Devin, Goose and Qoder removed from `air` on 2026-12-29 at the user's request: TLDR uninstalled, their config dirs deleted, backup at `~/backups/tldr-nuked-agents-20261229`. `air` now has the same 13 agents as `studio`. | externally verified 2026-12-29 |
 | `v0.25.0` released on `main` (`e4da7c7`, tag `v0.25.0`, GitHub release created). Both Macs pulled to `e4da7c7` and reinstalled: `status` shows this copy and last install `0.25.0`, 13 agents up to date each, `doctor` 13 passed / 0 failed on both, Codex hooks ran live on both, and the raw `install.sh` and `codeload` tarball at `v0.25.0` resolve. | externally verified 2026-12-29 |
+| Skill-only `status` and `doctor` `SKILL.md` check (`bin/lib/install-skills.js`, `bin/lib/doctor.js`), with shared `~/.agents/skills` isolation and project-only `replit` support | shipped on `main` |
 
 ## Verified and not verified
 
@@ -101,6 +104,13 @@ Verified for the 2026-12-29 round-2 changes:
 - Sandbox run of `config default off` and `full` against Codex, Pi and opencode installs: rules block stripped or rewritten, `doctor` exits 0 at the matching level and 1 when stale; `--dry-run` changes nothing.
 - `python3 evals/eval.py run --mode agentic --max-usd 2 --dry-run` prints `48 agentic calls to make, 0 already done. Estimate $2.40, limit $2.00.` and makes no call.
 - Release `v0.25.0`: `env -u HERMES_HOME -u OPENCLAW_WORKSPACE npm test`, `verify_repo.py`, `check-doc-sync.py` and `check-md-links.py` passed; `git push --atomic origin main v0.25.0` pushed commit `e4da7c7` and annotated tag `v0.25.0`; `gh release create v0.25.0 --verify-tag` created the release; both Macs updated and verified as in Current state.
+
+Verified for the 2026-12-30 skill-only `status`/`doctor` check:
+
+- Locked acceptance suite `tests/acceptance/skill-only-doctor.test.mjs` (6/6) and `tests/installer/doctor.test.mjs` (16/16) pass.
+- Full `env -u HERMES_HOME -u OPENCLAW_WORKSPACE npm test`, `node scripts/build-rules.js --check`, `verify_repo.py`, `check-doc-sync.py`, `check-md-links.py`, and `git diff --check` pass, with live home files unchanged.
+- Stress checks pass: valid vs broken symlink to `SKILL.md`, directory at `SKILL.md`, and standalone `bin/lib/doctor.js` load without `src/`.
+- Live `node bin/install.js status --no-color` and `node bin/install.js doctor --no-color` on `studio`: 13 agents up to date, 13 passed / 0 failed / 0 not executed.
 
 Verified for the 2026-12-29 live capture (item 5, `c590059`):
 
